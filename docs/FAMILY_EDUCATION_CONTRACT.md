@@ -59,13 +59,13 @@ ID／名稱／整數分／ppm／half-up／安全整數規則沿用 #42。成員�
 
 沿用 #27 階段0–5。階段0處理成員／來源啟閉、關係／基準變更、計畫定義／明確結束；階段1沿用原貸款月息；階段2的 ready 操作依一次收入→既有購屋→一次消費／計畫到期成本排序，同類再遵守依賴與 sequence；階段3結算有效持續收入／費用；階段4只扣既有貸款本息；階段5記快照。計畫一開始只建立排程，不能提前扣尚未到期的一次費用。
 
-同月對新成員／新來源／新計畫的操作須以 dependsOn 直接或傳遞引用建立事件；在相同階段按依賴→sequence→ID 排序，不能憑陣列位置通過。禁止依賴較晚階段（例如階段0的收入建立依賴當月階段2購屋）；跨階段不能用 sequence 改寫公式。同階段同目標互斥設定拒絕。計畫未來到期的一次成本沿用建立事件的 sequence，再按原 oneOffs 陣列順序入帳，原始順序是明確保存的輸入，不用 UUID 打亂；同月計畫已終止時不產生其成本。
+同月對新成員／新來源／新計畫的操作須以 dependsOn 直接或傳遞引用建立事件；在相同階段按依賴→sequence→ID 排序，不能憑陣列位置通過。禁止依賴較晚階段（例如階段0的收入建立依賴當月階段2購屋）；跨階段不能用 sequence 改寫公式。同階段同目標互斥設定拒絕。計畫未來到期的一次成本與直接一次消費均屬階段2消費類別；依賴優先後，排序鍵為原建立事件的 sequence、建立月份、原 oneOffs 陣列索引（直接事件使用−1）。建立月份與 sequence 的組合唯一，解決不同月份建立的計畫在同月到期時 sequence 相同的情況；原陣列順序是明確保存的輸入，不用 UUID 打亂；同月計畫已終止時不產生其成本。
 
 oneOffCashflow(income) 增 income／cash，expense 增 expenses 並減 cash；flow.category 分別 income／expense。月額來源只在階段3每月結算一次；計畫分段只產生一筆對應 expense flow。這些消費不增加 assets／debt，現金不足仍記負值與缺口，不自動借款。房貸 interest／principalRepay 規則及 half-up 沿 V3 不變，狀態事件本身 cashFlow=0。
 
 SnapshotV4 保留 V3 的九項財務數字、items、flows、effects，新增 `members` 與 `familyPlans` 的 ID 索引。每個成員列明名稱、當月關係、active、有效起訖、originEventId／最後狀態事件來源；計畫列明 memberId、purpose、active、明確終止來源及當月／已付總成本，已付成本只加總該計畫實際 flow，不預扣未來額。階段5才計算這些衍生值。
 
-成員索引值固定為 `{name,relation,active,startMonth,endMonth,originEventId,lastStateEventId}`；初始來源 originEventId=null，lastStateEventId 只指向截至本月已執行的狀態事件。計畫索引值為 `{name,memberId,purpose,active,stageActive,endedByEventId,monthCost,paidCost}`，monthCost／paidCost均為整數分。active 表示計畫已建立且未明確結束；stageActive表示當月有未取消的分段，與金額是否0無關。尚未建立的成員／計畫不放入當月索引，結束後仍保留 inactive 與來源；月0沒有事件計畫。尚未到分段時顯示已規劃，不把只有未來費用的計畫說成已入學／已扶養。
+成員索引值固定為 `{name,relation,active,startMonth,endMonth,originEventId,lastStateEventId}`；初始來源 originEventId=null，lastStateEventId 只指向截至本月已執行的狀態事件。計畫索引值為 `{name,memberId,purpose,active,stageActive,originEventId,endedByEventId,monthCost,paidCost}`，monthCost／paidCost均為整數分。active 表示計畫已建立且未明確結束；stageActive表示當月有未取消的分段，與金額是否0無關。尚未建立的成員／計畫不放入當月索引，結束後仍保留 inactive 與來源；月0沒有事件計畫。尚未到分段時顯示已規劃，不把只有未來費用的計畫說成已入學／已扶養。
 
 一次 flow 的 entityId 為該 flowId，sourceId 為 oneOffCashflow 或 familyCostPlan 的 event.id；分段 items.expenses 以 expenseId 索引、originEventId 指回 plan，保留起訖及 memberId。oneOff 不建立永久月額來源。沒有家庭輸入時 members 為空、家庭狀態為未設定；不把空資料解釋為單身／沒有小孩。每月 `sum(flows.amount)=cashFlow`、`netWorth=cash+assets−debt`；同來源分位精度、不相干租金／債務及舊四事件的數值保持一致。
 
