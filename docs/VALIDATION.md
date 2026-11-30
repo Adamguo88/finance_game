@@ -18,7 +18,9 @@
 ## Git與發布
 已清理6個本機及7個遠端舊分支，只保留main；兩個未合併遠端提交先保留於archive/2026-11-30/Adamguo88-patch-1及archive/2026-11-30/chore-optimize-ci-triggers標籤。沒有改寫main歷史。
 
-只有手動release.yml會執行完整遠端驗證／部署，不因本批main push額外跑CI。本批程式提交3fc7b59已完成，但main推送遭GH006拒絕：現有保護仍要求pull request與validate狀態。新流程尚未生效、尚未部署；需要管理員調整這兩條規則後再推送。CLI workflow API亦回Forbidden，瀏覽器設定頁目前未登入；沒有繞過規則另建分支或PR。GitHub #45／#69–#74／#24已集中同步新責任與本機驗證／推送阻擋。
+只有手動release.yml會執行完整遠端驗證／部署，main push不額外跑CI。程式提交3fc7b59與紀錄提交4e30ce4已成功推送main；使用者已關閉強制PR及validate要求，先前GH006阻擋解除。此次僅交付提交與同步紀錄，沿用上述實測結果，沒有重跑程式測試或自動觸發部署。GitHub #45／#69–#74／#24同步交付狀態，後續功能與PC總驗收保持開啟。
+
+CLI workflow API先前回Forbidden；尚未手動觸發release.yml，不能以推送成功宣稱正式站已更新。
 
 ## 未驗收
 家庭等後續PC功能、完整圖像故事書／危機策略／多槽／報表、真人及Windows／macOS／Firefox／Safari、實機效能尚未完成。本批非全PC總驗收，不結案#24或#45。
