@@ -1,6 +1,6 @@
 # Life Studio 短、中、長期開發路線
 
-更新：2026-11-30（Asia/Taipei）。規劃基準 main `8758c0c`；來源為[最初產品討論](chatgpt-conversation://6b063fbc-f5d0-83e8-b687-2758ae736e2a)、後續使用者的PC優先指示及現有交付證據。本頁維護產品方向、先後及完成閘門；[NEXT_PHASE.md](NEXT_PHASE.md) 維護執行佇列，[PC_SCOPE.md](PC_SCOPE.md) 維護需求責任與驗收，GitHub issues 維護即時任務狀態，[VALIDATION.md](VALIDATION.md)／合併PR記錄真實證據。
+更新：2026-11-30（Asia/Taipei）。規劃基準 main `315ab3f`；來源為[最初產品討論](chatgpt-conversation://6b063fbc-f5d0-83e8-b687-2758ae736e2a)、後續使用者的PC優先指示及現有交付證據。本頁維護產品方向、先後及完成閘門；[NEXT_PHASE.md](NEXT_PHASE.md) 維護執行佇列，[PC_SCOPE.md](PC_SCOPE.md) 維護需求責任與驗收，GitHub issues 維護即時任務狀態，[VALIDATION.md](VALIDATION.md)／合併PR記錄真實證據。
 
 ## 共同目標與既有基準
 
@@ -29,7 +29,7 @@
 
 | 批次 | Issue | 目標 |
 |---|---|---|
-| M1 | [#45](https://github.com/Adamguo88/finance_game/issues/45) | 家庭／生養／教育：一次與持續費用、成員與期間；[契約](FAMILY_EDUCATION_CONTRACT.md)及子項#69–#74，全部實作後才結案 |
+| M1 | [#45](https://github.com/Adamguo88/finance_game/issues/45) | 家庭／生養／教育：一次與持續費用、成員與期間；[契約](FAMILY_EDUCATION_CONTRACT.md)由PR #75交付；#69的[V4模型](V4_MODEL.md)第一切片候選，其餘子項依#69–#74前置，全部實作後才結案 |
 | M2 | [#46](https://github.com/Adamguo88/finance_game/issues/46) | 交通、持有成本、資產處分、對應負債與必要清償規則 |
 | M3 | [#47](https://github.com/Adamguo88/finance_game/issues/47) | 可設定退休時間、退休收入與生活預算，不依年齡自動退休 |
 | M4 | [#48](https://github.com/Adamguo88/finance_game/issues/48) | 使用者安排醫療／意外、保費與保障／理賠條件 |

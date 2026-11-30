@@ -96,3 +96,5 @@ Project schemaVersion=1、engineVersion=1.0.0；事件參數 version=1。匯入�
 #44四事件表單／完整期間預覽已交付，見[ITEMIZED_EVENTS.md](ITEMIZED_EVENTS.md)。event-preview-v3封存完整來源，確認再次核對工作身份，表單只消費domain差異；取消與預覽不寫工作／DB。
 
 #45家庭教育的後續engine4／schema6設計見[FAMILY_EDUCATION_CONTRACT](FAMILY_EDUCATION_CONTRACT.md)。本輪只交契約及參考算例，production仍僅支援既有版本；#69–#74依序交模型、引擎、顯式升級、產品垂直流程與聯合驗收。schema6不得在引擎／來源驗證／實際備份與確認保存流程完備前註冊入口。
+
+#69的獨立model-v4提供strict型別、定義／引用／時間及同月依賴驗證，見[V4_MODEL](V4_MODEL.md)；沒有註冊到workspace或storage。模型驗證不等於財務全期間／中間溢出驗證，schema6 codec、來源baseline／升級與原子manager仍待#69續作，#70負責實際運算，#71才開放完整產品入口。
