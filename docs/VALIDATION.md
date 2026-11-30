@@ -4,18 +4,28 @@
 
 | 類別 | 最新已確認證據 | 界線 |
 |---|---|---|
-| 財務與應用回歸 | #68 head CI 46338140857／main CI 46338497068／Pages 46338497066成功（371單元／80 E2E）；root最終23／Pages19項整合測試 | 家庭契約參考測試另列；不代表PC全功能完成 |
+| 財務與應用回歸 | #76 head CI 46342617279／main CI 46343049243／Pages 46343049289成功（461單元／80 E2E）；本輪候選513單元及root19項整合測試 | 家庭契約參考測試另列；不代表PC全功能完成 |
 | #29正式交付 | PR #40；head CI 45744994208、main CI 45763083370 success | main 5a28284；獨立於真人簽核 |
 | #29正式發布 | Pages run 45763083300 success | 不表示 PC 全功能完成 |
 | #28子路徑 | schema4明細／造型／history匯出還原、65歲階段正確，pageerror/requestfailed=0 | main 7a2519c：CI 45764983216／Pages 45764983221 success |
 | 真人／多瀏覽器／實機效能 | #6／#24 尚待驗收 | 軟體 GPU 不能證明硬體 60fps；未測不填通過 |
 | 待開發 | #45–#55中期 → #23報表 | #27契約已交付；#25行動端等#24完成 |
 
-## #69 第一切片：V4 strict模型／生命週期與引用（候選）
+## #69 第二切片：schema6封存／baseline及純升級候選（候選）
+
+新增project-v6及migration-v4-candidate。schema6可保存V1/V2/V3/V4獨立樹，family(version1)與itemized(version2)共用archiveSequence及完整前綴索引，先驗順序再驗來源，拒絕交叉循環／前向／缺項／重排；舊itemized(version1)保持原格式與前綴語意。live目標轉V4後，仍從family保存的V3資料取baseline，重驗既有legacy來源、全部history及明確映射，不跳過原驗證。
+
+完整樹V3→V4候選只深拷貝原參數及每版本加空members，保留角色、revision／profile.version、原始來源／父子關係；schema6內舊樹→V3候選仍使用#43既有配對與數值差異比較，追加version2紀錄，不更新工作或DB。baseline只能從current／history原revision找回，來源改寫／遺失、重複／逆序遷移或超2MB合計均拒絕。這是參數與來源驗證，不是尚未交付的V4數值比較；V4仍僅模型驗證，正式storage／workspace繼續拒絕schema6。
+
+本地Linux Node24：新增52項codec／候選測試，完整npm test 513/513、npm ci（79 packages）、typecheck及靜態build通過。root舊事件／初始分項／升級／保存19/19 E2E通過（35.7秒），git diff --check及60個文件相對連結通過。涵蓋交錯紀錄、native schema6、三筆既有version1前綴、完整樹、角色／歷史／版本、baseline改寫／遺失、交叉循環／索引、UTF-8與來源合計2MB、V3 current／history溢出、JSON round trip及產品入口拒絕。最新head完整80項CI、合併及main CI／Pages仍須另核對。
+
+#69原子修改／分支／鎖定與確認協定尚未完成，#69/#45保持開啟；#70實際V4金流驗證與#71產品入口前置未解除。API及相容界線見SCHEMA6_ARCHIVE.md，新增舊樹comparison僅描述選中舊樹，不可當完整schema6備份或stale-work檢查。
+
+## #69 第一切片：V4 strict模型／生命週期與引用（PR #76已交付）
 
 新增獨立model-v4，包含ProfileV4.members、十類新事件與原四事件strict型別、完整history。先建立全部定義與來源，再檢查ID／容量、原始與衍生有效期、同月直接／傳遞建立依賴、階段、終止、成員費用覆蓋及引用。計畫可明確取消未開始分段，但不能用取消隱藏原始重疊／無效區間；成員終止不自動停費。getV4References逐筆列出成員、計畫、分段、一次成本、收支、擔保及event依賴，區分event與entity ID空間。原物件不改寫。
 
-本地Linux Node24：先建立邊界測試，再實作model；新增68項通過，完整npm test 461/461、npm ci（79 packages）、npm run typecheck及npm run build通過。root靜態production的事件／初始分項／遷移／存檔19/19 E2E通過（38.5秒）；最新head完整80項與Pages另由CI核對。測試涵蓋十四類payload、相接／H+1端點、取消未來費用、同步終止成員與費用、錯誤期間／金額／容量／ID／依賴、prototype樣式ID、history獨立參數及產品拒絕未完成格式。
+本地Linux Node24：先建立邊界測試，再實作model；新增68項通過，完整npm test 461/461、npm ci（79 packages）、npm run typecheck及npm run build通過。root靜態production的事件／初始分項／遷移／存檔19/19 E2E通過（38.5秒）；PR #76最新head `8d4bb08` CI 46342617279已通過461單元／80 E2E；main `a17c767` CI 46343049243／Pages 46343049289均success。測試涵蓋十四類payload、相接／H+1端點、取消未來費用、同步終止成員與費用、錯誤期間／金額／容量／ID／依賴、prototype樣式ID、history獨立參數及產品拒絕未完成格式。
 
 V4依已交付契約允許中斷duration超過來源終點、只在來源有效期覆蓋；專門測試確認V3仍按原規則拒絕此輸入，沒有放寬舊模型。這個切片沒有V4財務運算或全期間衍生溢出驗證，不冒稱新事件數值已通過。workspace／storage未註冊schema6，schema5亦拒絕V4。schema6 codec／archiveSequence／baseline、完整樹升級候選及原子manager仍待#69後續；#69/#45保持開啟，#70/#71前置未解除。模組與界線見V4_MODEL.md。
 

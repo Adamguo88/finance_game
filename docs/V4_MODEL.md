@@ -1,6 +1,6 @@
 # V4家庭模型與引用驗證（#69第一切片）
 
-本頁記錄獨立domain候選，契約為[FAMILY_EDUCATION_CONTRACT](FAMILY_EDUCATION_CONTRACT.md)。本切片不提供V4財務運算、schema6 codec、封存／升級協定或原子修改manager；#69須完成其餘責任才結案，#70引擎與#71產品入口不提前啟動。
+本頁記錄獨立domain候選，契約為[FAMILY_EDUCATION_CONTRACT](FAMILY_EDUCATION_CONTRACT.md)。本切片不提供V4財務運算或原子修改manager；staged codec／封存／升級候選由[第二切片](SCHEMA6_ARCHIVE.md)接續；#69須完成其餘責任才結案，#70引擎與#71產品入口不提前啟動。
 
 ## 模組與資料邊界
 
@@ -22,4 +22,4 @@ V4依契約允許收入中斷原duration超過明確來源終點，只在有效�
 
 單元測試驗證十四類payload、當月建立的直接／傳遞依賴、獨立來源／負債、相接端點、終止月、取消尚未開始的計畫、成員與費用同步終止、未來成員、原型樣式ID、history各自資料、錯誤參數／容量／分支資訊、引用列舉及schema5／6產品邊界拒絕。模型驗證本身不是財務公式測試，不使用參考runner假裝生產引擎。
 
-schema6混合容器／archiveSequence與前綴／baseline驗證、V3→V4完整樹升級候選、原子修改／分支管理及容器round trip仍由#69後續切片交付。家族關係／成本的產品表單、世界、回顧、時間軸及真實備份／保存仍依#71–#74。已通過數量、最新head CI及main CI／Pages證據以VALIDATION與PR為準，不代替真人或PC總驗收。
+schema6混合容器／archiveSequence與前綴／baseline驗證、完整樹升級候選及容器round trip見[第二切片](SCHEMA6_ARCHIVE.md)；原子修改／分支管理與確認協定仍由#69後續交付。家族關係／成本的產品表單、世界、回顧、時間軸及真實備份／保存仍依#71–#74。已通過數量、最新head CI及main CI／Pages證據以VALIDATION與PR為準，不代替真人或PC總驗收。
