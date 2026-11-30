@@ -1,0 +1,606 @@
+{
+  "contractVersion": 1,
+  "status": "reference-only-not-implemented",
+  "moneyUnit": "TWD-cent",
+  "cases": [
+    {
+      "id": "R01-member-no-inferred-cost",
+      "inputs": {
+        "horizon": 6,
+        "openingCash": 0,
+        "members": [
+          {
+            "id": "m",
+            "start": 3,
+            "end": 5
+          }
+        ],
+        "plans": [],
+        "oneOffs": [],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [],
+          [],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [],
+          []
+        ],
+        "income": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "expenses": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cashFlow": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cash": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R02-gift-and-wedding",
+      "inputs": {
+        "horizon": 2,
+        "openingCash": 0,
+        "members": [
+          {
+            "id": "m",
+            "start": 1,
+            "end": null
+          }
+        ],
+        "plans": [],
+        "oneOffs": [
+          {
+            "id": "gift",
+            "month": 1,
+            "amount": 1000000,
+            "direction": "income",
+            "memberId": "m"
+          },
+          {
+            "id": "wedding",
+            "month": 1,
+            "amount": 300000,
+            "direction": "expense",
+            "memberId": "m"
+          }
+        ],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [
+            "m"
+          ],
+          [
+            "m"
+          ]
+        ],
+        "income": [
+          1000000,
+          0
+        ],
+        "expenses": [
+          300000,
+          0
+        ],
+        "cashFlow": [
+          700000,
+          0
+        ],
+        "cash": [
+          700000,
+          700000
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R03-dependent-period-and-once",
+      "inputs": {
+        "horizon": 6,
+        "openingCash": 0,
+        "members": [
+          {
+            "id": "m",
+            "start": 3,
+            "end": 6
+          }
+        ],
+        "plans": [
+          {
+            "id": "p",
+            "memberId": "m",
+            "start": 3,
+            "stop": null,
+            "stages": [
+              {
+                "id": "s",
+                "start": 3,
+                "end": 6,
+                "amount": 600000
+              }
+            ],
+            "oneOffs": [
+              {
+                "id": "birth",
+                "month": 3,
+                "amount": 2000000,
+                "direction": "expense",
+                "memberId": null
+              }
+            ]
+          }
+        ],
+        "oneOffs": [],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [],
+          [],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          []
+        ],
+        "income": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "expenses": [
+          0,
+          0,
+          2600000,
+          600000,
+          600000,
+          0
+        ],
+        "cashFlow": [
+          0,
+          0,
+          -2600000,
+          -600000,
+          -600000,
+          0
+        ],
+        "cash": [
+          0,
+          0,
+          -2600000,
+          -3200000,
+          -3800000,
+          -3800000
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R04-adjacent-education-stages",
+      "inputs": {
+        "horizon": 6,
+        "openingCash": 0,
+        "members": [
+          {
+            "id": "m",
+            "start": 1,
+            "end": null
+          }
+        ],
+        "plans": [
+          {
+            "id": "p",
+            "memberId": "m",
+            "start": 1,
+            "stop": null,
+            "stages": [
+              {
+                "id": "s1",
+                "start": 2,
+                "end": 4,
+                "amount": 600000
+              },
+              {
+                "id": "s2",
+                "start": 4,
+                "end": 6,
+                "amount": 800000
+              }
+            ],
+            "oneOffs": []
+          }
+        ],
+        "oneOffs": [],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [
+            "m"
+          ]
+        ],
+        "income": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "expenses": [
+          0,
+          600000,
+          600000,
+          800000,
+          800000,
+          0
+        ],
+        "cashFlow": [
+          0,
+          -600000,
+          -600000,
+          -800000,
+          -800000,
+          0
+        ],
+        "cash": [
+          0,
+          -600000,
+          -1200000,
+          -2000000,
+          -2800000,
+          -2800000
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R05-independent-members",
+      "inputs": {
+        "horizon": 5,
+        "openingCash": 0,
+        "members": [
+          {
+            "id": "a",
+            "start": 1,
+            "end": 5
+          },
+          {
+            "id": "b",
+            "start": 2,
+            "end": 5
+          }
+        ],
+        "plans": [
+          {
+            "id": "pa",
+            "memberId": "a",
+            "start": 1,
+            "stop": null,
+            "stages": [
+              {
+                "id": "sa",
+                "start": 1,
+                "end": 5,
+                "amount": 100000
+              }
+            ],
+            "oneOffs": []
+          },
+          {
+            "id": "pb",
+            "memberId": "b",
+            "start": 2,
+            "stop": null,
+            "stages": [
+              {
+                "id": "sb",
+                "start": 2,
+                "end": 5,
+                "amount": 200000
+              }
+            ],
+            "oneOffs": []
+          }
+        ],
+        "oneOffs": [],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [
+            "a"
+          ],
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "b"
+          ],
+          []
+        ],
+        "income": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "expenses": [
+          100000,
+          300000,
+          300000,
+          300000,
+          0
+        ],
+        "cashFlow": [
+          -100000,
+          -300000,
+          -300000,
+          -300000,
+          0
+        ],
+        "cash": [
+          -100000,
+          -400000,
+          -700000,
+          -1000000,
+          -1000000
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R06-explicit-plan-stop-before-cost",
+      "inputs": {
+        "horizon": 6,
+        "openingCash": 0,
+        "members": [
+          {
+            "id": "m",
+            "start": 1,
+            "end": 3
+          }
+        ],
+        "plans": [
+          {
+            "id": "p",
+            "memberId": "m",
+            "start": 1,
+            "stop": 3,
+            "stages": [
+              {
+                "id": "s",
+                "start": 3,
+                "end": 6,
+                "amount": 600000
+              }
+            ],
+            "oneOffs": [
+              {
+                "id": "birth",
+                "month": 3,
+                "amount": 2000000,
+                "direction": "expense",
+                "memberId": null
+              }
+            ]
+          }
+        ],
+        "oneOffs": [],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [
+            "m"
+          ],
+          [
+            "m"
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "income": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "expenses": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cashFlow": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cash": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R07-independent-income-end",
+      "inputs": {
+        "horizon": 4,
+        "openingCash": 0,
+        "members": [],
+        "plans": [],
+        "oneOffs": [],
+        "incomes": [
+          {
+            "id": "salary",
+            "start": 1,
+            "end": 2,
+            "amount": 5000000
+          },
+          {
+            "id": "side",
+            "start": 1,
+            "end": 3,
+            "amount": 1000000
+          }
+        ]
+      },
+      "expected": {
+        "activeMembers": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "income": [
+          6000000,
+          1000000,
+          0,
+          0
+        ],
+        "expenses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "cashFlow": [
+          6000000,
+          1000000,
+          0,
+          0
+        ],
+        "cash": [
+          6000000,
+          7000000,
+          7000000,
+          7000000
+        ],
+        "debt": 0
+      }
+    },
+    {
+      "id": "R08-gap-without-invented-debt",
+      "inputs": {
+        "horizon": 1,
+        "openingCash": 100,
+        "members": [
+          {
+            "id": "m",
+            "start": 1,
+            "end": null
+          }
+        ],
+        "plans": [],
+        "oneOffs": [
+          {
+            "id": "cost",
+            "month": 1,
+            "amount": 101,
+            "direction": "expense",
+            "memberId": "m"
+          }
+        ],
+        "incomes": []
+      },
+      "expected": {
+        "activeMembers": [
+          [
+            "m"
+          ]
+        ],
+        "income": [
+          0
+        ],
+        "expenses": [
+          101
+        ],
+        "cashFlow": [
+          -101
+        ],
+        "cash": [
+          -1
+        ],
+        "debt": 0
+      }
+    }
+  ]
+}
