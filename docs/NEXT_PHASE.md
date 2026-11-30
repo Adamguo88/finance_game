@@ -1,6 +1,6 @@
 # 當前開發佇列：家庭、生養與教育
 
-更新：2026-11-30（Asia/Taipei），基準main `315ab3f`。完整短／中／長期目標以[ROADMAP.md](ROADMAP.md)為準，逐項責任與完成證據見[PC_SCOPE.md](PC_SCOPE.md)；即時狀態須回讀GitHub，不把下表當已完成宣告。
+更新：2026-11-30（Asia/Taipei），基準main `a17c767`。完整短／中／長期目標以[ROADMAP.md](ROADMAP.md)為準，逐項責任與完成證據見[PC_SCOPE.md](PC_SCOPE.md)；即時狀態須回讀GitHub，不把下表當已完成宣告。
 
 ## 下一個執行項目
 
@@ -17,11 +17,11 @@ PR #68（#44）已合併 main `8758c0c`：head CI 46338140857、main CI 46338497
 
 ## #45 可執行切片
 
-[家庭教育契約](FAMILY_EDUCATION_CONTRACT.md)定義C05–C08、engine4／schema6候選、生命週期／終止／同月順序、非遞迴封存、數值例及PC流程。契約由PR #75合併main `315ab3f`，head CI 46340558665、main CI 46340886666、Pages 46340886671均success（393單元／80 E2E）。#69前置已解除；[V4模型與引用驗證](V4_MODEL.md)為第一切片候選，接續schema6封存／baseline、整樹升級與原子manager。契約及domain切片不註冊新格式，#69/#45仍未完成。
+[家庭教育契約](FAMILY_EDUCATION_CONTRACT.md)定義C05–C08、engine4／schema6候選、生命週期／終止／同月順序、非遞迴封存、數值例及PC流程。契約由PR #75合併main `315ab3f`，head CI 46340558665、main CI 46340886666、Pages 46340886671均success（393單元／80 E2E）。#69前置已解除；[V4模型與引用驗證](V4_MODEL.md)已由PR #76交付main `a17c767`，head CI 46342617279、main CI 46343049243、Pages 46343049289均success（461單元／80 E2E）。[schema6封存與候選](SCHEMA6_ARCHIVE.md)為第二切片；原子manager／分支／確認協定仍待續作。契約及domain切片不註冊新格式，#69/#45仍未完成。
 
 | 順序 | 子issue | 交付／前置 |
 |---|---|---|
-| A | [#69](https://github.com/Adamguo88/finance_game/issues/69) | 進行中：V4模型／引用第一切片候選；schema6封存／升級及原子manager待續 |
+| A | [#69](https://github.com/Adamguo88/finance_game/issues/69) | 進行中：V4模型已交付；schema6封存／升級候選第二切片；原子manager待續 |
 | B | [#70](https://github.com/Adamguo88/finance_game/issues/70) | V4金流引擎與production算例adapter；#69後 |
 | C | [#71](https://github.com/Adamguo88/finance_game/issues/71) | 真實下載／顯式升級、混合工作室與schema6產品入口；#69/#70後 |
 | D | [#72](https://github.com/Adamguo88/finance_game/issues/72) | 家庭關係、一次收支與來源啟閉、家庭區域／回顧；#71後 |

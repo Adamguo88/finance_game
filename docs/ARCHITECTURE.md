@@ -97,4 +97,6 @@ Project schemaVersion=1、engineVersion=1.0.0；事件參數 version=1。匯入�
 
 #45家庭教育的後續engine4／schema6設計見[FAMILY_EDUCATION_CONTRACT](FAMILY_EDUCATION_CONTRACT.md)。本輪只交契約及參考算例，production仍僅支援既有版本；#69–#74依序交模型、引擎、顯式升級、產品垂直流程與聯合驗收。schema6不得在引擎／來源驗證／實際備份與確認保存流程完備前註冊入口。
 
-#69的獨立model-v4提供strict型別、定義／引用／時間及同月依賴驗證，見[V4_MODEL](V4_MODEL.md)；沒有註冊到workspace或storage。模型驗證不等於財務全期間／中間溢出驗證，schema6 codec、來源baseline／升級與原子manager仍待#69續作，#70負責實際運算，#71才開放完整產品入口。
+#69的獨立model-v4提供strict型別、定義／引用／時間及同月依賴驗證，見[V4_MODEL](V4_MODEL.md)；沒有註冊到workspace或storage。模型驗證不等於財務全期間／中間溢出驗證，staged schema6 codec／baseline與升級候選見下一段；原子manager仍待#69續作，#70負責實際運算，#71才開放完整產品入口。
+
+#69的project-v6及migration-v4-candidate第二切片提供staged schema6、全域archiveSequence／前綴／baseline重驗、完整樹V3→V4及schema6內legacy→V3候選，見[SCHEMA6_ARCHIVE](SCHEMA6_ARCHIVE.md)。V4尚只驗模型，未執行新金流；舊V3來源及全部history仍重播。workspace／storage不註冊schema6，確認／DB寫入不在此純候選API內。
