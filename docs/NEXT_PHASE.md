@@ -1,10 +1,10 @@
 # 當前開發佇列：家庭、生養與教育
 
-更新：2026-11-30（Asia/Taipei），基準main `8758c0c`。完整短／中／長期目標以[ROADMAP.md](ROADMAP.md)為準，逐項責任與完成證據見[PC_SCOPE.md](PC_SCOPE.md)；即時狀態須回讀GitHub，不把下表當已完成宣告。
+更新：2026-11-30（Asia/Taipei），基準main `315ab3f`。完整短／中／長期目標以[ROADMAP.md](ROADMAP.md)為準，逐項責任與完成證據見[PC_SCOPE.md](PC_SCOPE.md)；即時狀態須回讀GitHub，不把下表當已完成宣告。
 
 ## 下一個執行項目
 
-**#27／#42–#44短期底座已交付，接續#45家庭教育契約；#23報表仍在中期功能群之後。** #28／#29的角色與初始化明細已交付，分項引擎另由#42–#44擴充；四張現有卡片不能代表完整事件庫。已合併#27契約交付（PR #57）：[完整事件清單及參考算例](PC_EVENT_CONTRACT.md)。分項模型／引擎與遷移domain已交付；PR #65已交付的讀取／保存見[ITEMIZED_WORKSPACE.md](ITEMIZED_WORKSPACE.md)，#43完整遷移精靈由PR #67交付；PR #66修改管理與命名分支已合併，見[ITEMIZED_MUTATIONS.md](ITEMIZED_MUTATIONS.md)。
+**#27／#42–#44短期底座已交付，正在#69家庭模型與schema6底座；#23報表仍在中期功能群之後。** #28／#29的角色與初始化明細已交付，分項引擎另由#42–#44擴充；四張現有卡片不能代表完整事件庫。已合併#27契約交付（PR #57）：[完整事件清單及參考算例](PC_EVENT_CONTRACT.md)。分項模型／引擎與遷移domain已交付；PR #65已交付的讀取／保存見[ITEMIZED_WORKSPACE.md](ITEMIZED_WORKSPACE.md)，#43完整遷移精靈由PR #67交付；PR #66修改管理與命名分支已合併，見[ITEMIZED_MUTATIONS.md](ITEMIZED_MUTATIONS.md)。
 
 | 順序 | Issue | 交付 | 啟動前置 |
 |---|---|---|---|
@@ -17,11 +17,11 @@ PR #68（#44）已合併 main `8758c0c`：head CI 46338140857、main CI 46338497
 
 ## #45 可執行切片
 
-[家庭教育契約](FAMILY_EDUCATION_CONTRACT.md)定義C05–C08、engine4／schema6候選、生命週期／終止／同月順序、非遞迴封存、數值例及PC流程。契約本身不註冊新格式，#45仍未完成；契約PR合併、main CI／Pages確認後才開始#69。
+[家庭教育契約](FAMILY_EDUCATION_CONTRACT.md)定義C05–C08、engine4／schema6候選、生命週期／終止／同月順序、非遞迴封存、數值例及PC流程。契約由PR #75合併main `315ab3f`，head CI 46340558665、main CI 46340886666、Pages 46340886671均success（393單元／80 E2E）。#69前置已解除；[V4模型與引用驗證](V4_MODEL.md)為第一切片候選，接續schema6封存／baseline、整樹升級與原子manager。契約及domain切片不註冊新格式，#69/#45仍未完成。
 
 | 順序 | 子issue | 交付／前置 |
 |---|---|---|
-| A | [#69](https://github.com/Adamguo88/finance_game/issues/69) | V4 strict模型、schema6及封存／原子manager；契約PR完成後 |
+| A | [#69](https://github.com/Adamguo88/finance_game/issues/69) | 進行中：V4模型／引用第一切片候選；schema6封存／升級及原子manager待續 |
 | B | [#70](https://github.com/Adamguo88/finance_game/issues/70) | V4金流引擎與production算例adapter；#69後 |
 | C | [#71](https://github.com/Adamguo88/finance_game/issues/71) | 真實下載／顯式升級、混合工作室與schema6產品入口；#69/#70後 |
 | D | [#72](https://github.com/Adamguo88/finance_game/issues/72) | 家庭關係、一次收支與來源啟閉、家庭區域／回顧；#71後 |

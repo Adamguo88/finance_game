@@ -1,6 +1,6 @@
 # 驗證現況與證據
 
-更新：2026-11-30（Asia/Taipei）。當前推進#45家庭教育契約；#43/#44已交付；下方各段保留當時基準，舊「待實作」文字不代表目前狀態。正式合併／CI／Pages證據由對應PR回讀核對。
+更新：2026-11-30（Asia/Taipei）。當前推進#69家庭模型／schema6底座；#43/#44已交付；下方各段保留當時基準，舊「待實作」文字不代表目前狀態。正式合併／CI／Pages證據由對應PR回讀核對。
 
 | 類別 | 最新已確認證據 | 界線 |
 |---|---|---|
@@ -11,7 +11,15 @@
 | 真人／多瀏覽器／實機效能 | #6／#24 尚待驗收 | 軟體 GPU 不能證明硬體 60fps；未測不填通過 |
 | 待開發 | #45–#55中期 → #23報表 | #27契約已交付；#25行動端等#24完成 |
 
-## #45 第一批：家庭教育契約與去重拆分（候選）
+## #69 第一切片：V4 strict模型／生命週期與引用（候選）
+
+新增獨立model-v4，包含ProfileV4.members、十類新事件與原四事件strict型別、完整history。先建立全部定義與來源，再檢查ID／容量、原始與衍生有效期、同月直接／傳遞建立依賴、階段、終止、成員費用覆蓋及引用。計畫可明確取消未開始分段，但不能用取消隱藏原始重疊／無效區間；成員終止不自動停費。getV4References逐筆列出成員、計畫、分段、一次成本、收支、擔保及event依賴，區分event與entity ID空間。原物件不改寫。
+
+本地Linux Node24：先建立邊界測試，再實作model；新增68項通過，完整npm test 461/461、npm ci（79 packages）、npm run typecheck及npm run build通過。root靜態production的事件／初始分項／遷移／存檔19/19 E2E通過（38.5秒）；最新head完整80項與Pages另由CI核對。測試涵蓋十四類payload、相接／H+1端點、取消未來費用、同步終止成員與費用、錯誤期間／金額／容量／ID／依賴、prototype樣式ID、history獨立參數及產品拒絕未完成格式。
+
+V4依已交付契約允許中斷duration超過來源終點、只在來源有效期覆蓋；專門測試確認V3仍按原規則拒絕此輸入，沒有放寬舊模型。這個切片沒有V4財務運算或全期間衍生溢出驗證，不冒稱新事件數值已通過。workspace／storage未註冊schema6，schema5亦拒絕V4。schema6 codec／archiveSequence／baseline、完整樹升級候選及原子manager仍待#69後續；#69/#45保持開啟，#70/#71前置未解除。模組與界線見V4_MODEL.md。
+
+## #45 第一批：家庭教育契約與去重拆分（PR #75已交付）
 
 FAMILY_EDUCATION_CONTRACT.md 固定C05–C08的十類新事件、成員／來源／分段與一次費用的ID及期間、明確終止、同月依賴／階段、Snapshot來源、PC表單／區域／時間軸／回顧與還原驗收。後續採engine4／schema6，舊四事件及V1/V2/V3不改；完整樹升級僅加空成員、所有current／history的財務與flows須逐分相同。schema6的family／itemized紀錄用全域archiveSequence及完整前綴索引避免交叉循環，不遞迴複製來源或刪歷史騰容量。
 
@@ -19,7 +27,7 @@ FAMILY_EDUCATION_CONTRACT.md 固定C05–C08的十類新事件、成員／來源
 
 新增8組整數分參考資料與22項獨立參考測試，沿用#27原expected核對無成本成員、贈與／婚禮、扶養分段、相接端點、雙成員獨立、計畫取消未開始費用、指定收入終止及缺口不借款；另驗負額／非整數／超上限、無效期間／重疊、成員失效／缺失、ID碰撞及取消端點。這個runner只驗算契約，未呼叫不存在的V4引擎；後續#70必須另寫production adapter，不可用參考runner或改expected代替實作。
 
-本地Linux Node24：npm ci成功（79 packages）；契約與#27參考測試50/50、完整npm test 393/393、npm run typecheck及git diff --check通過，50個文件相對連結無缺漏。本輪沒有production程式或依賴變更，沒有在本地重跑build／E2E；最新head完整CI、合併及main CI／Pages須另核對。#44交付證據已同步至ROADMAP／NEXT_PHASE／PC_SCOPE／PRD／ARCHITECTURE，#6／#24的真人、多瀏覽器及硬體驗收保留。
+本地Linux Node24：npm ci成功（79 packages）；契約與#27參考測試50/50、完整npm test 393/393、npm run typecheck及git diff --check通過，50個文件相對連結無缺漏。本輪沒有production程式或依賴變更，沒有在本地重跑build／E2E；PR #75最新head `005d117` CI 46340558665 success（393單元／80 E2E），已合併main `315ab3f`；main CI 46340886666／Pages 46340886671均success，#69前置已解除。#44交付證據已同步至ROADMAP／NEXT_PHASE／PC_SCOPE／PRD／ARCHITECTURE，#6／#24的真人、多瀏覽器及硬體驗收保留。
 
 ## #44 第二批：初始分項與引用原子修改（PR #68已交付）
 
