@@ -32,4 +32,4 @@
 
 #42契約由PR #58合併main `7a2a035`，head CI 45773218715 success。#43模型／引擎／codec、讀取保存、修改分支與完整遷移精靈皆已交付，匯入經完整容器及全期間數值驗證；#43已結案。
 
-#43產品遷移精靈見[ITEMIZED_MIGRATION_UI.md](ITEMIZED_MIGRATION_UI.md)：實際原始備份下載、整樹選擇、逐版配對、全月差異及確認後另存；PR #67 head CI 45957364419、main CI 45957655449、Pages 45957655517均success，338單元及完整72 E2E通過；正式站額外HTTP抽查受環境網路限制，未代替真人驗收。#44四事件編輯／預覽候選見[ITEMIZED_EVENTS.md](ITEMIZED_EVENTS.md)，接續初始分項表單／關聯修改與聯合驗收。
+#43產品遷移精靈見[ITEMIZED_MIGRATION_UI.md](ITEMIZED_MIGRATION_UI.md)：實際原始備份下載、整樹選擇、逐版配對、全月差異及確認後另存；PR #67 head CI 45957364419、main CI 45957655449、Pages 45957655517均success，338單元及完整72 E2E通過；正式站額外HTTP抽查受環境網路限制，未代替真人驗收。#44四事件編輯／預覽候選見[ITEMIZED_EVENTS.md](ITEMIZED_EVENTS.md)，已補初始分項表單、移除引用列舉與一次重新指定／提交；正在完成聯合驗收及最新head CI／合併發布核對。
