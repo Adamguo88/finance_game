@@ -1,46 +1,18 @@
-import {it,expect} from 'vitest';
-import {initialProject} from '../src/domain/model';
-import {migrateProject} from '../src/domain/migration';
-import {forkScenario} from '../src/domain/scenarios';
-import {previewEvent} from '../src/domain/event-preview';
-const source=()=>migrateProject(initialProject).scenarios[0];
-it('薪資預覽按同月比較並保留原方案/歷史，終點差額精確',()=>{
- const s=source(),before=structuredClone(s);const rows=previewEvent(s,{id:'',type:'incomeChange',version:1,month:12,amount:6000000});
- expect(rows[0].before.cash).toBe(104000000);expect(rows[0].after.cash).toBe(105000000);
- expect(rows[1].after.netWorth-rows[1].before.netWorth).toBe(757000000);expect(s).toEqual(before);
-});
-it('已存在事件用 ID 替換，未知 ID 拒絕',()=>{
- const s=source();s.events=[{id:'pay',type:'incomeChange',version:1,month:12,amount:6000000}];
- const rows=previewEvent(s,{id:'pay',type:'incomeChange',version:1,month:12,amount:7000000});expect(rows[0].after.cash-rows[0].before.cash).toBe(1000000);
- expect(()=>previewEvent(s,{...s.events[0],id:'missing'})).toThrow();
-});
-it('預覽尊重分支鎖定、重複同月與原格式限制',()=>{
- const s=source();s.events=[{id:'rent',type:'rentChange',version:1,month:2,amount:1000000}];
- const child=forkScenario(s,'c','child',6),before=structuredClone(child);
- expect(()=>previewEvent(child,{...s.events[0],month:3})).toThrow();
- expect(()=>previewEvent(s,{...s.events[0],id:''})).toThrow();expect(child).toEqual(before);
- expect(()=>previewEvent(initialProject.scenarios[0],{id:'',type:'rentChange',version:1,month:3,amount:100})).toThrow();
-});
-it('V1 購屋/失業仍由原引擎計算，終點月份不重複',()=>{
- const s=structuredClone(initialProject.scenarios[0]);s.profile.cash=300000000;s.profile.income=0;s.profile.expenses=0;
- const rows=previewEvent(s,{id:'',type:'buyHouse',version:1,month:1,price:1000000000,downPayment:200000000,annualRate:0,termMonths:360});
- expect(rows[0].after.cash).toBe(97777778);expect(rows[0].after.netWorth).toBe(rows[0].before.netWorth);
- expect(previewEvent(s,{id:'',type:'unemployment',version:1,month:768,duration:2,replacementIncome:100}) ).toHaveLength(1);
-});
-it('新草稿臨時 ID 不會覆蓋已有同名事件，無效參數不改資料',()=>{
- const s=source();s.events=[{id:'__event_preview__',type:'rentChange',version:1,month:2,amount:1000000}];const before=structuredClone(s);
- const rows=previewEvent(s,{id:'',type:'incomeChange',version:1,month:3,amount:6000000});expect(rows[0].after.expenses).toBe(4000000);
- expect(()=>previewEvent(s,{id:'',type:'incomeChange',version:1,month:3,amount:-1})).toThrow();expect(s).toEqual(before);
-});
-
-import {createEventDraft,unavailableReason} from '../src/app/events/catalog';
-it('模板有版本/購屋限制且使用分支的合法未來月份，不改來源',()=>{
- const old=initialProject.scenarios[0];expect(()=>createEventDraft('incomeChange',old,0)).toThrow();
- expect(createEventDraft('buyHouse',old,0)).toMatchObject({version:1,month:1});
- const s=source(),child=forkScenario(s,'child','child',6);expect(createEventDraft('incomeChange',child,0)).toMatchObject({version:1,month:7,amount:5000000});
- const home=createEventDraft('buyHouse',s,0);s.events=[{...home,id:'home'} as typeof s.events[number]];expect(unavailableReason('buyHouse',s)).toContain('已有購屋');
-});
-it('模板事件數量上限涵蓋所有種類，不產生未保存的事件',()=>{
- const s=source();s.events=Array.from({length:100},(_,i)=>({id:String(i),type:'incomeChange',version:1,month:i+1,amount:5000000}));
- const before=structuredClone(s);for(const type of ['buyHouse','unemployment','rentChange','incomeChange'] as const)expect(()=>createEventDraft(type,s,0)).toThrow('100');expect(s).toEqual(before);
+import {describe,it,expect} from 'vitest';
+import {itemizedFixture} from './fixtures/itemized';
+import {createEventEditSession} from '../src/domain/event-preview';
+import {forkScenario,changeEvents} from '../src/domain/scenarios';
+import type {LifeEvent} from '../src/domain/model';
+const basis={scenarioId:'root',revision:1};
+const pause:LifeEvent={id:'pause',type:'unemployment',month:2,sequence:0,dependsOn:[],incomeId:'salary',duration:2,replacementIncome:0};
+describe('explicit  event impact preview',()=>{
+ it('preserves revision, history and source when confirming an unchanged event set',()=>{const source=itemizedFixture(),session=createEventEditSession(source,basis,[]);expect(session.getPreview().summary.changedMonths).toBe(0);expect(session.confirm(source)).toEqual(source);});
+ it('pauses only salary and previews every month without changing work or debt schedules',()=>{const source=itemizedFixture(),original=structuredClone(source),session=createEventEditSession(source,basis,[pause]),preview=session.getPreview();expect(source).toEqual(original);expect(preview.summary.monthsCompared).toBe(13);expect(preview.summary.firstChangedMonth).toBe(2);expect(preview.months[2].after.income).toBe(1000000);expect(preview.months[3].after.income).toBe(1000000);expect(preview.months[4].after.income).toBe(6000000);expect(preview.months[1].delta.cash).toBe('0');expect(preview.months[2].after.payment).toBe(30000);expect(preview.months[2].delta.payment).toBe('0');const next=session.confirm(source);expect(next.scenarios[0].history).toHaveLength(1);expect(next.scenarios[0].revision).toBe(2);expect(next.scenarios[0].profile).toEqual(source.scenarios[0].profile);expect(source).toEqual(original);expect(()=>session.confirm(source)).toThrow('重新');});
+ it('only changes the chosen side income and selected rent',()=>{const source=itemizedFixture(),events:LifeEvent[]=[{id:'raise',type:'incomeChange',month:3,sequence:0,dependsOn:[],incomeId:'side',amount:2000000},{id:'rent',type:'rentChange',month:3,sequence:1,dependsOn:[],expenseId:'rent',amount:1200000}],preview=createEventEditSession(source,basis,events).getPreview();expect(preview.months[3].after.income).toBe(7000000);expect(preview.months[3].after.expenses).toBe(3200000);expect(preview.months[2].delta.income).toBe('0');});
+ it('keeps previews isolated and cancellation cannot be confirmed',()=>{const source=itemizedFixture(),session=createEventEditSession(source,basis,[pause]),a=session.getPreview();a.months[2].after.income=999;a.events[0].month=8;expect(session.getPreview().months[2].after.income).toBe(1000000);session.cancel();session.cancel();expect(()=>session.confirm(source)).toThrow('取消');});
+ it('rejects stale whole-workspace identity even if selected revision is unchanged',()=>{const source=itemizedFixture(),session=createEventEditSession(source,basis,[pause]),changed=structuredClone(source);changed.scenarios[0].name='另一工作';expect(()=>session.confirm(changed)).toThrow('工作資料');expect(session.confirm(source).scenarios[0].revision).toBe(2);});
+ it('preserves the parent and rejects editing a child past the branch boundary',()=>{const source=itemizedFixture(),branched=forkScenario(source,basis,'child','另一人生',1),next=createEventEditSession(branched,{scenarioId:'child',revision:1},[pause]).confirm(branched);expect(next.scenarios[0]).toEqual(branched.scenarios[0]);expect(()=>createEventEditSession(branched,{scenarioId:'child',revision:1},[{...pause,month:1}])).toThrow('分支點');});
+ it('rejects missing, ended or non-rent targets and overlapping pauses before offering confirmation',()=>{const source=itemizedFixture();for(const events of [[{...pause,incomeId:'missing'}],[pause,{...pause,id:'another',sequence:1}],[{id:'rent',type:'rentChange' as const,version:2 as const,month:2,sequence:0,dependsOn:[],expenseId:'living',amount:1}]])expect(()=>createEventEditSession(source,basis,events)).toThrow();const s=source.scenarios[0];s.profile.incomes[0].endMonth=2;expect(()=>createEventEditSession(source,basis,[pause])).toThrow('已終止');});
+ it('rejects deleting an event still referenced by another event',()=>{const source=itemizedFixture(),events:LifeEvent[]=[pause,{id:'later',type:'incomeChange',month:5,sequence:0,dependsOn:['pause'],incomeId:'salary',amount:5500000}],saved=changeEvents(source,basis,events);expect(()=>createEventEditSession(saved,{scenarioId:'root',revision:2},events.slice(1))).toThrow('依賴');});
+ it('previews purchase fee, holding cost and loan flows without duplicating initial debt',()=>{const source=itemizedFixture(),house:LifeEvent={id:'house',type:'buyHouse',month:1,sequence:0,dependsOn:[],assetId:'home',name:'住宅',price:1000000,downPayment:200000,fee:10000,loan:{liabilityId:'mortgage',name:'房貸',annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:2,termMonths:10},holdingExpense:{expenseId:'holding',name:'持有費',amount:1000},stopExpenseIds:['rent']},preview=createEventEditSession(source,basis,[house]).getPreview();expect(preview.months[1].after.assets).toBe(1000000);expect(preview.months[1].after.debt).toBe(1150000);expect(preview.months[1].after.expenses).toBe(2011000);expect(preview.months[1].after.payment).toBe(10000);expect(preview.months[2].after.payment).toBe(110000);});
 });

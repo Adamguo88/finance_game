@@ -34,7 +34,7 @@ export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,
    <div className="trackCanvas" data-scale={scale} style={{width:LABEL+(horizon+1)*CELL+CARD}}>
     <div className="trackRuler" aria-hidden="true">{rulerMonths(horizon,step).map(at=><span key={at} style={{left:LABEL+at*CELL}}>{scale==='month'?`第 ${at} 月`:`第 ${at/12} 年`}</span>)}</div>
     <div className="trackPlayhead" style={{left:LABEL+month*CELL}} aria-hidden="true"/>
-    {tracks.filter(([type])=>scenario.engineVersion==='2.0.0'||type==='buyHouse'||type==='unemployment').map(([type,title])=>{
+    {tracks.map(([type,title])=>{
      const {cards,rows}=packEvents(scenario.events.filter(e=>e.type===type),CELL,horizon,preview);
      return <div key={type} className="trackLane" style={{height:rows*ROW+8,backgroundImage:`repeating-linear-gradient(90deg,transparent 0,transparent ${step*CELL-1}px,#dfe5da ${step*CELL-1}px,#dfe5da ${step*CELL}px)`}}>
       <strong className="trackLabel">{title}</strong>

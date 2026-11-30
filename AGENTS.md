@@ -1,18 +1,17 @@
 # Life Studio 開發規範
-- 先讀 docs/PRD.md、ARCHITECTURE.md、ROADMAP.md 與 VALIDATION.md。
-- 依 docs/ROADMAP.md 的短中長期目標及 NEXT_PHASE.md 佇列執行：先 #27 → #42 分項契約 → #43 引擎／遷移 → #44 指定項目事件；再 #45–#55 中期功能群、#23 報表、#6／#24 驗收，最後 #25 行動端。每次先回讀GitHub前置，Epic契約完成不代表子功能已實作。不得重建／重開已完成issues；#28/#29僅完成造型／初始化明細，分項模型另有責任。
-- CI 依 docs/CI.md：指向 main 的 PR、push main 或 workflow_dispatch 才執行 Validate；功能分支單純 push 不觸發。核對最新 PR head 的檢查，Pages 發布結果另行確認，不修改使用者已調整的觸發配置。
-- PC 優先：先完成 PC 全部規劃功能、UI／UX 與建模並驗收，再處理 iPad／手機。當前以滑鼠／鍵盤、桌面版面與 PC 效能為主，不新增行動端專屬適配任務；既有響應式與測試保留。細節以 PRD「開發優先順序：PC 優先」為準。
-- 純前端 Next.js TypeScript，靜態輸出；不得新增 API routes、後端、登入、隨機事件、AI 或外部財務服務。
-- domain 不得 import React、Next.js、Zustand、Dexie、DOM 或視覺模組。畫面僅消費 Snapshot；SVG 經 scene mapper 取得狀態。
-- 金額是新臺幣分的整數。不可無聲變更計算順序、四捨五入、期間邊界或公式。變更公式必須提升 engineVersion、更新文件與測試；不支援版本明確拒絕，不偷偷重算。
-- 原始輸入與事件參數是主要資料，快照是衍生結果。修改保留 history、revision、profile.version、event.version。
-- 分支深拷貝初始資料與全部排程，保存 parentId/forkMonth；鎖定 <= forkMonth 的事件。父方案後續修改不向子方案傳播。
-- 新增事件必須先寫數值例與邊界測試。先核心與分支不變性，再介面與美術。
-- npm ci；npm test；npm run typecheck；npm run build；npm run test:e2e。新增測試要驗證使用者行為或財務不變量。
-- 不提交 node_modules、.next、真實個資、token。避免覆蓋既有 repository 或強制 push。
-- 報告只列實際執行的檢查；區分本地/遠端 shell、Codex CLI、Codex Cloud，未登入不表示已啟動任務。
-- 任務完成須提供變更、驗證命令與結果、剩餘風險；不要自行宣告所有 issues 完成。
+- 先讀 docs/PRD.md、ARCHITECTURE.md、ROADMAP.md、NEXT_PHASE.md、PC_SCOPE.md，按完整產品能力與真實驗收開發。使用者2026-11-30確認的新架構優先於歷史版本／遷移規格。
+- 直接在main開發，不新建Git功能分支、不逐項開PR。小commit、批次交付；不強制push，不覆蓋其他人變更。產品內的人生分支保留。
+- 單一模型與引擎；不要新增V1/V2/V3分派、升級精靈或相容封存。現有舊資料不轉換、不自動刪除；不支援的舊JSON明確拒絕。
+- 純前端Next.js／TypeScript靜態輸出；domain不import React、Next、Zustand、Dexie、DOM或視覺模組。無後端、登入、隨機事件、AI或外部財務服務。
+- 金額整數TWD分，公式／四捨五入／同月順序不可無聲改變。新事件先定義固定數值例與邊界；公式變更更新契約與必要測試，不用改expected掩蓋錯誤。
+- 原始輸入為主資料，Snapshot為衍生。修改保留history／revision／初始資料修訂；失敗／no-op不新增歷史。引用修改須一次驗證完整候選。
+- fork深拷貝起始資料與全部排程，保留parentId／forkMonth，初始資料及<=forkMonth事件鎖定；父子修改不傳播。
+- PC全功能、UI／UX、建模與驗收先完成，再開始行動端；已有響應式保留。
+- 開發中跑相關測試；批次完成跑單元、typecheck、build與相關E2E。純文件只做內容／連結／diff檢查。安裝依賴以npm ci；不無故重裝或重跑完整套件。
+- CI依docs/CI.md：main push不自動驗證／發布，僅手動單一workflow驗證與部署同份產物。發布時才跑遠端完整檢查，不逐項PR／main／Pages重複測試。沒有變更／失敗／未決疑慮不重跑已成功檢查。
+- 優先本機Git／文件；僅必要時使用GitHub外掛。每批集中同步議題與發布證據，不逐小項讀寫、不頻繁輪詢；等待期間可繼續獨立工作或回報待查。
+- 報告只列實測，本地／遠端／真人／硬體分列；不因CI通過宣告全PC完成，不重新建立或重開已結案任務。既有議題取消責任標明原因。
+- 不提交node_modules、.next、out、token或個資。任務交付列變更、驗證與未完成項。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

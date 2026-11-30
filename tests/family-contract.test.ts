@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
-// Independent contract arithmetic only. This does NOT register or implement engine4/schema6.
-// Production V4 must later consume these fixed expected values through its own adapter.
+// Independent contract arithmetic only; family execution is not implemented yet.
+// The production engine must later consume the fixed expected values through its own adapter.
 interface Period{id:string;start:number;end:number|null}
 interface AmountPeriod extends Period{amount:number}
 interface Once{id:string;month:number;amount:number;direction:'income'|'expense';memberId:string|null}

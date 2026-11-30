@@ -1,3 +1,6 @@
+# 現行架構說明
+本頁保留既有呈現／互動細節；財務資料及API以[ARCHITECTURE](ARCHITECTURE.md)單一模型為準，不再支援舊引擎或升級流程。
+
 # PC 長期時間軸與密集事件導覽（#20）
 
 沿用四軌、`rescheduleEvent` 的版本/歷史與衝突驗證，沒有重建財務計算或重排契約。顯示設定不進入 Project/JSON。

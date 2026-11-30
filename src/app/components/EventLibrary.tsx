@@ -13,7 +13,7 @@ export function EventLibrary({scenario,onChoose,onClose,returnFocus,initialCateg
   <div className="libraryFilters" role="group" aria-label="事件類別">{['全部','住宅','職涯'].map(value=><button key={value} aria-pressed={category===value} onClick={()=>setCategory(value)}>{value}</button>)}<button onClick={()=>{setQuery('');setCategory('全部');}}>重設篩選</button></div>
   <p className="muted" aria-live="polite">找到 {items.length} 種事件 · 選擇後仍需設定並儲存，不會自動加入人生。</p>
   <div className="libraryGrid">{items.map(item=>{const reason=unavailableReason(item.type,scenario);return <article key={item.type}>
-   <small>{item.category}{item.type==='rentChange'||item.type==='incomeChange'?' · V2':''}</small><h3>{item.name}</h3><p>{item.description}</p><dl><dt>需要設定</dt><dd>{item.parameters}</dd><dt>會發生什麼</dt><dd>{item.effect}</dd></dl>
+   <small>{item.category}</small><h3>{item.name}</h3><p>{item.description}</p><dl><dt>需要設定</dt><dd>{item.parameters}</dd><dt>會發生什麼</dt><dd>{item.effect}</dd></dl>
    <button className="primary" disabled={!!reason} aria-label={'設定：'+item.name} onClick={()=>onChoose(item.type)}>設定事件</button>{reason&&<p className="muted">{reason}</p>}
   </article>;})}</div>{items.length===0&&<p className="libraryEmpty">找不到符合的事件，試試其他關鍵字或重設篩選。</p>}
  <button className="libraryClose" onClick={onClose}>關閉事件庫</button></div></section>;

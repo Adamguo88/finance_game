@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
-// Independent rational arithmetic for proposed #27 semantics. This is NOT a V3 engine.
+// Independent rational arithmetic for proposed #27 semantics. This is NOT a  engine.
 // Future production handlers must consume these golden cases through a separate adapter.
 const contract=JSON.parse(readFileSync(new URL('../docs/fixtures/pc-event-contract.json',import.meta.url),'utf8')) as {contractVersion:number;status:string;moneyUnit:string;rateUnit:string;cases:ReferenceCase[]};
 type Inputs=Record<string,unknown>;

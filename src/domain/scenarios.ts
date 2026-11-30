@@ -1,49 +1,48 @@
+import {z} from 'zod';
 import {AvatarPresentationSchema,type AvatarPresentation} from './avatar-metadata';
-import {reconcileDetails,validateDetails,type InitialDetails} from './initial-details';
-import { ProjectSchema, type Project, type Scenario, type LifeEvent } from './model';
-import { validateScenario, simulate } from './engine';
-export function forkScenario<S extends Scenario>(parent:S,id:string,name:string,month:number):S {
- validateScenario(parent);
- if(!id||id===parent.id||!Number.isInteger(month)||month<0||month>=(90-parent.profile.age)*12)throw new Error('無效分支點');
- return validateScenario({...structuredClone(parent),id,name,parentId:parent.id,forkMonth:month,revision:1,history:[]}) as S;
+import {EventSchema,ProfileSchema,type LifeEvent,type Profile,type Scenario} from './model';
+import {parseProject,type Project} from './project';
+export interface ScenarioBasis{scenarioId:string;revision:number}
+function source(project:Project,basis:ScenarioBasis):Scenario{
+ const s=project.scenarios.find(s=>s.id===basis.scenarioId);
+ if(!s)throw Error('找不到目前人生');
+ if(!Number.isSafeInteger(basis.revision)||basis.revision!==s.revision)throw Error('預覽已過期，請重新開啟目前人生');
+ return s;
 }
-export function changeEvents<S extends Scenario>(s:S,events:Array<S['events'][number]>):S {
+const eventSet=(events:LifeEvent[])=>JSON.stringify([...events].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));
+function previous(s:Scenario){return {revision:s.revision,profile:structuredClone(s.profile),events:structuredClone(s.events),...(s.presentation?{presentation:structuredClone(s.presentation)}:{})};}
+function history(s:Scenario){if(s.history.length>=1000)throw Error('修改歷史已達1000筆，請保留完整備份並另建人生規劃');return [...s.history,previous(s)];}
+function replace(p:Project,next:Scenario):Project{return parseProject({...p,scenarios:p.scenarios.map(s=>s.id===next.id?next:s)});}
+/** Copies the complete plan; never unlocks a source branch's already frozen past. */
+export function forkScenario(input:unknown,basis:ScenarioBasis,id:string,name:string,month:number):Project{
+ const p=parseProject(input),s=source(p,basis),horizon=(90-s.profile.age)*12;
+ if(typeof name!=='string'||!name.trim()||name.trim().length>80)throw Error('分支名稱請輸入1–80字');
+ if(p.scenarios.length>=20)throw Error('最多20個人生');
+ if(p.scenarios.some(s=>s.id===id))throw Error('人生 ID 重複');
+ if(!Number.isInteger(month)||month<(s.forkMonth??0)||month>=horizon)throw Error('分支點無效；不能解鎖來源已保留的歷史');
+ const next={...structuredClone(s),id,name:name.trim(),parentId:s.id,forkMonth:month,revision:1,history:[]};
+ return parseProject({...p,scenarios:[...p.scenarios,next]});
+}
+const stateUpdateSchema=z.object({profile:ProfileSchema.optional(),events:z.array(EventSchema).max(100).optional(),presentation:AvatarPresentationSchema.optional()}).strict();
+export type StateUpdate=z.infer<typeof stateUpdateSchema>;
+function updateState(input:unknown,basis:ScenarioBasis,update:StateUpdate,rootOnly=false):Project{
+ const p=parseProject(input),s=source(p,basis);
+ if(rootOnly&&s.parentId!==null)throw Error('分支保留初始資料，請另建人生修改基礎條件');
+ const patch=stateUpdateSchema.parse(update),profile=patch.profile??s.profile,events=patch.events??s.events,appearance=patch.presentation??s.presentation;
+ if(profile.id!==s.profile.id||profile.version!==s.profile.version)throw Error('基礎資料識別或版本已改變，請重新開啟表單');
+ const profileChanged=JSON.stringify(profile)!==JSON.stringify(s.profile)||JSON.stringify(appearance)!==JSON.stringify(s.presentation);
+ if(profileChanged&&s.parentId!==null)throw Error('分支保留初始資料，請另建人生修改基礎條件');
  if(s.forkMonth!==null){
-  const historical=(xs:LifeEvent[])=>JSON.stringify(xs.filter(e=>e.month<=s.forkMonth!).sort((a,b)=>a.id.localeCompare(b.id,'en')));
-  if(historical(s.events)!==historical(events))throw new Error('分支點之前的事件不可修改，請建立更早的分支');
+  const past=(events:LifeEvent[])=>eventSet(events.filter(e=>e.month<=s.forkMonth!));
+  if(past(s.events)!==past(events))throw Error('分支點以前的事件不可修改，請選擇更早的來源人生');
  }
- return validateScenario({...s,events:structuredClone(events),history:[...s.history,{revision:s.revision,profile:structuredClone(s.profile),events:structuredClone(s.events),...(s.initialDetails?{initialDetails:structuredClone(s.initialDetails)}:{}),...(s.presentation?{presentation:structuredClone(s.presentation)}:{})}],revision:s.revision+1}) as S;
+ const eventsChanged=eventSet(s.events)!==eventSet(events);
+ if(!profileChanged&&!eventsChanged)return p;
+ return replace(p,{...s,profile:profileChanged?{...profile,version:s.profile.version+1}:s.profile,events:eventsChanged?events:s.events,...(appearance?{presentation:appearance}:{}),revision:s.revision+1,history:history(s)});
 }
-export function changeProfile<S extends Scenario>(s:S,profile:S['profile'],details?:InitialDetails,presentation?:AvatarPresentation):S {
- if(s.parentId!==null)throw new Error('分支保留初始資料；請另建人生修改基礎條件');
- return validateScenario({...s,...(presentation?{presentation:AvatarPresentationSchema.parse(presentation)}:{}),...(details?{initialDetails:validateDetails(details,profile)}:s.initialDetails?{initialDetails:reconcileDetails(s.initialDetails,profile)}:{}),profile:{...profile,version:s.profile.version+1},history:[...s.history,{revision:s.revision,profile:structuredClone(s.profile),events:structuredClone(s.events),...(s.initialDetails?{initialDetails:structuredClone(s.initialDetails)}:{}),...(s.presentation?{presentation:structuredClone(s.presentation)}:{})}],revision:s.revision+1}) as S;
-}
-export function parseProject(value:unknown):Project {
- // Reject oversized raw payloads before schema parsing strips/defaults any fields.
- if(new TextEncoder().encode(JSON.stringify(value)).length>2_000_000)throw new Error('專案超過 2 MB，請減少方案或歷史資料');
- const p=ProjectSchema.parse(value);
- const map=new Map<string,Scenario>(p.scenarios.map(s=>[s.id,s]));
- if(map.size!==p.scenarios.length)throw new Error('人生 ID 重複');
- for(const s of p.scenarios){
-  validateScenario(s);
-  if(s.parentId!==null){
-   const parent=map.get(s.parentId);if(!parent||parent.id===s.id)throw new Error('找不到分支來源');
-   if(parent.engineVersion!==s.engineVersion)throw new Error('分支來源與子方案必須使用相同引擎版本');
-   const visited=new Set([s.id]);let node:Scenario|undefined=parent;
-   while(node){if(visited.has(node.id))throw new Error('分支循環');visited.add(node.id);node=node.parentId!==null?map.get(node.parentId):undefined;}
-  }
- }
- if(p.schemaVersion!==1&&p.migration){
-  const ids=p.migration.sourceScenarioIds;
-  if(new Set(ids).size!==ids.length||ids.some(id=>!map.has(id)))throw new Error('轉換來源紀錄無效');
- }
- if(new TextEncoder().encode(JSON.stringify(p)).length>2_000_000)throw new Error('專案超過 2 MB，請減少方案或歷史資料');
- return p;
-}
-export function replaceScenario<P extends Project>(p:P,next:Scenario):P {
- if(!p.scenarios.some(s=>s.id===next.id))throw new Error('找不到人生');
- const target=next.presentation?4:next.initialDetails?3:p.schemaVersion;
- const upgraded=target>p.schemaVersion?{schemaVersion:target,migration:p.schemaVersion===1?null:p.migration,scenarios:p.scenarios}:p;
- return parseProject({...upgraded,scenarios:p.scenarios.map(s=>s.id===next.id?structuredClone(next):s)}) as P;
-}
-export function compareAt(scenarios:Scenario[],month:number){return scenarios.map(s=>({id:s.id,snapshot:simulate(s,month)[month]}));}
+/** Updates definitions and affected event references in one validated revision, with no intermediate state. */
+export function changeState(input:unknown,basis:ScenarioBasis,update:StateUpdate):Project{return updateState(input,basis,update);}
+/** Atomic event edit: <=forkMonth fields and membership are immutable. */
+export function changeEvents(input:unknown,basis:ScenarioBasis,events:LifeEvent[]):Project{if(!Array.isArray(events))throw Error('事件參數必須為完整清單');return updateState(input,basis,{events});}
+/** Root-only profile edit; every previous input remains in history. */
+export function changeProfile(input:unknown,basis:ScenarioBasis,profile:Profile,presentation?:AvatarPresentation):Project{if(profile===null||typeof profile!=='object'||Array.isArray(profile))throw Error('基礎資料需要完整參數');return updateState(input,basis,{profile,presentation},true);}

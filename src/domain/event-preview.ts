@@ -1,13 +1,23 @@
-import type {LifeEvent,Scenario,Snapshot} from './model';
-import {changeEvents} from './scenarios';
+import {parseProject} from './project';
+import {changeState,type StateUpdate,type ScenarioBasis} from './scenarios';
 import {simulate} from './engine';
-export interface EventPreviewRow {month:number;before:Snapshot;after:Snapshot}
-/** Disposable candidate; no source/history or persistent state is mutated. */
-export function previewEvent(scenario:Scenario,event:LifeEvent):EventPreviewRow[]{
- if(event.id&&!scenario.events.some(item=>item.id===event.id))throw new Error('找不到要編輯的事件');
- let temporaryId='__event_preview__';while(scenario.events.some(item=>item.id===temporaryId))temporaryId+='_';
- const next={...event,id:event.id||temporaryId};
- const candidate=changeEvents(scenario,[...scenario.events.filter(item=>item.id!==event.id),next]);
- const before=simulate(scenario),after=simulate(candidate),horizon=before.length-1;
- return [...new Set([event.month,horizon])].map(month=>({month,before:before[month],after:after[month]}));
+import type {LifeEvent,Scenario} from './model';
+export const eventImpactFields=['cash','assets','debt','netWorth','income','expenses','payment','interest','cashFlow'] as const;
+type Field=typeof eventImpactFields[number];
+export interface EventImpactMonth {month:number;before:Record<Field,number>;after:Record<Field,number>;delta:Record<Field,string>}
+/** Sealed full-workspace preview; confirmation never writes storage or mutates its source. */
+export function createEventEditSession(input:unknown,basis:ScenarioBasis,events:LifeEvent[]){
+ return createStateEditSession(input,basis,{events});
+}
+export function createStateEditSession(input:unknown,basis:ScenarioBasis,update:StateUpdate){
+ const source=parseProject(input),signature=JSON.stringify(source),candidate=changeState(source,basis,update);
+ const old=source.scenarios.find(s=>s.id===basis.scenarioId) as Scenario,next=candidate.scenarios.find(s=>s.id===basis.scenarioId) as Scenario;
+ const before=simulate(old),after=simulate(next);
+ const months:EventImpactMonth[]=before.slice(0,Math.min(before.length,after.length)).map((row,i)=>({month:row.month,before:Object.fromEntries(eventImpactFields.map(f=>[f,row[f]])) as Record<Field,number>,after:Object.fromEntries(eventImpactFields.map(f=>[f,after[i][f]])) as Record<Field,number>,delta:Object.fromEntries(eventImpactFields.map(f=>[f,(BigInt(after[i][f])-BigInt(row[f])).toString()])) as Record<Field,string>}));
+ const fullPeriod=Array.from({length:Math.max(before.length,after.length)},(_,month)=>({month,before:before[month]?{cash:before[month].cash,netWorth:before[month].netWorth}:null,after:after[month]?{cash:after[month].cash,netWorth:after[month].netWorth}:null}));
+ const changed=months.filter(row=>eventImpactFields.some(f=>row.delta[f]!=='0'));
+ const summary={beforeHorizon:before.length-1,afterHorizon:after.length-1,monthsCompared:months.length,changedMonths:changed.length,firstChangedMonth:changed[0]?.month??null,last:months[months.length-1],maxAbsoluteDelta:Object.fromEntries(eventImpactFields.map(f=>[f,months.reduce((max,row)=>{const n=BigInt(row.delta[f]),abs=n<0n?-n:n;return abs>max?abs:max;},0n).toString()])) as Record<Field,string>};
+ let closed=false;
+ function open(){if(closed)throw Error('預覽已取消或套用，請重新建立預覽');}
+ return {getPreview(){open();return structuredClone({scenarioId:old.id,revision:old.revision,summary,months,fullPeriod,events:next.events});},cancel(){closed=true;},confirm(current:unknown){open();if(JSON.stringify(parseProject(current))!==signature)throw Error('工作資料已改變，請重新建立事件預覽');const result=parseProject(candidate);closed=true;return result;}};
 }
