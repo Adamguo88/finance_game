@@ -93,4 +93,6 @@ Project schemaVersion=1、engineVersion=1.0.0；事件參數 version=1。匯入�
 
 [AVATAR_PRESENTATION.md](AVATAR_PRESENTATION.md) 定義 Scenario.presentation 及history，獨立於財務Profile；引擎轉接層驗證後剝離，V1/V2公式不變。新建使用schema4；舊schema1/2/3不自動插入預設欄位，確認套用造型才升格式，仍需另存。純V1的schema3/4保留顯式財務升級與原始備份，結果保持schema4並記錄真實來源版本；混合或已V2專案不再次轉換。
 
-#44四事件表單／完整期間預覽候選見[ITEMIZED_EVENTS.md](ITEMIZED_EVENTS.md)。event-preview-v3封存完整來源，確認再次核對工作身份，表單只消費domain差異；取消與預覽不寫工作／DB。
+#44四事件表單／完整期間預覽已交付，見[ITEMIZED_EVENTS.md](ITEMIZED_EVENTS.md)。event-preview-v3封存完整來源，確認再次核對工作身份，表單只消費domain差異；取消與預覽不寫工作／DB。
+
+#45家庭教育的後續engine4／schema6設計見[FAMILY_EDUCATION_CONTRACT](FAMILY_EDUCATION_CONTRACT.md)。本輪只交契約及參考算例，production仍僅支援既有版本；#69–#74依序交模型、引擎、顯式升級、產品垂直流程與聯合驗收。schema6不得在引擎／來源驗證／實際備份與確認保存流程完備前註冊入口。
