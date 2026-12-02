@@ -19,4 +19,4 @@
 ## 驗證與外部邊界
 526單元（26檔）、typecheck及NEXT_PUBLIC_BASE_PATH=/finance_game正式build通過；新增19表單測試、8介面E2E及3三桌面聯合E2E，保留原C14–C16 production adapter expected與既有財務／家庭／交通／退休數字。同份正式out完整85／85 Chromium E2E通過（5.5分鐘）。命令：PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium PLAYWRIGHT_BASE_URL=http://127.0.0.1:3121 PLAYWRIGHT_ENTRY_PATH=/finance_game/ npx playwright test --max-failures=1。
 
-僅完整產品批次觸發一次release.yml，核對同SHA驗證／部署後才結案#48；發布結果見[VALIDATION](VALIDATION.md)。真人、其他瀏覽器／作業系統、硬體／效能及正式站人工流程未測。#24／#6保持開啟，#51完整持續演出及其他PC能力待續，#25不提前。
+本批完整產品僅觸發一次release.yml；[release 46911558606](https://github.com/Adamguo88/finance_game/actions/runs/46911558606)對main `55663502e7917fe85e4ac0cb901085f7f0bed3c2`的validate（143568108408）及deploy（143570909107）均completed/success，#48／#85–#87已交付，詳見[VALIDATION](VALIDATION.md)。正式Pages HTTP抽查仍遭代理CONNECT 403，未取得頁面內容。真人、其他瀏覽器／作業系統、硬體／效能及正式站人工流程未測。#24／#6保持開啟，#51完整持續演出及其他PC能力待續，#25不提前。

@@ -62,6 +62,6 @@ InsuranceEvent是同一EventSchema的policyStart／policyEnd／medicalLoss／cla
 
 核定用BigInt half-up與保單剩餘cap取小，當下保留額度；給付不釋回／再次扣cap，只有真正給付才增加cash及總income（不當薪資／employed），全額損失仍計expense，待收核定不產生asset。Snapshot.insurance逐保單呈現原宣告保費、當月／已付保費及cap／reserved／remaining，逐loss呈現核定原因、approved／paid／outstanding及來源，不洩漏未來終止／給付。
 
-預覽summary另計changedInsuranceMonths／firstInsuranceChangedMonth；getInsuranceImpact只clone已算快照的指定月，不另simulate或複製全部期間的大型保障明細。原九項財務與全期比較保留。#85核心／JSON可重播不等於#86四卡／總覽或#87聯合產品驗收完成。
+預覽summary另計changedInsuranceMonths／firstInsuranceChangedMonth；getInsuranceImpact只clone已算快照的指定月，不另simulate或複製全部期間的大型保障明細。原九項財務與全期比較保留。#86四卡／總覽已接同一工作室，#87聯合驗收與發布證據見[醫療驗收](MEDICAL_PC_ACCEPTANCE.md)。
 
 #86 InsuranceEventEditor／insurance-form解析整數分、basis points及明確選項，新增草稿不代填保費／條款／給付；保留穩定policy／premium／loss／flow ID及原選項順序。無保障選項與真實opaque policy ID分開編碼，不將ID「none」誤當無保障。InsuranceImpactPreview讀既有session的指定月insurance比較與完整期間九項財務，無第二套計算。InsuranceWorkspace讀目前人生／月份Snapshot，分列cap／reserved／remaining、宣告／實際／已付保費及loss核定／已收／待收；過期保障仍保留未付核定，來源定位共用月份。世界新增醫療入口與共享SVG圖層，Pixi／SVG底圖同用Snapshot；時間軸新增醫療／保障軌，移月先預覽。

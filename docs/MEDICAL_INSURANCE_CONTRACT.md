@@ -46,7 +46,7 @@ A（#85）：四類模型／生命週期／引用、同一引擎核定／保留�
 A的模型／計算與JSON可用不代表B／C產品交付，不單獨發布未完成介面。全部已納入能力及發布完成才結案#48接#49；真人、其他瀏覽器、硬體／效能及正式站人工流程分列，#24／#6保持開啟，#25不提前。無後端、AI或3D；完整持續世界演出仍屬#51。
 
 ## #85核心交付邊界
-四類strict事件、保障／保費期間及原子引用、同一simulate核定／額度保留／損失／實際給付已實作。原兩組JSON expected由真正生產adapter核對；507單元／74 E2E、typecheck及正式build通過，見[VALIDATION](VALIDATION.md)。#86四卡／醫療保障總覽及#87三桌面表單聯合驗收／發布待續，核心批次不單獨發布，正式站仍為1709f0c。
+四類strict事件、保障／保費期間及原子引用、同一simulate核定／額度保留／損失／實際給付已實作。原兩組JSON expected由真正生產adapter核對；507單元／74 E2E、typecheck及正式build通過，見[VALIDATION](VALIDATION.md)。#86四卡／醫療保障總覽及#87三桌面表單聯合驗收亦已完成；核心批次未單獨發布，累積完整產品一次發布5566350。
 
 ## #86／#87產品流程
-四卡、醫療保障總覽／世界入口、完整預覽／時間軸／來源與保存已接同一工作室；三桌面真實初始化／保障／損失／分期給付分支／還原聯測通過，見[MEDICAL_PC_ACCEPTANCE](MEDICAL_PC_ACCEPTANCE.md)。完整回歸及一次發布核對完成才結案#48接#49。
+四卡、醫療保障總覽／世界入口、完整預覽／時間軸／來源與保存已接同一工作室；三桌面真實初始化／保障／損失／分期給付分支／還原聯測通過，見[MEDICAL_PC_ACCEPTANCE](MEDICAL_PC_ACCEPTANCE.md)。526單元／85 E2E、typecheck及正式build通過，[release 46911558606](https://github.com/Adamguo88/finance_game/actions/runs/46911558606)對main `55663502e7917fe85e4ac0cb901085f7f0bed3c2`的validate（143568108408）及deploy（143570909107）均completed/success，#48結案接#49。

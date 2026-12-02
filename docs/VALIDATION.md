@@ -6,7 +6,7 @@
 - 保障總覽、醫療世界入口與共享圖層、完整期間九項財務／指定月保障與核定前後比較、時間軸移月預覽、來源回顧及保存已接。已檢視1280世界／總覽；三桌面各自從五步初始化以真實四卡完成保障→損失→預覽取消／套用→播放回溯→分支終止保障／分期給付→比較→JSON／IndexedDB還原，無pageerror及頁面橫向溢位。
 - 固定現金（元）：月1 119,000、損失月2 38,000（核定50,000仍待收，資產不加）；分支月3收20,000並終止保障→78,000、月4再收30,000→128,000。原人生月4 76,000、2事件／2歷史保留，分支5事件／3歷史及過去鎖定。超額／重複／同月缺依賴／非法history、保障結束後收款、原子來源／取消／no-op及期末禁用回歸。
 - 同份正式out完整85／85 Chromium E2E通過（5.5分鐘），矩陣見[MEDICAL_PC_ACCEPTANCE](MEDICAL_PC_ACCEPTANCE.md)。原數值及公式未變。
-- 完整產品本批才集中同步及自主觸發一次release；部署未核對前#48不結案。真人／其他瀏覽器／作業系統、硬體效能與正式站人工流程仍未測，#24／#6開啟、#25不提前。
+- 完整產品本批集中同步，以GH_TOKEN自主dispatch一次（204）；[release 46911558606](https://github.com/Adamguo88/finance_game/actions/runs/46911558606)對main `55663502e7917fe85e4ac0cb901085f7f0bed3c2`的validate（143568108408）及deploy（143570909107）均completed/success，#48／#86／#87已交付，接#49。正式Pages HTTP抽查仍遭代理CONNECT 403，未取得頁面內容。後續純文件證據不另跑發布。真人／其他瀏覽器／作業系統、硬體效能與正式站人工流程仍未測，#24／#6開啟、#25不提前。
 
 ## 先前：醫療保障契約與生產核心（#85）
 - 507單元（25檔）、typecheck及正式build通過；新增48真實生產／邊界測試，原loss-deferred-claim及reserve-cap-before-payment的JSON expected由真正simulate adapter逐項核對，未修改原expected或以reference runner代替。
