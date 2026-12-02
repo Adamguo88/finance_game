@@ -16,10 +16,13 @@
 ## 家庭聯合驗收與發布已交付
 #74本地334單元／44 E2E、typecheck與正式build已通過；main `7a0e17e` 的[release 46837970891](https://github.com/Adamguo88/finance_game/actions/runs/46837970891)由workflow_dispatch執行，validate與deploy均completed/success，家庭#45／#69–#74發布前置解除。正式網址直接HTTP抽查遭環境代理CONNECT 403，未宣稱真人或目標瀏覽器正式站驗收。#24／#6仍開啟。
 
-## 目前：#46交通、資產處分與對應負債
+## 已交付：#46交通、資產處分與對應負債
 契約見[TRANSPORT_DEBT_CONTRACT](TRANSPORT_DEBT_CONTRACT.md)，固定C01車輛／C09–C12，不改原十四事件合法輸入的數字。#78模型／生命週期／引用與#79同一引擎六類金流已交付，實際餘額完整結清集合、首付／利息、兩種部分還款模式及再融資由真實simulate處理；原暫時拒絕handler保護由已驗證金流取代。新事件可經JSON完整驗證／重播／保存，來源及回顧不再顯示未啟用提示。
 
-#80六卡、車庫／逐貸月付及剩餘期數、完整預覽、時間軸與保存已完成；#81三桌面聯合流程與完整405單元／61 E2E、typecheck及正式build通過。證據見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。本批集中發布一次，遠端驗證／部署核對後結案#46並接#47退休／醫療保險；真人、跨瀏覽器及硬體不列為已測。
+#80六卡、車庫／逐貸月付及剩餘期數、完整預覽、時間軸與保存已完成；#81三桌面聯合流程與完整405單元／61 E2E、typecheck及正式build通過。證據見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。本批[release 46896028657](https://github.com/Adamguo88/finance_game/actions/runs/46896028657)對main `25c7573c78ca53c761f417b5e5046093658d1d17`的validate（143512542349）及deploy（143517025865）均completed/success，#46／#80／#81已交付。
+
+## 目前：#47退休、退休收入與生活預算
+依C06／C13先定精確payload、期間／同月衝突及固定數值契約，再拆模型／金流、卡牌／場景與聯合驗收；不按65歲或外觀自動退休，不預設退休金。#48醫療保險在其後。真人、跨瀏覽器及硬體不列為已測。
 
 動畫驗收保留在PC範圍：目前Pixi有短暫播放轉場，SVG備援為靜態，尚無持續環境動畫。#72／#73交付對應家庭／教育場景，#51整合持續世界與完整事件／資金演出；明確驗證一般／備援畫面及減少動畫設定，不把靜態場景視為完整演出。
 

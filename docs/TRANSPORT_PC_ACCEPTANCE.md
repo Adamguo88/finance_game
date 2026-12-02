@@ -22,4 +22,4 @@
 - 保留原財務／家庭固定數字；新增17項表單／引用／預覽單元、11項六卡／車庫與3項桌面聯合E2E。無修改編輯保留陣列原順序，不生成假history。
 
 ## 發布及未測邊界
-本批完成後集中觸發release.yml，驗證／部署同份產物；結果在[VALIDATION](VALIDATION.md)記錄。此處本地成功不代替遠端發布。真人、Firefox／Safari、實體硬體效能及正式站人工流程未測，#24／#6保持開啟；持續世界動畫由#51交付，行動端#25等待全PC。
+本批[release 46896028657](https://github.com/Adamguo88/finance_game/actions/runs/46896028657)對main `25c7573c78ca53c761f417b5e5046093658d1d17`的validate（143512542349）及deploy（143517025865）均completed/success，僅觸發一次，詳見[VALIDATION](VALIDATION.md)。正式網址HTTP抽查受代理CONNECT 403限制，未取得頁面內容。真人、Firefox／Safari、實體硬體效能及正式站人工流程未測，#24／#6保持開啟；持續世界動畫由#51交付，行動端#25等待全PC。

@@ -68,4 +68,4 @@ keepPayment維持既有排程月付，依新餘額逐期以整數分利息／末
 此為#78交付時的暫時保護：當時simulate拒絕交通新事件，不讓無handler資料進工作或存檔。#79已以通過固定數字的真實handler移除保護，current／history完整重播及JSON／IndexedDB保存接同一核心，原十四類數字保留。新Loan快照提供剩餘期數／排程月付／擔保及最後操作；世界不將車貸當房貸。累積至#80可用卡牌／場景與#81聯合驗收的完整產品批次才發布一次。
 
 ## #80／#81產品驗收
-六卡、車庫／逐貸操作、完整預覽／時間軸／回顧與保存已接同一工作室。405單元、61 E2E、typecheck及正式build通過；三桌面逐一從精靈以真實六卡完成售車分支與再融資／全清往返，見[聯合驗收](TRANSPORT_PC_ACCEPTANCE.md)。待本批release同SHA驗證／部署核對後結案#46，真人／跨瀏覽器／硬體仍分列。
+六卡、車庫／逐貸操作、完整預覽／時間軸／回顧與保存已接同一工作室。405單元、61 E2E、typecheck及正式build通過；三桌面逐一從精靈以真實六卡完成售車分支與再融資／全清往返，見[聯合驗收](TRANSPORT_PC_ACCEPTANCE.md)。本批[release 46896028657](https://github.com/Adamguo88/finance_game/actions/runs/46896028657)對main `25c7573c78ca53c761f417b5e5046093658d1d17`的validate（143512542349）及deploy（143517025865）均completed/success，#46交付後接#47；真人／跨瀏覽器／硬體仍分列。

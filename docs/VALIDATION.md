@@ -2,7 +2,7 @@
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
 ## 本批：六卡／車庫與交通PC聯合驗收（#80／#81）
-405單元（22檔）、61／61 Chromium E2E（3.4分鐘）、typecheck與正式build通過。新增六卡表單與車庫／逐貸操作、指定月逐貸差異、完整期間預覽；三桌面逐一從精靈以全部六卡完成售車分支／再融資／全清與JSON／IndexedDB還原，固定數字及矩陣見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。初始資產移除原子重指定涵蓋交通直接引用；多選原順序保留，無修改不新增history。世界車庫及逐貸畫面已檢視；未宣稱真人、其他瀏覽器、硬體效能或#51完整動畫。發布待本批main同步後核對一次。
+405單元（22檔）、61／61 Chromium E2E（3.4分鐘）、typecheck與正式build通過。新增六卡表單與車庫／逐貸操作、指定月逐貸差異、完整期間預覽；三桌面逐一從精靈以全部六卡完成售車分支／再融資／全清與JSON／IndexedDB還原，固定數字及矩陣見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。初始資產移除原子重指定涵蓋交通直接引用；多選原順序保留，無修改不新增history。世界車庫及逐貸畫面已檢視；未宣稱真人、其他瀏覽器、硬體效能或#51完整動畫。本批[release 46896028657](https://github.com/Adamguo88/finance_game/actions/runs/46896028657)對main `25c7573c78ca53c761f417b5e5046093658d1d17`的validate（143512542349）及deploy（143517025865）均completed/success；GH_TOKEN首次自主dispatch返回204，已核對同SHA成功，無重複觸發。正式Pages直接HTTP抽查仍遭代理CONNECT 403，未宣稱正式站人工驗收。後續僅文件證據提交不另跑發布。
 
 ## 先前：交通／負債生產金流（#79）
 - 最終npm test：21個檔案、388項通過；新增26項真實simulate adapter與數值／邊界測試。原5組C01／C09–C12 fixed expected由生產事件逐項通過，沒有修改JSON expected或使用獨立reference runner代替；契約補充的借款首付前、全清、static部分還本、缺口出售及首付前recast亦有固定斷言。
