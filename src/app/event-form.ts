@@ -16,10 +16,12 @@ export function createEventDraft(type:FinancialEvent['type'],scenario:Scenario,c
  if(scenario.events.some(e=>e.type==='buyHouse'))throw Error('此人生已有住宅購買事件，請編輯原事件');
  return {...base,type,assetId:id(),name:'住宅',price:0,downPayment:0,fee:0,loan:{liabilityId:id(),name:'房貸',annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:month,termMonths:12},holdingExpense:null,stopExpenseIds:[]};
 }
+/** Preserve original reference order on no-op reads; explicit new selections append in form order. */
+export function orderedSelections(data:FormData,key:string,prior:readonly string[]):string[]{const values=data.getAll(key).map(x=>{if(typeof x!=='string')throw Error('引用格式無效');return x;});if(new Set(values).size!==values.length)throw Error('引用選擇重複');return [...prior.filter(x=>values.includes(x)),...values.filter(x=>!prior.includes(x))];}
 export function readEventForm(initial:FinancialEvent,data:FormData,extra:{loanId:string;holdingId:string}):FinancialEvent{
  const text=(key:string)=>{const value=data.get(key);if(typeof value!=='string')throw Error('請填寫完整事件參數');return value;};
  const integer=(key:string)=>{const raw=text(key);if(!/^\d{1,5}$/.test(raw))throw Error('月份、期數與順序請輸入完整整數');return Number(raw);};
- const multiple=(key:string)=>data.getAll(key).map(v=>{if(typeof v!=='string')throw Error('事件關聯格式無效');return v;});
+ const multiple=(key:string)=>orderedSelections(data,key,key==='dependsOn'?initial.dependsOn:initial.type==='buyHouse'&&key==='stopExpenseIds'?initial.stopExpenseIds:[]);
  const base={id:initial.id,month:integer('month'),sequence:integer('sequence'),dependsOn:multiple('dependsOn')};
  if(initial.type==='incomeChange')return {...base,type:initial.type,incomeId:text('target'),amount:cents(text('amount'))};
  if(initial.type==='unemployment')return {...base,type:initial.type,incomeId:text('target'),duration:integer('duration'),replacementIncome:cents(text('replacementIncome'))};

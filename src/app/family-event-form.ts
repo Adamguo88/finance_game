@@ -1,4 +1,5 @@
 import {EventSchema,type LifeEvent,type Scenario} from '@/domain/model';
+import {orderedSelections} from './event-form';
 import {parseMoney} from './input-money';
 export const familyEventTypes=['memberStart','memberRelationChange','memberEnd','oneOffCashflow','incomeStart','expenseStart','incomeEnd','expenseEnd'] as const;
 export type FamilyEventType=typeof familyEventTypes[number];
@@ -28,7 +29,7 @@ export function readFamilyEventForm(initial:FamilyCard,d:FormData):FamilyCard{
  const integer=(k:string)=>{const v=text(k);if(!/^\d{1,5}$/.test(v))throw Error('月份與順序請輸入完整整數');return Number(v);};
  const end=()=>text('endMonth')===''?null:integer('endMonth');
  const member=()=>text('memberId')||null;
- const base={id:initial.id,month:integer('month'),sequence:integer('sequence'),dependsOn:d.getAll('dependsOn').map(x=>{if(typeof x!=='string')throw Error('事件關聯格式無效');return x;})};
+ const base={id:initial.id,month:integer('month'),sequence:integer('sequence'),dependsOn:orderedSelections(d,'dependsOn',initial.dependsOn)};
  let candidate:unknown;
  switch(initial.type){
  case 'memberStart':candidate={...base,type:initial.type,memberId:initial.memberId,name:text('name'),relation:text('relation'),endMonth:end()};break;

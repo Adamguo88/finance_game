@@ -72,3 +72,7 @@
 .planScheduleCard{overflow:hidden;background:#edf2e8}.planScheduleCard.cancelled{background:#eeeae0}.planScheduleCard strong,.planScheduleCard span{overflow:hidden;text-overflow:ellipsis}.planScheduleLane .trackLabel{overflow-wrap:anywhere;overflow:hidden;max-height:100%}
 
 .planScheduleCard .planCancelledNote{color:#755a38;font-weight:600}
+
+.garageWorldLayer{position:absolute;inset:0;pointer-events:none}.garageWorldLayer svg{width:100%;height:100%}
+
+.familyOverview li{min-width:0;overflow-wrap:anywhere}.familyPanel select{min-width:0;max-width:100%}

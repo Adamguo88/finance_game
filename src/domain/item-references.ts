@@ -1,5 +1,5 @@
 import {getReferences,type Profile,type LifeEvent} from './model';
-export interface ItemReference {key:string;ownerId:string;targetId:string;kind:'income'|'rent'|'asset';reason:string}
+export interface ItemReference {key:string;ownerId:string;targetId:string;kind:'income'|'rent'|'expense'|'holding'|'asset'|'liability';reason:string;generalKey?:string}
 export function itemReferences(profile:Profile,events:LifeEvent[]):ItemReference[]{
  const refs:ItemReference[]=[];
  for(const e of events){
@@ -8,24 +8,34 @@ export function itemReferences(profile:Profile,events:LifeEvent[]):ItemReference
   if(e.type==='buyHouse')for(const id of e.stopExpenseIds)refs.push({key:JSON.stringify(['stop',e.id,id]),ownerId:e.id,targetId:id,kind:'rent',reason:`第 ${e.month} 月購屋停租`});
  }
  for(const l of profile.liabilities)if(l.securedAssetId!==null)refs.push({key:JSON.stringify(['secured',l.id]),ownerId:l.id,targetId:l.securedAssetId,kind:'asset',reason:`${l.name}的擔保資產`});
- return refs;
+ const initial=new Set([...profile.incomes,...profile.expenses,...profile.assets,...profile.liabilities].map(x=>x.id));
+ const extra:ItemReference[]=[];
+ for(const ref of getReferences(profile,events)){
+  if(ref.ownerEventId===null||!initial.has(ref.targetId)||ref.reason==='refinance-collateral'||ref.reason==='purchase-collateral')continue;
+  const e=events.find(x=>x.id===ref.ownerEventId)!;if(['incomeChange','unemployment','rentChange','buyHouse'].includes(e.type))continue;
+  const kind=ref.targetKind==='asset'?'asset':ref.targetKind==='liability'?'liability':ref.targetKind==='income'?'income':ref.targetKind==='expense'?ref.reason==='stop-holding'?'holding':'expense':null;if(kind===null)continue;
+  const labels:Record<string,string>={'sale-asset':'出售資產','sale-settlement':'出售結清負債','stop-holding':'停止持有費','borrowing-collateral':'借款擔保','liability-target':'貸款操作','expense-target':'支出結束','income-target':'收入結束'},generalKey=referenceKey(ref);
+  extra.push({key:JSON.stringify(['general',generalKey]),generalKey,ownerId:e.id,targetId:ref.targetId,kind,reason:`第 ${e.month} 月${labels[ref.reason]??'項目引用'}`});
+ }
+ return [...refs.filter(r=>initial.has(r.targetId)),...extra];
 }
 /** All broken references require an explicit replacement; validation happens atomically in the state manager. */
 export function resolveItemReferences(original:Profile,profile:Profile,events:LifeEvent[],replacements:Record<string,string>){
  const ids=new Set([...profile.incomes,...profile.expenses,...profile.assets,...profile.liabilities].map(x=>x.id));
- const result={profile:structuredClone(profile),events:structuredClone(events)};
+ const result={profile:structuredClone(profile),events:structuredClone(events)},general:Record<string,string>={};
  for(const ref of itemReferences(original,events)){
   // A removed liability no longer needs its own collateral reference.
-  if(ref.kind==='asset'&&!profile.liabilities.some(l=>l.id===ref.ownerId))continue;
+  if(ref.kind==='asset'&&!ref.generalKey&&!profile.liabilities.some(l=>l.id===ref.ownerId))continue;
   if(ids.has(ref.targetId))continue;
   const target=replacements[ref.key];
   if(!target)throw Error(`${ref.reason}仍引用已移除項目，請重新指定`);
-  const valid=ref.kind==='income'?profile.incomes.some(x=>x.id===target):ref.kind==='rent'?profile.expenses.some(x=>x.id===target&&x.kind==='rent'):profile.assets.some(x=>x.id===target);
+  const valid=ref.kind==='income'?profile.incomes.some(x=>x.id===target):ref.kind==='rent'||ref.kind==='holding'?profile.expenses.some(x=>x.id===target&&x.kind===ref.kind):ref.kind==='expense'?profile.expenses.some(x=>x.id===target):ref.kind==='liability'?profile.liabilities.some(x=>x.id===target):profile.assets.some(x=>x.id===target);
   if(!valid)throw Error(`${ref.reason}的替代項目無效`);
+  if(ref.generalKey){general[ref.generalKey]=target;continue;}
   if(ref.kind==='asset'){const l=result.profile.liabilities.find(x=>x.id===ref.ownerId)!;l.securedAssetId=target;}
   else {const e=result.events.find(x=>x.id===ref.ownerId)!;if('incomeId' in e)e.incomeId=target;else if('expenseId' in e)e.expenseId=target;else if(e.type==='buyHouse')e.stopExpenseIds=e.stopExpenseIds.map(x=>x===ref.targetId?target:x);}
  }
- return result;
+ return reassignReferences(result.profile,result.events,general);
 }
 
 /** Stable keys preserve the event/entity namespace even when both use the same opaque ID. */
