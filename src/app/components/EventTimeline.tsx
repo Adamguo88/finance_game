@@ -1,14 +1,15 @@
 'use client';
-import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {Scenario,LifeEvent} from '@/domain/model';
+import {formatCents as money} from '../money';
 import {isFamilyCard} from '../family-event-form';
 import {eventTitle} from './FinancialForms';
-import {monthWidth,tickStep,rulerMonths,packEvents,TIMELINE_LABEL as LABEL,TIMELINE_CARD as CARD,TIMELINE_ROW as ROW,type TimelineScale} from './timeline-layout';
+import {monthWidth,tickStep,rulerMonths,packEvents,packPlanSchedule,TIMELINE_LABEL as LABEL,TIMELINE_CARD as CARD,TIMELINE_ROW as ROW,type TimelineScale} from './timeline-layout';
 const tracks=[['buyHouse','住宅'],['unemployment','職涯'],['rentChange','租金'],['incomeChange','薪資'],['family','家庭'],['education','教育']] as const;
 export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,onOpen,onSeek}:{scenario:Scenario;month:number;editable:boolean;seekLimit?:number;onStart:()=>boolean;onMove:(id:string,month:number)=>void;onOpen:(event:LifeEvent)=>void;onSeek:(month:number)=>void}){
  const horizon=(90-scenario.profile.age)*12,scroll=useRef<HTMLDivElement>(null),help=useId();
  const [scale,setScale]=useState<TimelineScale>('year'),[viewport,setViewport]=useState(900),[target,setTarget]=useState(String(month)),[seekError,setSeekError]=useState(''),[focusRequest,setFocusRequest]=useState<string|null>(null);
- const CELL=monthWidth(scale,horizon,viewport),step=tickStep(scale,horizon),anchor=useRef<number|null>(null);
+ const CELL=monthWidth(scale,horizon,viewport),step=tickStep(scale,horizon),anchor=useRef<number|null>(null),planSchedules=useMemo(()=>packPlanSchedule(scenario,CELL),[scenario,CELL]);
  useEffect(()=>{const el=scroll.current;if(!el)return;const measure=()=>setViewport(el.clientWidth);measure();const observer=new ResizeObserver(measure);observer.observe(el);return()=>observer.disconnect();},[]);
  useEffect(()=>{setTarget(String(month));setSeekError('');},[month]);
  useLayoutEffect(()=>{if(anchor.current===null||!scroll.current)return;scroll.current.scrollLeft=Math.max(0,LABEL+anchor.current*CELL-scroll.current.clientWidth/2);anchor.current=null;},[CELL]);
@@ -30,7 +31,7 @@ export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,
   <div className="trackHeading"><h3>事件軌道 · {scenario.name}</h3><button type="button" onClick={locate}>定位目前月</button></div>
   <div className="trackTools"><label>縮放<select aria-label="時間軸縮放" value={scale} onChange={e=>zoom(e.target.value as TimelineScale)}><option value="month">月份詳覽</option><option value="year">年度規劃</option><option value="life">全人生概覽</option></select></label><form onSubmit={seek} noValidate><label>跳至第幾月<input aria-label="跳至第幾月" aria-invalid={!!seekError} aria-describedby={seekError?help+'-seek-error':undefined} type="number" min={0} max={seekHorizon} step={1} value={target} onFocus={()=>onStart()} onChange={e=>{setTarget(e.target.value);setSeekError('');}} onKeyDown={e=>{if(e.key==='Escape'){setTarget(String(month));setSeekError('');}}}/></label><button type="submit">跳轉月份</button></form><label>尋找事件<select aria-label="尋找時間軸事件" value="" onChange={e=>{if(onStart())focusEvent(e.target.value);}}><option value="">選擇要查看的事件…</option>{[...scenario.events].sort((a,b)=>a.month-b.month||a.id.localeCompare(b.id,'en')).map(e=><option key={e.id} value={e.id}>第 {e.month} 月 · {eventTitle(e)}</option>)}</select></label></div>
   {seekError&&<p id={help+'-seek-error'} role="alert">{seekError}</p>}
-  <p id={help} className="muted">{editable?'拖曳卡片調整月份；左右鍵移動一月，Shift＋左右鍵移動一年，Enter 編輯。':'點選事件定位月份；切回編輯模式可調整。'} 上下鍵選擇同軌事件，Home／End 到首末張。分支點以前的事件鎖定。縮放與尋找事件不改目前月份，長時間軸可水平捲動。</p>
+  <p id={help} className="muted">{editable?'拖曳卡片調整月份；左右鍵移動一月，Shift＋左右鍵移動一年，Enter 編輯。':'點選事件定位月份；切回編輯模式可調整。'} 上下鍵選擇同軌事件，Home／End 到首末張。分支點以前的事件鎖定。縮放與尋找事件不改目前月份，長時間軸可水平捲動。家庭卡牌移動後須預覽確認；分段／一次成本只定位月份，參數由整份計畫編輯。</p>
   <div ref={scroll} className="trackScroll" tabIndex={0} aria-label="事件軌道捲動區" aria-describedby={help}>
    <div className="trackCanvas" data-scale={scale} style={{width:LABEL+(horizon+1)*CELL+CARD}}>
     <div className="trackRuler" aria-hidden="true">{rulerMonths(horizon,step).map(at=><span key={at} style={{left:LABEL+at*CELL}}>{scale==='month'?`第 ${at} 月`:`第 ${at/12} 年`}</span>)}</div>
@@ -55,6 +56,10 @@ export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,
       })}
      </div>;
     })}
+    {planSchedules.map(({plan,cards,rows})=><div key={plan.id} className="trackLane planScheduleLane" style={{height:rows*ROW+8}}><strong className="trackLabel" title={plan.name}>{plan.name}</strong>{cards.map(c=>{
+     const period=c.kind==='once'?`第 ${c.start} 月一次成本`:`第 ${c.start}–${c.end} 月（不含結束月）`,actual=c.effectiveEnd===c.start?'已明確取消，無有效收費月':c.cancelled?`實際至第 ${c.effectiveEnd} 月前，後續已取消`:'依原排程';
+     return <button key={c.id} className={'trackCard planScheduleCard'+(c.cancelled?' cancelled':'')} style={{left:LABEL+c.left,top:c.row*ROW+8,width:c.width}} aria-label={`計畫${c.kind==='once'?'一次成本':'分段'}：${c.name}，${period}，${actual}`} title={`${plan.name} · ${c.name} · ${period} · ${actual}`} onClick={()=>{if(onStart())onSeek(Math.min(c.start,seekHorizon));}}><strong>{c.name} · {money(c.amount)}{c.kind==='stage'?'/月':''}</strong><span>{period} · {actual}</span>{c.cancelled&&<span className="planCancelledNote">{c.effectiveEnd===c.start?'已取消':`第${c.effectiveEnd}月起停止`}</span>}{c.kind==='stage'&&<i className="trackDuration" aria-hidden="true" style={{width:c.activeWidth}}/>}</button>;
+    })}</div>)}
    </div>
   </div>
  </section>;
