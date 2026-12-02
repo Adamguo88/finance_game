@@ -22,7 +22,7 @@
 #80六卡、車庫／逐貸月付及剩餘期數、完整預覽、時間軸與保存已完成；#81三桌面聯合流程與完整405單元／61 E2E、typecheck及正式build通過。證據見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。本批[release 46896028657](https://github.com/Adamguo88/finance_game/actions/runs/46896028657)對main `25c7573c78ca53c761f417b5e5046093658d1d17`的validate（143512542349）及deploy（143517025865）均completed/success，#46／#80／#81已交付。
 
 ## 目前：#47退休、退休收入與生活預算
-契約見[RETIREMENT_CONTRACT](RETIREMENT_CONTRACT.md)，C06／C13明定retirement／reemployment、停止收入ID、新收入、逐項預算、期間／同月衝突與固定數字。去重建立#82模型／引用與同一引擎金流 → #83兩卡／退休總覽／預覽／場景 → #84聯合PC驗收與一次發布。#82已接真實simulate及原C13 expected，445單元、typecheck及正式build通過，完整63／63 Chromium E2E通過（3.7分鐘），#82完成，下一批#83兩卡與退休總覽，再#84聯合驗收及發布；不按65歲或外觀自動退休，不預設退休金。#48醫療保險在其後。真人、跨瀏覽器及硬體不列為已測。
+契約見[RETIREMENT_CONTRACT](RETIREMENT_CONTRACT.md)，C06／C13明定retirement／reemployment、停止收入ID、新收入、逐項預算、期間／同月衝突與固定數字。去重建立#82模型／引用與同一引擎金流 → #83兩卡／退休總覽／預覽／場景 → #84聯合PC驗收與一次發布。#82已接真實simulate及原C13 expected，445單元、typecheck及正式build通過，完整63／63 Chromium E2E通過（3.7分鐘），#82完成；#83兩卡、退休總覽及完整預覽已接同一工作室，五項介面E2E及三桌面#84初始化／分支／保存聯合流程通過，459單元／完整71 E2E、typecheck及正式build通過，待一次批次發布核對；不按65歲或外觀自動退休，不預設退休金。#48醫療保險在其後。真人、跨瀏覽器及硬體不列為已測。
 
 動畫驗收保留在PC範圍：目前Pixi有短暫播放轉場，SVG備援為靜態，尚無持續環境動畫。#72／#73交付對應家庭／教育場景，#51整合持續世界與完整事件／資金演出；明確驗證一般／備援畫面及減少動畫設定，不把靜態場景視為完整演出。
 
