@@ -53,6 +53,6 @@ FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId
 ## 明示退休與再就業
 CareerEvent是同一EventSchema中的retirement／reemployment子集；resolveState收集新收入及明確終點、檢查狀態轉換／同月衝突與逐筆預算引用。simulate階段0停止選定收入、建立新收入及設定支出，career記status／sourceEventId／sinceMonth，不修改原Profile或排程，不從年齡／收入推測退休。employed仍保留原當月正薪資語意，兩者分開。
 
-預覽careerMonths／changedCareerMonths保留零金額的狀態差異，完整Project簽章／取消與確認協定不變。來源選項與回顧可追到退休事件的新收入；既有卡牌可指定同一來源。退休預算可改明確指定的家庭分段，家庭月成本以plan的expenseId／flowId彙總，避免最新金流來源變更後漏算，原originEventId及planId保留。#82核心可重播／保存不等於#83兩卡／退休總覽或#84聯合驗收完成。
+預覽careerMonths／changedCareerMonths保留零金額的狀態差異，完整Project簽章／取消與確認協定不變。來源選項與回顧可追到退休事件的新收入；既有卡牌可指定同一來源。退休預算可改明確指定的家庭分段，家庭月成本以plan的expenseId／flowId彙總，避免最新金流來源變更後漏算，原originEventId及planId保留。退休兩卡與總覽由#83交付；#84三桌面聯合驗收與發布證據見[退休驗收](RETIREMENT_PC_ACCEPTANCE.md)。
 
 #83 CareerEventEditor以穩定新收入ID與僅UI使用的預算列ID管理新增／移除列，readCareerForm只解析明確選項與整數分；空列金額／分類不代填，空陣列保留來源。CareerImpactPreview同時顯示careerMonths狀態、九項財務、指定月逐來源基準及完整期間現金／淨值，僅讀取既有session，不另算金流。CareerWorkspace從目前人生Snapshot呈現實際流與狀態，可定位最新操作來源；公園及工作入口同用總覽，時間軸新增退休／再就業軌，移月須完整預覽。

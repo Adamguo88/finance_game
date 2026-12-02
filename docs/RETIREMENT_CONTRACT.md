@@ -47,7 +47,7 @@ A（#82）：模型／狀態／引用與同一引擎金流，真正simulate adap
 預算可明確調整既有家庭計畫分段支出；原planId與originEventId保留，實際月成本及累積已付依該計畫的實體ID彙總，不因最新金流來源改成退休事件而漏算。
 
 ## #82核心交付邊界
-兩類事件、狀態轉換／來源期間、逐筆引用／原子重指定與生產金流已實作；原C13 expected由真實simulate驗證，445單元／63 E2E、typecheck及正式build通過，見[VALIDATION](VALIDATION.md)。#83兩卡／退休總覽與#84表單聯合驗收／發布仍待續；核心批次不單獨發布，正式站仍為25c7573。
+兩類事件、狀態轉換／來源期間、逐筆引用／原子重指定與生產金流已實作；原C13 expected由真實simulate驗證，445單元／63 E2E、typecheck及正式build通過，見[VALIDATION](VALIDATION.md)。#83兩卡／退休總覽與#84表單聯合驗收亦已完成；核心批次未單獨發布，累積完整產品一次發布1709f0c。
 
 ## #83／#84產品流程
-兩卡、退休總覽／公園職涯入口、完整預覽、時間軸／來源及保存已接同一工作室。三桌面真實初始化→退休→播放回溯→再就業分支→比較→JSON／IndexedDB聯測通過，詳見[RETIREMENT_PC_ACCEPTANCE](RETIREMENT_PC_ACCEPTANCE.md)。完整回歸及一次批次發布核對完成才結案#47接#48，真人／其他瀏覽器／硬體未測結果仍分列。
+兩卡、退休總覽／公園職涯入口、完整預覽、時間軸／來源及保存已接同一工作室。三桌面真實初始化→退休→播放回溯→再就業分支→比較→JSON／IndexedDB聯測通過，詳見[RETIREMENT_PC_ACCEPTANCE](RETIREMENT_PC_ACCEPTANCE.md)。459單元／71 E2E、typecheck及正式build通過，[release 46903196061](https://github.com/Adamguo88/finance_game/actions/runs/46903196061)對main `1709f0cdab8fe81c6a2048ca68ec872fbf539829`的validate（143538153296）及deploy（143542470137）均completed/success，#47結案接#48，真人／其他瀏覽器／硬體未測結果仍分列。
