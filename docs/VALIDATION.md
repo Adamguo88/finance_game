@@ -1,7 +1,14 @@
 # 最新驗證紀錄
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
-## 本批：家庭聯合PC本地驗收（#74）
+## 最新發布核對與交通契約（2026-12-02）
+- 環境GH_TOKEN已配置，透過GitHub Actions API讀取發布結果，未輸出或保存Token。使用者已授權代理每批自行判斷發布／核對，不逐次詢問；AGENTS及CI規範已更新。沒有為測試寫入權限重複觸發同SHA的CI。
+- [release 46837970891](https://github.com/Adamguo88/finance_game/actions/runs/46837970891)：head_sha=`7a0e17efcd6188ccee88cd618c3ae4885d93e750`、event=workflow_dispatch、completed/success；validate job 143311052581及deploy job 143312238448均completed/success。本地334單元／44 E2E等沿用下段既有證據，本次不無故重跑。遠端以工作結果記錄，未憑推測填遠端測試數量。
+- 正式Pages網址直接HTTP抽查遭環境代理CONNECT 403，沒有取得頁面或比對資產，未宣稱正式站真人／多瀏覽器通過。Actions同SHA驗證／部署成功已核對，#74／#45發布閘門解除，接#46。
+- 新增TRANSPORT_DEBT_CONTRACT：六事件精確payload、生命週期／引用／同月順序、出售結清、首付／利息、兩種分期提前還本模式及static balanceOnly、再融資、金流分類、十組固定數值及完整PC流程。既有5組C01／C09–C12 golden expected不改，另明定5組補充expected；這些只是契約，不是新增生產引擎。
+- GitHub去重後建立#78–#81，依序模型／引用→生產金流adapter→六卡／場景／保存→聯合驗收發布。未新增runtime或依賴；本批只檢查文件、數字、連結及diff，純文件不單獨跑CI／部署。
+
+## 先前：家庭聯合PC本地驗收（#74）
 - npm test：19個檔案、334項通過；新增2項計畫時間軸原區間／有效終點、明確終止／指定expenseEnd、取消一次成本、三種縮放及排版不改payload測試。公式／引擎不變。
 - typecheck、NEXT_PUBLIC_BASE_PATH=/finance_game npm run build與正式子路徑靜態out完整Playwright：44／44通過（2.3分鐘）。新增三種桌面各自從五步初始化、明確家庭與計畫、預覽取消／套用、播放回溯、世界／來源、分支終止比較、回顧到JSON／IndexedDB還原的聯合流程，另驗家庭鍵盤移月須預覽後確認、只產生一筆歷史。原40流程均保留。
 - 聯合固定斷言：第3月收入60000元／支出56000元／現金844000元；第4月原人生858000元／終止分支864000元，差6000元、不退款；分支原排程與來源人生保留。三桌面無頁面水平溢出、無pageerror，既有390響應式／SVG／減少動畫與鍵鼠回歸保留。

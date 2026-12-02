@@ -23,6 +23,6 @@
 第1、2月各剩20000元；第3月收入60000、支出56000，現金844000元。第2月分支複製全部排程，在分支新增第4月終止計畫：第3月結果不變，第4月原人生現金858000元、分支864000元，差6000元，沒有退款。原人生／原計畫payload及過去快照不變；未來第二分段仍保留排程並明示已取消。上述數字為獨立固定斷言，不由同一生產引擎生成expected。
 
 ## 尚未完成的外部閘門
-- 手動release.yml驗證／發布及Pages對應SHA尚未執行；main push只交付原始碼。依[家庭契約](FAMILY_EDUCATION_CONTRACT.md)須發布確認後才可結案#45並接#46。本次維持#74／#45開啟，發布後補遠端SHA／結果及正式路徑核對，不重跑無變更的本機套件。
+- 發布閘門已完成：[release 46837970891](https://github.com/Adamguo88/finance_game/actions/runs/46837970891) 的head_sha為`7a0e17efcd6188ccee88cd618c3ae4885d93e750`，workflow_dispatch、validate與deploy均completed/success。#74／#45可結案並接#46；同SHA不重跑發布。正式`/finance_game/`網址直接HTTP抽查遭環境代理CONNECT 403，未宣稱正式站畫面／真人通過；與Actions部署成功分列。
 - Chrome／Edge／Firefox／macOS Safari實際目標環境、真人簽核、Windows／macOS硬體、上限資料互動延遲與GPU／60fps仍未測。#24／#6維持開啟，#25不提前啟動。
 - 完整持續環境動畫與資金演出仍依#51；本批的圖像／快照狀態通過不等於動畫完成。已取消的舊檔遷移測試不列為缺失。
