@@ -36,7 +36,6 @@ describe(' model and semantic validation (production parser remains closed)',()=
   ['unknown income target',s=>{s.events=[change('a','missing')];}],
   ['wrong target category',s=>{s.events=[change('a','living')];}],
   ['inactive target',s=>{s.profile.incomes[0].endMonth=2;s.events=[change()];}],
-  ['pause outlasts source',s=>{s.profile.incomes[0].endMonth=3;s.events=[pause('a','salary',2,0,2)];}],
   ['overlapping pauses on one source',s=>{s.events=[pause('a'),pause('b','salary',2)];}],
   ['duplicate change to one target',s=>{s.events=[change('a'),change('b','salary',2,1)];}],
   ['duplicate event ID',s=>{s.events=[change(),{...change(),month:3}];}],

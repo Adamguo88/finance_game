@@ -7,6 +7,16 @@ function describe(event:LifeEvent){switch(event.type){
  case 'unemployment':return {title:'職涯暫停排程',description:`排定第 ${event.month}–${event.month+event.duration-1} 月暫停工作，每月替代收入 ${money(event.replacementIncome)}。超出模擬期間的月份不列入快照。`};
  case 'incomeChange':return {title:'正常月薪調整',description:`排定正常月薪改為 ${money(event.amount)}；職涯暫停期間仍採替代收入。`};
  case 'rentChange':return {title:'租金調整',description:`排定每月租金改為 ${money(event.amount)}，持續到下一個租金事件。`};
+ case 'memberStart':return {title:'家庭成員加入排程',description:`${event.name}從第 ${event.month} 月加入模型；關係由使用者明確設定，不自動產生成本。`};
+ case 'memberRelationChange':return {title:'家庭關係調整',description:`指定成員 ${event.memberId} 的關係調整為 ${event.relation}。`};
+ case 'memberEnd':return {title:'成員期間結束',description:`第 ${event.month} 月起不再有效；不推測原因或自動取消費用。`};
+ case 'oneOffCashflow':return {title:'一次收支排程',description:`${event.name}：${event.direction==='income'?'收入':'支出'} ${money(event.amount)}，只在第 ${event.month} 月入帳。`};
+ case 'incomeStart':return {title:'收入來源開始',description:`${event.income.name}每月 ${money(event.income.amount)}，從第 ${event.month} 月開始。`};
+ case 'expenseStart':return {title:'支出項目開始',description:`${event.expense.name}每月 ${money(event.expense.amount)}，從第 ${event.month} 月開始。`};
+ case 'incomeEnd':return {title:'收入來源結束',description:`第 ${event.month} 月起停止指定收入 ${event.incomeId}。`};
+ case 'expenseEnd':return {title:'支出項目結束',description:`第 ${event.month} 月起停止指定支出 ${event.expenseId}。`};
+ case 'familyCostPlan':return {title:'家庭費用計畫',description:`${event.name}：${event.stages.length} 段費用與 ${event.oneOffs.length} 筆一次成本，綁定成員 ${event.memberId}；依實際排程入帳，不預扣未來費用。`};
+ case 'familyPlanEnd':return {title:'家庭計畫結束',description:`第 ${event.month} 月起停止計畫 ${event.planId} 的未來費用，已付費用不退款。`};
 }}
 /** Read-only deterministic projection of the selected scenario, never its parent's current finances. */
 export function buildMemoir(scenario:Scenario,observedMonth:number,parentName:string|null){

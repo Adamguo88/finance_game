@@ -1,10 +1,11 @@
-import type {LifeEvent,Scenario} from '../domain/model';
+import type {FinancialEvent,LifeEvent,Scenario} from '../domain/model';
 import {parseMoney as cents} from './input-money';
-export const eventNames={incomeChange:'調整指定收入',unemployment:'暫停指定收入',rentChange:'調整指定租金',buyHouse:'購買住宅'};
+export const financialEventTypes=['incomeChange','unemployment','rentChange','buyHouse'] as const;
+export const eventNames:Record<LifeEvent['type'],string>={memberStart:'加入家庭成員',memberRelationChange:'調整家庭關係',memberEnd:'結束成員期間',oneOffCashflow:'一次收支',incomeStart:'新增收入來源',expenseStart:'新增支出項目',incomeEnd:'結束收入來源',expenseEnd:'結束支出項目',familyCostPlan:'扶養與教育計畫',familyPlanEnd:'結束家庭計畫',incomeChange:'調整指定收入',unemployment:'暫停指定收入',rentChange:'調整指定租金',buyHouse:'購買住宅'};
 export function centsInput(value:number){const n=BigInt(value);return `${n/100n}.${String(n%100n).padStart(2,'0')}`;}
 export function percentInput(ppm:number){return `${Math.floor(ppm/10000)}.${String(ppm%10000).padStart(4,'0')}`;}
 export function parsePercentPpm(value:string){if(value.length>7||!/^\d{1,2}(?:\.\d{1,4})?$/.test(value))throw Error('年利率請輸入0–30%，最多四位小數');const [whole,fraction='']=value.split('.'),ppm=Number(BigInt(whole)*10000n+BigInt(fraction.padEnd(4,'0')));if(ppm>300000)throw Error('年利率不可超過30%');return ppm;}
-export function createEventDraft(type:LifeEvent['type'],scenario:Scenario,currentMonth:number,id:()=>string):LifeEvent{
+export function createEventDraft(type:FinancialEvent['type'],scenario:Scenario,currentMonth:number,id:()=>string):FinancialEvent{
  if(scenario.events.length>=100)throw Error('此人生已達100個事件上限');
  const horizon=(90-scenario.profile.age)*12,month=Math.max(currentMonth+1,(scenario.forkMonth??0)+1);
  if(month>horizon)throw Error('已到人生終點，請先回到較早月份');
@@ -15,7 +16,7 @@ export function createEventDraft(type:LifeEvent['type'],scenario:Scenario,curren
  if(scenario.events.some(e=>e.type==='buyHouse'))throw Error('此人生已有住宅購買事件，請編輯原事件');
  return {...base,type,assetId:id(),name:'住宅',price:0,downPayment:0,fee:0,loan:{liabilityId:id(),name:'房貸',annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:month,termMonths:12},holdingExpense:null,stopExpenseIds:[]};
 }
-export function readEventForm(initial:LifeEvent,data:FormData,extra:{loanId:string;holdingId:string}):LifeEvent{
+export function readEventForm(initial:FinancialEvent,data:FormData,extra:{loanId:string;holdingId:string}):FinancialEvent{
  const text=(key:string)=>{const value=data.get(key);if(typeof value!=='string')throw Error('請填寫完整事件參數');return value;};
  const integer=(key:string)=>{const raw=text(key);if(!/^\d{1,5}$/.test(raw))throw Error('月份、期數與順序請輸入完整整數');return Number(raw);};
  const multiple=(key:string)=>data.getAll(key).map(v=>{if(typeof v!=='string')throw Error('事件關聯格式無效');return v;});

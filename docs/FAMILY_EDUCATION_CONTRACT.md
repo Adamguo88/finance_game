@@ -1,5 +1,5 @@
 # 家庭、生養與教育契約（#45）
-更新：2026-11-30。保留已確定的家庭／教育業務規則與固定參考算例；多版本、來源封存與升級流程依使用者確認取消。以下是後續設計，尚未代表家庭功能已上線。
+更新：2026-12-02。保留已確定的家庭／教育業務規則與固定參考算例；多版本、來源封存與升級流程依使用者確認取消。家庭模型／引用／原子管理及同一引擎金流已完成本批驗證（#69／#70）；家庭專屬表單、世界區域與完整垂直流程仍依#71–#74，不能視為已完成家庭產品。
 
 ## 納入範圍與責任
 
@@ -17,15 +17,15 @@
 
 新增能力直接擴充同一模型與引擎，不建立新版本、混合容器或升級精靈；未知型別及欄位仍拒絕。
 
-`Profile` 沿用目前模型 的 id、version、age、cash 與四類初始實體，增加 `members:Member[]`。Member 為 `{id,name,relation,startMonth,endMonth}`，relation 為 `partner/spouse/child/dependent/other`；初始 startMonth=0。只表示使用者設定的關係，不作法律、性別或共同財產推論。初始與事件成員各自保存，不把衍生家庭人數寫回 profile；profile.version／scenario.revision／history 沿用原規則。
+`Profile` 沿用目前模型 的 id、version、age、cash 與四類初始實體，增加可明示的 `members:Member[]`（未設定時可省略，與空清單均不推測關係；解析不補成員）。Member 為 `{id,name,relation,startMonth,endMonth}`，relation 為 `partner/spouse/child/dependent/other`；初始 startMonth=0。只表示使用者設定的關係，不作法律、性別或共同財產推論。初始與事件成員各自保存，不把衍生家庭人數寫回 profile；profile.version／scenario.revision／history 沿用原規則。
 
 ID／名稱／整數分／ppm／half-up／安全整數規則沿用 #42。成員、計畫、分段 expenseId、一次 flowId 與四類財務實體共用唯一 ID 空間；event.id 另有唯一空間。ID 不由名稱生成，不跨方案引用。現金仍只在 profile.cash 一次記帳。每個參數金額最多 1,000,000,000,000 分；初始四類合計上限不放寬，全部衍生數值及中間加總須 safe integer。
 
-沿用 2,000,000 UTF-8 bytes（含完整修改歷史）、20 方案、100 事件／方案、1000 history／方案；每類初始財務實體20筆，初始成員20名。每版含事件建立的各類財務實體、成員、計畫及一次 flow 定義，各類最多120個。每計畫 stages 與 oneOffs 各最多20筆，至少一筆；巢狀定義同算上述總量，不能以一張卡規避容量。每筆新增／匯入亦驗 current、全部 history 與來源封存；超限不刪舊資料騰空間。
+沿用 2,000,000 UTF-8 bytes（含完整修改歷史）、20 方案、100 事件／方案、1000 history／方案；每類初始財務實體20筆，初始成員20名。每版含事件建立的各類財務實體、成員、計畫及一次 flow 定義，各類最多120個。每計畫 stages 與 oneOffs 各最多20筆，至少一筆；巢狀定義同算上述總量，不能以一張卡規避容量。每筆新增／匯入亦驗 current、全部 history ；超限不刪舊資料騰空間。
 
 ## 新事件 wire
 
-共同封套 `{id,version:1,type,month,sequence,dependsOn}` 沿用 #42：month=1..H、同月 sequence=0..9999 且唯一、dependsOn 不重複／無循環／不指向未來。H=(90−初始年齡)×12。表內列的是封套之外的 payload，所有物件 strict。
+共同封套 `{id,type,month,sequence,dependsOn}` 沿用 #42：month=1..H、同月 sequence=0..9999 且唯一、dependsOn 不重複／無循環／不指向未來。H=(90−初始年齡)×12。表內列的是封套之外的 payload，所有物件 strict。
 
 | type | payload | 行為／限制 |
 |---|---|---|
@@ -71,7 +71,7 @@ Snapshot保留目前模型 的九項財務數字、items、flows、effects，新
 
 ## 數值例與拒絕矩陣
 
-以下均為整數分的合成假設，初始現金／資產／負債／其他收支為0（另註除外）。引用 [#27 fixtures](fixtures/pc-event-contract.json) 原 expected 不改；新例見 [本群參考資料](fixtures/family-education-reference.json)，只能證明契約算例，不是家庭生產引擎驗收。
+以下均為整數分的合成假設，初始現金／資產／負債／其他收支為0（另註除外）。引用 [#27 fixtures](fixtures/pc-event-contract.json) 原 expected 不改；新例見 [本群參考資料](fixtures/family-education-reference.json)，固定expected保留不改，另由tests/family-engine.test.ts的adapter轉成生產模型並實際simulate逐月驗證，不以獨立參考runner代替生產引擎。
 
 | 例 | 輸入／月份 | 期望 |
 |---|---|---|
@@ -107,7 +107,14 @@ Snapshot保留目前模型 的九項財務數字、items、flows、effects，新
 
 時間軸呈現區間、相接分段、一次成本及明確取消；可定位同一共同月份，調整必須走預覽與原子驗證。世界／側欄只消費 Snapshot／mapper，顯示使用者明設的成員關係及當月教育／扶養狀態，不以造型代表實際人生；收入、支出、計畫、來源及回顧摘要共用同一快照／ID。完整統一動畫由#51整合，本群須先提供可用家庭／教育區域、鍵鼠入口及相應讀取狀態。回顧明示計畫／已發生與來源，不生成未設定生育或畢業故事。
 
-所有已納入子實作完成、最新head／main CI及Pages確認後，才可結案#45並接#46。自動／代理、真人、多瀏覽器與硬體結果分列；#24及#6不能由文件或CI代填通過。子交付順序及責任在NEXT_PHASE與#45維護，建立子issue不代表功能完成。
+所有已納入子實作完成、批次驗證與main交付並於手動發布確認Pages後，才可結案#45並接#46；不逐切片重跑PR／main／Pages多套CI。自動／代理、真人、多瀏覽器與硬體結果分列；#24及#6不能由文件或CI代填通過。子交付順序及責任在NEXT_PHASE與#45維護，建立子issue不代表功能完成。
 
 ## 後續責任
 #69：家庭定義／生命週期／引用與原子操作；#70：同一引擎家庭金流及固定expected的生產adapter；#71：統一工作室家庭入口與保存；#72：關係／一次收支／來源啟閉的卡牌與世界／回顧；#73：分段教育／扶養計畫與明確終止；#74：聯合驗收。原多版schema／baseline／封存／升級精靈責任取消，不宣稱實作完成。順序見[NEXT_PHASE](NEXT_PHASE.md)。
+
+## 本批核心交付（2026-12-02）
+單一model／engine直接支援十四類事件；getReferences列出事件／財務／成員／計畫的引用，referenceKey與changeStateWithReferences明確重新指定，最後以完整Project驗證一次提交。未處理引用、錯類／過期目標、同一欄位衝突均拒絕；history／revision、初始資料與過去排程鎖定保留。家人成員與計畫快照只反映截至當月已執行的狀態，不把未來終止的期間資料洩漏到分支點以前。
+
+依本契約，收入中斷原duration可超過自然或明確來源終點，只在仍有效月份使用替代收入，終點不復活來源。這是本批明示放寬的輸入邊界；原「中斷超過自然終點即拒絕」改為逐月裁切測試，已終止月才開始的事件仍拒絕。貸款公式與原四卡既有合法輸入的財務結果維持，固定expected不改。
+
+生產快照新增members／familyPlans；分段項目保存memberId及期間，flows追溯原計畫。preview新增familyMonths及家庭差異摘要，可辨識金額為0的關係變更。保存／匯入已經全期間數值與全部history驗證；現有工作室可讀取家庭JSON、來源金額與回顧，家庭專屬建立／編輯仍待後續，不把基礎讀取算完整產品入口。

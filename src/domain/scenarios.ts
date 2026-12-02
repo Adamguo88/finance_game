@@ -1,3 +1,4 @@
+import {reassignReferences} from './item-references';
 import {z} from 'zod';
 import {AvatarPresentationSchema,type AvatarPresentation} from './avatar-metadata';
 import {EventSchema,ProfileSchema,type LifeEvent,type Profile,type Scenario} from './model';
@@ -46,3 +47,10 @@ export function changeState(input:unknown,basis:ScenarioBasis,update:StateUpdate
 export function changeEvents(input:unknown,basis:ScenarioBasis,events:LifeEvent[]):Project{if(!Array.isArray(events))throw Error('事件參數必須為完整清單');return updateState(input,basis,{events});}
 /** Root-only profile edit; every previous input remains in history. */
 export function changeProfile(input:unknown,basis:ScenarioBasis,profile:Profile,presentation?:AvatarPresentation):Project{if(profile===null||typeof profile!=='object'||Array.isArray(profile))throw Error('基礎資料需要完整參數');return updateState(input,basis,{profile,presentation},true);}
+
+/** A complete candidate and all selected reference replacements commit as one revision. */
+export function changeStateWithReferences(input:unknown,basis:ScenarioBasis,update:StateUpdate,replacements:Record<string,string>):Project{
+ const p=parseProject(input),s=source(p,basis),patch=stateUpdateSchema.parse(update);
+ const resolved=reassignReferences(patch.profile??s.profile,patch.events??s.events,replacements);
+ return updateState(p,basis,{...patch,...resolved});
+}

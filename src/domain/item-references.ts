@@ -1,4 +1,4 @@
-import type {Profile,LifeEvent} from './model';
+import {getReferences,type Profile,type LifeEvent} from './model';
 export interface ItemReference {key:string;ownerId:string;targetId:string;kind:'income'|'rent'|'asset';reason:string}
 export function itemReferences(profile:Profile,events:LifeEvent[]):ItemReference[]{
  const refs:ItemReference[]=[];
@@ -24,6 +24,26 @@ export function resolveItemReferences(original:Profile,profile:Profile,events:Li
   if(!valid)throw Error(`${ref.reason}的替代項目無效`);
   if(ref.kind==='asset'){const l=result.profile.liabilities.find(x=>x.id===ref.ownerId)!;l.securedAssetId=target;}
   else {const e=result.events.find(x=>x.id===ref.ownerId)!;if('incomeId' in e)e.incomeId=target;else if('expenseId' in e)e.expenseId=target;else if(e.type==='buyHouse')e.stopExpenseIds=e.stopExpenseIds.map(x=>x===ref.targetId?target:x);}
+ }
+ return result;
+}
+
+/** Stable keys preserve the event/entity namespace even when both use the same opaque ID. */
+export const referenceKey=(ref:import('./model').Reference)=>JSON.stringify([ref.ownerEventId,ref.ownerId,ref.targetKind,ref.targetId,ref.reason]);
+/** Explicitly replace reference fields only; identities and unselected references are never guessed. */
+export function reassignReferences(profile:Profile,events:LifeEvent[],replacements:Record<string,string>){
+ const result={profile:structuredClone(profile),events:structuredClone(events)},refs=getReferences(profile,events),known=new Set(refs.map(referenceKey)),writes=new Map<string,string>();
+ for(const key of Object.keys(replacements))if(!known.has(key))throw Error('引用清單已改變，請重新取得引用');
+ for(const ref of refs){const key=referenceKey(ref);if(!Object.hasOwn(replacements,key))continue;const target=replacements[key];if(typeof target!=='string'||!target)throw Error('請明確指定替代引用');
+  if(ref.ownerEventId===null){result.profile.liabilities.find(l=>l.id===ref.ownerId)!.securedAssetId=target;continue;}
+  const e=result.events.find(e=>e.id===ref.ownerEventId)!;
+  if(ref.reason==='purchase-collateral')throw Error('購屋擔保關係由購屋事件定義，請一併修改原事件');
+  const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'?'stopExpenseIds':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':'planId';
+  const write=JSON.stringify([e.id,field,field==='dependsOn'||field==='stopExpenseIds'?ref.targetId:null]),prior=writes.get(write);
+  if(prior!==undefined&&prior!==target)throw Error('同一欄位的重新指定互相衝突');writes.set(write,target);
+  if(field==='dependsOn')e.dependsOn=e.dependsOn.map(x=>x===ref.targetId?target:x);
+  else if(field==='stopExpenseIds'&&e.type==='buyHouse')e.stopExpenseIds=e.stopExpenseIds.map(x=>x===ref.targetId?target:x);
+  else Object.assign(e,{[field]:target});
  }
  return result;
 }

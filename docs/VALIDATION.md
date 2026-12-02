@@ -1,4 +1,24 @@
 # 最新驗證紀錄
+更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
+
+## 本批：家庭模型／原子管理與生產金流（#69／#70）
+- npm test：16個檔案、293項通過。既有固定財務expected保留；新增家庭生命週期／同月建立依賴／嵌套容量／引用與原子重指定、歷史與分支過去快照、JSON往返及全期間數值檢查。
+- 8組固定家庭參考expected由真實simulate production adapter逐月通過；原參考runner另保留作獨立比對，expected值未改。fixture status只更新為fixed-reference-with-production-adapter，該22項參考測試已另行通過。
+- npm run typecheck：通過（加入新E2E後亦已核對）。NEXT_PUBLIC_BASE_PATH=/finance_game npm run build：通過，靜態輸出成功。
+- 對上述out產物啟動scripts/serve-static.mjs，使用/usr/bin/chromium及正式/finance_game/路徑執行Playwright：24／24通過（59.1秒），含原22流程及2項家庭JSON／來源／回顧／保存、分支未來取消的整合驗證。
+- git diff --check、36個相對文件連結通過。依賴與workflow未變更，沿用可用node_modules，未重裝依賴；未為發布再跑遠端CI。
+
+## 行為與限制
+十四類事件在同一model／engine中驗證及運算，不新增模型版本或另一個工作室。成員終止不自動停費；原子候選必須明確處理所有引用。來源／計畫終止在生效月才改快照，未來取消不洩漏到分支點以前的期間資料。實測曾找到並修正此時間資料問題，再通過完整回歸。
+
+依家庭契約明示放寬收入中斷duration：可超過自然或明確來源終點，只在有效月份入帳，來源結束不復活。原拒絕超期duration測試以實際裁切數值測試取代，結束月開始中斷仍拒絕。貸款公式與原合法輸入的fixed expected維持。
+
+家庭專屬表單與互動世界／教育區域仍依#71–#74。現有工作室可讀家庭輸入與數字／來源／回顧，家庭事件參數表單尚未提供，顯示唯讀提示；不以核心保存或兩個整合測試宣稱完整家庭產品或PC總驗收。
+
+本批直接main交付，發布仍由使用者手動觸發release.yml；未觸發部署、不宣稱正式站已更新。真人、多瀏覽器與硬體／PC效能仍未驗收。
+
+---
+# 先前重構驗證（2026-11-30）
 更新：2026-11-30（Asia/Taipei），Codex Cloud Linux shell。此批依使用者確認整併單一模型／工作室；歷史版本與PR證據保留於Git，不再作為目前相容性承諾。
 
 ## 已執行

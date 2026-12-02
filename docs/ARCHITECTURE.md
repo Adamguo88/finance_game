@@ -1,11 +1,11 @@
 # 單一核心架構
-更新：2026-11-30。實作入口僅一組型別、計算與工作室，歷史多版本及遷移設計已取消。
+更新：2026-12-02。實作入口僅一組型別、計算與工作室，歷史多版本及遷移設計已取消。
 
 ## 資料流
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；四類事件與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；十四類事件、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -22,4 +22,11 @@ Profile.version是初始資料修訂counter，Scenario.revision是方案修改co
 fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀父方案後續資料。初始資料與<=forkMonth的全部事件payload不可改，未來事件不能移入過去。現有SVG／Pixi共用Scene Mapper，數字只來自Snapshot；音效／減少動畫偏好獨立於財務保存。
 
 ## 擴充
-未來家庭／交通／退休等加入同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
+家庭已加入同一模型與運算；後續交通／退休等繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
+
+## 家庭核心
+Profile可帶members，沒有設定時不推測；EventSchema是唯一十四事件union。FinancialEvent僅是現有四卡表單支援的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
+
+getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
+
+simulate回傳members與familyPlans索引、分段來源、實際當月與已付成本；不預扣未來費用、不自動終止成員的支出。一次收入→購屋→一次成本按依賴及來源序號處理，持續費用與原貸款各入帳一次。家庭專屬表單與世界仍待#71–#74。

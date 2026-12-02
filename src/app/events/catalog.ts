@@ -1,5 +1,5 @@
-import type {LifeEvent,Scenario} from '@/domain/model';
-export type EventType=LifeEvent['type'];
+import type {FinancialEvent,Scenario} from '@/domain/model';
+export type EventType=FinancialEvent['type'];
 export const eventCatalog=[
  {type:'buyHouse',name:'建立自己的家',category:'住宅',description:'指定購屋月份、自備款與貸款，觀察現金與房貸負擔。',parameters:'房價、自備款、年利率、期數；指定停租項目與持有費。',effect:'購屋當月支付自備款與費用，依設定月份開始還款，房價維持固定。',keywords:'買房 住宅 房貸 貸款'},
  {type:'unemployment',name:'職涯暫停',category:'職涯',description:'自行安排工作中斷或休息期間，設定期間收入。',parameters:'開始月份、持續月數、每月替代收入。',effect:'指定期間改用替代收入，結束後恢復正常薪資。',keywords:'失業 休息 收入中斷'},

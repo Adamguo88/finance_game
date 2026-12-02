@@ -1,7 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import type {Project} from '@/domain/project';
-import type {LifeEvent,Scenario} from '@/domain/model';
+import type {FinancialEvent,Scenario} from '@/domain/model';
 import {createEventEditSession,eventImpactFields} from '@/domain/event-preview';
 import {useModalFocus} from './FinancialForms';
 import {centsInput,percentInput,eventNames,readEventForm} from '../event-form';
@@ -9,7 +9,7 @@ import {formatCents as money} from '../money';
 import {userMessage} from '../messages';
 type Session=ReturnType<typeof createEventEditSession>;
 const fieldNames={cash:'現金',assets:'資產',debt:'負債',netWorth:'淨資產',income:'收入',expenses:'支出',payment:'貸款本息',interest:'利息',cashFlow:'現金變化'};
-export function EventEditor({project,scenario,event,isNew,onApply,onClose,returnFocus,removing=false}:{project:Project;scenario:Scenario;event:LifeEvent;isNew:boolean;removing?:boolean;onApply:(p:Project)=>void;onClose:()=>void;returnFocus:HTMLElement|null}){
+export function EventEditor({project,scenario,event,isNew,onApply,onClose,returnFocus,removing=false}:{project:Project;scenario:Scenario;event:FinancialEvent;isNew:boolean;removing?:boolean;onApply:(p:Project)=>void;onClose:()=>void;returnFocus:HTMLElement|null}){
  const [extra]=useState(()=>({loanId:crypto.randomUUID(),holdingId:crypto.randomUUID()}));
  const [loanEnabled,setLoanEnabled]=useState(event.type==='buyHouse'&&!!event.loan),[holdingEnabled,setHoldingEnabled]=useState(event.type==='buyHouse'&&!!event.holdingExpense),[error,setError]=useState(''),[review,setReview]=useState<{session:Session;preview:ReturnType<Session['getPreview']>}|null>(null),[page,setPage]=useState(0);
  const form=useRef<HTMLFormElement>(null),previewHeading=useRef<HTMLHeadingElement>(null);

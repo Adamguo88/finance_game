@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useRef} from 'react';
+import {eventNames} from '../event-form';
 import type {LifeEvent} from '@/domain/model';
-export function eventTitle(e:LifeEvent){return e.type==='buyHouse'?'建立自己的家':e.type==='unemployment'?'職涯暫停 '+e.duration+' 個月':e.type==='incomeChange'?'調整指定收入':'調整指定租金';}
+export function eventTitle(e:LifeEvent){return e.type==='unemployment'?'職涯暫停 '+e.duration+' 個月':e.type==='buyHouse'?'建立自己的家':eventNames[e.type];}
 export function useModalFocus(open:boolean,onClose:()=>void,returnFocus:HTMLElement|null){
  const ref=useRef<HTMLElement>(null),closeRef=useRef(onClose);
  closeRef.current=onClose;

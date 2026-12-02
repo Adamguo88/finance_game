@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
-// Independent contract arithmetic only; family execution is not implemented yet.
-// The production engine must later consume the fixed expected values through its own adapter.
+// Independent reference arithmetic; production adapters are exercised in family-engine.test.ts.
+// Expected values remain fixed; this runner is not the production implementation.
 interface Period{id:string;start:number;end:number|null}
 interface AmountPeriod extends Period{amount:number}
 interface Once{id:string;month:number;amount:number;direction:'income'|'expense';memberId:string|null}
@@ -42,9 +42,9 @@ function reference(p:Input):Result{
  }
  return result;
 }
-describe('family/education contract references, not production V4',()=>{
+describe('family/education independent contract references',()=>{
  it.each(fixtures.cases)('$id',c=>expect(reference(c.inputs)).toEqual(c.expected));
- it('keeps reference-only status and unique example identities',()=>{expect(fixtures.contractVersion).toBe(1);expect(fixtures.status).toBe('reference-only-not-implemented');expect(fixtures.moneyUnit).toBe('TWD-cent');expect(new Set(fixtures.cases.map(x=>x.id)).size).toBe(8);});
+ it('keeps fixed-reference status and unique example identities',()=>{expect(fixtures.contractVersion).toBe(1);expect(fixtures.status).toBe('fixed-reference-with-production-adapter');expect(fixtures.moneyUnit).toBe('TWD-cent');expect(new Set(fixtures.cases.map(x=>x.id)).size).toBe(8);});
  const source=()=>structuredClone(fixtures.cases[2].inputs);
  it.each([['fractional money',(p:Input)=>{p.plans[0].stages[0].amount=0.1;},'money'],['negative money',(p:Input)=>{p.plans[0].stages[0].amount=-1;},'money'],['over-cap money',(p:Input)=>{p.openingCash=1000000000001;},'money'],['empty period',(p:Input)=>{p.plans[0].stages[0].end=3;},'period'],['beyond horizon',(p:Input)=>{p.members[0].end=8;},'period'],['overlap',(p:Input)=>{p.plans[0].stages.push({id:'second',start:4,end:6,amount:1});},'overlap'],['member ends before fee',(p:Input)=>{p.members[0].end=5;},'inactive member'],['missing member',(p:Input)=>{p.plans[0].memberId='missing';},'inactive member'],['duplicate ID',(p:Input)=>{p.plans[0].stages[0].id='m';},'duplicate id'],['once before plan',(p:Input)=>{p.plans[0].oneOffs[0].month=2;},'once month'],['same-month start/end',(p:Input)=>{p.plans[0].stop=3;},'plan period']] as const)('rejects %s before accepting a reference plan',(_name,change,error)=>{const p=source();change(p);expect(()=>reference(p)).toThrow(error);});
  it('rejects cost at the member exclusive endpoint unless the plan is explicitly ended',()=>{const p=source();p.plans[0].oneOffs[0].month=6;expect(()=>reference(p)).toThrow('inactive member');p.plans[0].stop=6;expect(reference(p).expenses[5]).toBe(0);});

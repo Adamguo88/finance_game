@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "status": "reference-only-not-implemented",
+  "status": "fixed-reference-with-production-adapter",
   "moneyUnit": "TWD-cent",
   "cases": [
     {
