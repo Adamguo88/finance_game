@@ -17,7 +17,7 @@
 #74本地334單元／44 E2E、typecheck與正式build已通過；main `7a0e17e` 的[release 46837970891](https://github.com/Adamguo88/finance_game/actions/runs/46837970891)由workflow_dispatch執行，validate與deploy均completed/success，家庭#45／#69–#74發布前置解除。正式網址直接HTTP抽查遭環境代理CONNECT 403，未宣稱真人或目標瀏覽器正式站驗收。#24／#6仍開啟。
 
 ## 目前：#46交通、資產處分與對應負債
-契約見[TRANSPORT_DEBT_CONTRACT](TRANSPORT_DEBT_CONTRACT.md)，固定C01車輛／C09–C12，不改原十四事件合法輸入的數字。下一批#78單一模型／生命週期／引用及原子管理 → #79同一引擎六事件與固定expected的生產adapter → #80六卡／車庫／貸款場景／完整預覽及保存 → #81聯合PC驗收與批次發布。新事件尚未實作，不因契約或子議題建立宣稱完成；#46全部完成並發布後才接#47。
+契約見[TRANSPORT_DEBT_CONTRACT](TRANSPORT_DEBT_CONTRACT.md)，固定C01車輛／C09–C12，不改原十四事件合法輸入的數字。#78已加入六類strict schema、生命週期與引用／重指定及未啟用handler保護；下一批#79同一引擎六事件與固定expected的生產adapter → #80六卡／車庫／貸款場景／完整預覽及保存 → #81聯合PC驗收與批次發布。新事件尚未支援計算／保存或卡牌。#79須接實際餘額的完整出售結清集合、自然還清／超額還本等數值判斷，並在移除simulate保護時補真實回顧摘要；不以模型驗證宣稱產品完成；#46全部完成並發布後才接#47。
 
 動畫驗收保留在PC範圍：目前Pixi有短暫播放轉場，SVG備援為靜態，尚無持續環境動畫。#72／#73交付對應家庭／教育場景，#51整合持續世界與完整事件／資金演出；明確驗證一般／備援畫面及減少動畫設定，不把靜態場景視為完整演出。
 

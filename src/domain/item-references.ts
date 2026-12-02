@@ -37,12 +37,14 @@ export function reassignReferences(profile:Profile,events:LifeEvent[],replacemen
  for(const ref of refs){const key=referenceKey(ref);if(!Object.hasOwn(replacements,key))continue;const target=replacements[key];if(typeof target!=='string'||!target)throw Error('請明確指定替代引用');
   if(ref.ownerEventId===null){result.profile.liabilities.find(l=>l.id===ref.ownerId)!.securedAssetId=target;continue;}
   const e=result.events.find(e=>e.id===ref.ownerEventId)!;
-  if(ref.reason==='purchase-collateral')throw Error('購屋擔保關係由購屋事件定義，請一併修改原事件');
-  const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'?'stopExpenseIds':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':'planId';
+  if(ref.reason==='purchase-collateral'||ref.reason==='refinance-collateral')throw Error('購買／再融資擔保由來源事件定義，請一併修改原事件');
+  if(ref.reason==='borrowing-collateral'&&e.type==='borrow'){e.securedAssetId=target;continue;}
+  if(ref.reason==='sale-settlement'&&e.type==='sellAsset'){e.settlements=e.settlements.map(x=>x.liabilityId===ref.targetId?{...x,liabilityId:target}:x);continue;}
+  const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'||ref.reason==='stop-holding'?'stopExpenseIds':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':ref.targetKind==='asset'?'assetId':ref.targetKind==='liability'?'liabilityId':'planId';
   const write=JSON.stringify([e.id,field,field==='dependsOn'||field==='stopExpenseIds'?ref.targetId:null]),prior=writes.get(write);
   if(prior!==undefined&&prior!==target)throw Error('同一欄位的重新指定互相衝突');writes.set(write,target);
   if(field==='dependsOn')e.dependsOn=e.dependsOn.map(x=>x===ref.targetId?target:x);
-  else if(field==='stopExpenseIds'&&e.type==='buyHouse')e.stopExpenseIds=e.stopExpenseIds.map(x=>x===ref.targetId?target:x);
+  else if(field==='stopExpenseIds'&&(e.type==='buyHouse'||e.type==='sellAsset'))e.stopExpenseIds=e.stopExpenseIds.map(x=>x===ref.targetId?target:x);
   else Object.assign(e,{[field]:target});
  }
  return result;

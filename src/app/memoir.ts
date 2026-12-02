@@ -5,6 +5,7 @@ import {simulate} from '@/domain/engine';
 export interface MemoirEntry {id:string;kind:'start'|'event'|'branch'|'gap'|'end';month:number;title:string;description:string;origin:string;locked:boolean;future:boolean;snapshot:Snapshot;order:number}
 const money=(n:number)=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:2}).format(n/100);
 function describe(event:LifeEvent,scenario:Scenario){const name=(id:string,kind:'member'|'income'|'expense')=>sourceOptions(scenario,kind).find(x=>x.id===id)?.name??id;switch(event.type){
+ case 'buyVehicle':case 'sellAsset':case 'borrow':case 'loanPayoff':case 'loanPrepay':case 'refinance':return {title:'交通與負債排程',description:'新事件尚未支援計算，不能當作已發生的財務結果。'};
  case 'buyHouse':return {title:'購屋排程',description:`排定總價 ${money(event.price)}、自備款 ${money(event.downPayment)}、費用 ${money(event.fee)}；停租項目由使用者明確指定。`};
  case 'unemployment':return {title:'職涯暫停排程',description:`排定第 ${event.month}–${event.month+event.duration-1} 月暫停工作，每月替代收入 ${money(event.replacementIncome)}。超出模擬期間的月份不列入快照。`};
  case 'incomeChange':return {title:'正常月薪調整',description:`排定正常月薪改為 ${money(event.amount)}；職涯暫停期間仍採替代收入。`};

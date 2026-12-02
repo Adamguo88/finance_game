@@ -1,4 +1,4 @@
-import {validateScenario,resolveState,eventPhase,MAX_MONEY,type Scenario,type LifeEvent,type Schedule} from './model';
+import {validateScenario,resolveState,eventPhase,eventOncePriority,isTransportEvent,MAX_MONEY,type Scenario,type LifeEvent,type Schedule} from './model';
 
 const MAX_SAFE=BigInt(Number.MAX_SAFE_INTEGER);
 function safe(value:bigint):number{if(value>MAX_SAFE||value< -MAX_SAFE)throw Error('數值超出安全範圍');return Number(value);}
@@ -25,7 +25,7 @@ interface ItemState{ id:string;value:bigint;start:number;end:number|null;kind:st
 interface LoanState extends ItemState{schedule:Schedule|null;remaining:number;due:bigint}
 function source(id:string){return {sourceId:id,sourceKind:'entity' as const,originEventId:null};}
 function active(item:ItemState,month:number){return item.start<=month&&(item.end===null||month<item.end);}
-const oncePriority=(e:LifeEvent)=>e.type==='oneOffCashflow'?(e.direction==='income'?0:2):e.type==='buyHouse'?1:0;
+const oncePriority=eventOncePriority;
 /** Canonical execution order for already validated events, also used by read-only timelines. */
 export function orderEvents(events:readonly LifeEvent[]):LifeEvent[]{
  const pending=[...events],seen=new Set<string>(),result:LifeEvent[]=[];
@@ -40,6 +40,7 @@ export function orderEvents(events:readonly LifeEvent[]):LifeEvent[]{
 /** Deterministic monthly execution, independent of playback and rendering. */
 export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snapshot[]{
  const s=validateScenario(input),p=s.profile,lifecycle=resolveState(p,s.events);
+ if(s.events.some(isTransportEvent))throw Error('交通與負債新事件尚未支援計算，請保留目前工作，等待金流實作。');
  if(!Number.isInteger(horizon)||horizon<0||horizon>(90-p.age)*12)throw Error('無效模擬期間');
  let cash=BigInt(p.cash);
  const incomes:ItemState[]=p.incomes.map(x=>({id:x.id,value:BigInt(x.amount),start:0,end:x.endMonth,kind:x.kind,...source(x.id)}));

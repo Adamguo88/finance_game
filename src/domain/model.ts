@@ -1,3 +1,4 @@
+import {transportCollateral,validateTransportState} from './transport';
 import {z} from 'zod';
 import {AvatarPresentationSchema} from './avatar-metadata';
 
@@ -30,11 +31,20 @@ export const FinancialEventSchema=z.discriminatedUnion('type',[
   holdingExpense:z.object({expenseId:id,name,amount:money}).strict().nullable(),stopExpenseIds:z.array(id).max(120)
  }).strict()
 ]);
+export const TransportEventSchema=z.discriminatedUnion('type',[
+ z.object({...envelope,type:z.literal('buyVehicle'),assetId:id,name,price:money.positive(),downPayment:money,fee:money,loan:ScheduleSchema.extend({liabilityId:id,name}).strict().nullable(),holdingExpense:z.object({expenseId:id,name,amount:money,endMonth:z.number().int().min(1).max(865).nullable()}).strict().nullable()}).strict(),
+ z.object({...envelope,type:z.literal('sellAsset'),assetId:id,price:money,fee:money,settlements:z.array(z.object({liabilityId:id,fee:money}).strict()).max(120),stopExpenseIds:z.array(id).max(120)}).strict(),
+ z.object({...envelope,type:z.literal('borrow'),liabilityId:id,name,principal:money.positive(),securedAssetId:id.nullable(),schedule:ScheduleSchema}).strict(),
+ z.object({...envelope,type:z.literal('loanPayoff'),liabilityId:id,fee:money}).strict(),
+ z.object({...envelope,type:z.literal('loanPrepay'),liabilityId:id,principal:money.positive(),fee:money,mode:z.enum(['keepPayment','recast','balanceOnly'])}).strict(),
+ z.object({...envelope,type:z.literal('refinance'),liabilityId:id,fee:money,newLoan:ScheduleSchema.extend({liabilityId:id,name,principal:money.positive()}).strict()}).strict()
+]);
 const familyEnd=z.number().int().min(1).max(865).nullable();
 export const FamilyStageSchema=z.object({expenseId:id,name,startMonth:month,endMonth:familyEnd,amount:money}).strict();
 export const FamilyOnceSchema=z.object({flowId:id,name,month,amount:money}).strict();
 export const EventSchema=z.discriminatedUnion('type',[
  ...FinancialEventSchema.options,
+ ...TransportEventSchema.options,
  z.object({...envelope,type:z.literal('memberStart'),memberId:id,name,relation,endMonth:familyEnd}).strict(),
  z.object({...envelope,type:z.literal('memberRelationChange'),memberId:id,relation}).strict(),
  z.object({...envelope,type:z.literal('memberEnd'),memberId:id}).strict(),
@@ -46,6 +56,8 @@ export const EventSchema=z.discriminatedUnion('type',[
  z.object({...envelope,type:z.literal('familyCostPlan'),planId:id,name,memberId:id,purpose:z.enum(['dependent','education']),stages:z.array(FamilyStageSchema).max(20),oneOffs:z.array(FamilyOnceSchema).max(20)}).strict(),
  z.object({...envelope,type:z.literal('familyPlanEnd'),planId:id}).strict()
 ]);
+export type TransportEvent=z.infer<typeof TransportEventSchema>;
+export function isTransportEvent(e:LifeEvent):e is TransportEvent{return ['buyVehicle','sellAsset','borrow','loanPayoff','loanPrepay','refinance'].includes(e.type);}
 export type FinancialEvent=z.infer<typeof FinancialEventSchema>;
 export type Member=z.infer<typeof MemberSchema>;
 export type FamilyPlan=Extract<LifeEvent,{type:'familyCostPlan'}>;
@@ -62,7 +74,7 @@ type Kind='income'|'expense'|'asset'|'liability'|'member'|'plan'|'flow';
 export interface Reference{ownerEventId:string|null;ownerId:string;targetId:string;targetKind:Kind|'event';reason:string}
 /** References remain useful on an invalid deletion candidate; no validation or mutation is performed here. */
 export function getReferences(profile:Profile,events:readonly LifeEvent[]):Reference[]{
- const refs:Reference[]=[];
+ const refs:Reference[]=[],collateral=transportCollateral(profile,events);
  function add(ownerEventId:string|null,ownerId:string,targetId:string,targetKind:Reference['targetKind'],reason:string){refs.push({ownerEventId,ownerId,targetId,targetKind,reason});}
  for(const l of profile.liabilities)if(l.securedAssetId!==null)add(null,l.id,l.securedAssetId,'asset','initial-collateral');
  for(const e of events){
@@ -77,6 +89,11 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
    }
   }
   if(e.type==='familyPlanEnd')add(e.id,e.id,e.planId,'plan','plan-target');
+  if(e.type==='sellAsset'){add(e.id,e.id,e.assetId,'asset','sale-asset');for(const x of e.settlements)add(e.id,e.id,x.liabilityId,'liability','sale-settlement');for(const x of e.stopExpenseIds)add(e.id,e.id,x,'expense','stop-holding');}
+  if(e.type==='borrow'&&e.securedAssetId!==null)add(e.id,e.liabilityId,e.securedAssetId,'asset','borrowing-collateral');
+  if(e.type==='loanPayoff'||e.type==='loanPrepay'||e.type==='refinance')add(e.id,e.id,e.liabilityId,'liability','liability-target');
+  if(e.type==='refinance'&&collateral.get(e.newLoan.liabilityId))add(e.id,e.newLoan.liabilityId,collateral.get(e.newLoan.liabilityId)!,'asset','refinance-collateral');
+  if(e.type==='buyVehicle'&&e.loan)add(e.id,e.loan.liabilityId,e.assetId,'asset','purchase-collateral');
   if(e.type==='buyHouse'){
    for(const expenseId of e.stopExpenseIds)add(e.id,e.id,expenseId,'expense','stop-rent');
    if(e.loan)add(e.id,e.loan.liabilityId,e.assetId,'asset','purchase-collateral');
@@ -86,7 +103,8 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
 }
 interface Definition{kind:Kind;subtype:string;start:number;end:number;createdBy:string|null;memberId:string|null;planId:string|null}
 /** Financial phases, not visible sequence, govern same-month dependency feasibility. */
-export function eventPhase(e:LifeEvent):0|2{return e.type==='buyHouse'||e.type==='oneOffCashflow'?2:0;}
+export function eventPhase(e:LifeEvent):0|2|4{return e.type==='loanPrepay'?4:e.type==='buyHouse'||e.type==='oneOffCashflow'||isTransportEvent(e)?2:0;}
+export function eventOncePriority(e:LifeEvent):number{if(e.type==='oneOffCashflow')return e.direction==='income'?0:4;if(e.type==='borrow')return 0;if(e.type==='sellAsset')return 1;if(e.type==='loanPayoff'||e.type==='refinance')return 2;if(e.type==='buyHouse'||e.type==='buyVehicle')return 3;return 0;}
 export function resolveState(profile:Profile,events:LifeEvent[]){
  const H=(90-profile.age)*12,definitions=new Map<string,Definition>(),counts=new Map<Kind,number>();
  function define(key:string,kind:Kind,subtype:string,start:number,end:number|null,createdBy:string|null=null,memberId:string|null=null,planId:string|null=null){
@@ -119,6 +137,9 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
    for(let i=1;i<sorted.length;i++)if((sorted[i-1].endMonth??H+1)>sorted[i].startMonth)throw Error('計畫原始分段期間重疊');
    for(const x of e.oneOffs){if(x.month<e.month)throw Error('一次成本不可早於計畫建立');define(x.flowId,'flow','expense',x.month,x.month+1,e.id,e.memberId,e.planId);}
   }
+  if(e.type==='buyVehicle'){if(e.downPayment>e.price)throw Error('自備款不可超過價款');if((e.loan===null)!==(e.price===e.downPayment))throw Error('貸款與價款差額不一致');if(e.loan&&(e.loan.firstPaymentMonth<e.month||e.loan.firstPaymentMonth>H))throw Error('貸款首付月份無效');define(e.assetId,'asset','vehicle',e.month,null,e.id);if(e.loan)define(e.loan.liabilityId,'liability','amortizing',e.month,null,e.id);if(e.holdingExpense)define(e.holdingExpense.expenseId,'expense','holding',e.month,e.holdingExpense.endMonth,e.id);}
+  if(e.type==='borrow'){if(e.schedule.firstPaymentMonth<e.month||e.schedule.firstPaymentMonth>H)throw Error('貸款首付月份無效');define(e.liabilityId,'liability','amortizing',e.month,null,e.id);}
+  if(e.type==='refinance'){if(e.newLoan.firstPaymentMonth<=e.month||e.newLoan.firstPaymentMonth>H)throw Error('再融資首付最早下月且不可超出人生終點');define(e.newLoan.liabilityId,'liability','amortizing',e.month,null,e.id);}
   if(e.type==='buyHouse'){
    if(++houses>1)throw Error('目前模型最多一筆購屋事件');
    if(e.downPayment>e.price)throw Error('自備款不可超過價款');
@@ -156,6 +177,8 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(e.type==='incomeEnd')end(e.incomeId,'income',e);
   if(e.type==='expenseEnd')end(e.expenseId,'expense',e);
   if(e.type==='familyPlanEnd')end(e.planId,'plan',e);
+  if(e.type==='sellAsset'){end(e.assetId,'asset',e);for(const x of e.settlements)end(x.liabilityId,'liability',e);for(const key of e.stopExpenseIds)end(key,'expense',e,'holding');}
+  if(e.type==='loanPayoff'||e.type==='refinance')end(e.liabilityId,'liability',e);
   if(e.type==='buyHouse'){if(new Set(e.stopExpenseIds).size!==e.stopExpenseIds.length)throw Error('停租目標重複');for(const key of e.stopExpenseIds)end(key,'expense',e,'rent');}
  }
  function effectiveEnd(key:string):number{const d=definitions.get(key)!;return Math.min(d.end,ends.get(key)?.month??Infinity,d.planId===null?Infinity:effectiveEnd(d.planId));}
@@ -182,7 +205,8 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   const member=get(d.memberId,'member');
   if(d.start<member.start||until>effectiveEnd(d.memberId))throw Error('成員期間未涵蓋仍有效的收入／費用，請明確處理引用');
  }
- return {definitions,ends,effectiveEnd};
+ const transport=validateTransportState(profile,events,{definitions,ends,effectiveEnd,target});
+ return {definitions,ends,effectiveEnd,transport};
 }
 export function validateScenario(input:unknown):Scenario{
  const s=ScenarioSchema.parse(input),H=(90-s.profile.age)*12;

@@ -5,7 +5,7 @@
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；十四類事件、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十類strict事件（原十四類可計算，六類交通／負債先驗模型）、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -38,3 +38,7 @@ simulate回傳members與familyPlans索引、分段來源、實際當月與已付
 FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId，新增列才產生ID。草稿沒有預設學制／費用；整份計畫及其引用在createEventEditSession一次驗證。familyPlanEnd獨立指定計畫，不修改原payload；分支鎖定仍由共用manager執行。教育圖層只呈現Snapshot的有效計畫與已算當月費用；共用家庭總覽定位來源，回顧顯示原計畫名稱。
 
 家庭計畫時間軸的packPlanSchedule只讀resolveState有效終點與原始區間，不重算金流、不裁剪payload；原排程灰底、有效部分及取消狀態分列，分段／一次按鈕只定位。家庭卡牌移動月份由既有編輯器開啟候選，完整預覽確認後才提交；原四卡既有時間軸行為保留。
+
+交通底座：TransportEventSchema是唯一EventSchema的六類子集，不選另一套engine。transportCollateral從初始／購買／借款來源及再融資鏈解析擔保；resolveState收集明確資產／負債／持有費終點，validateTransportState檢查同月處分、目標種類及模式。validateSaleSettlements接受生產引擎提供的當下餘額，精確比較完整擔保結清集合，不猜自然還清。新增引用由general reassignReferences改選，保留身份與原始資料。
+
+#79完成前，simulate明確拒絕任何交通新事件，parseProject對current及history全期間驗證因此也拒絕，DB／JSON不能保存無法重播資料。#78沒有假造金流；自然餘額、超額還本及真正原子交通候選確認需#79生產handler。eventPhase包含部分還本階段4，ready順序使用eventOncePriority，原十四類相對順序與數值保留。

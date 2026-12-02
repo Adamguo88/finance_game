@@ -1,7 +1,14 @@
 # 最新驗證紀錄
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
-## 最新發布核對與交通契約（2026-12-02）
+## 本批：交通／負債模型與引用底座（#78）
+- npm test最終20個檔案、362項通過，含新增28項六類strict schema、整數金額／容量／巢狀ID、首付款／期間、同月新借處分與重複結清、錯類／已終止目標、static／amortizing模式、擔保鏈、明確終點／持有費衝突、引用重指定、真正當下餘額的完整結清集合及未啟用handler／history拒絕。
+- npm run typecheck及NEXT_PUBLIC_BASE_PATH=/finance_game npm run build通過；對正式子路徑out執行完整Playwright：45／45通過（2.5分鐘），保留原44流程及新增六類未啟用事件匯入均拒絕、工作／已儲存IndexedDB不覆寫與重整還原。最後加入獨立實際餘額集合驗證器後，362完整單元、typecheck／正式build及同一匯入保護E2E再通過（4.3秒）。
+- EventSchema為唯一二十類union，原十四類數值／預覽／history／分支及保存回歸保留；新六類只是結構底座。simulate明確拒絕交通新事件，parseProject對current／history亦拒絕，不將未知handler默默當作零金流；沒有新增引擎版本／存檔分派。
+- 新增transportCollateral及validateTransportState，依穩定ID解析再融資擔保鏈與處分互斥；reassignReferences一次改選出售資產／結清陣列／持有費／借款擔保，派生擔保不能直接改欄位。validateSaleSettlements要求生產引擎傳入當下餘額，精確比較完整擔保集合，零餘額不必再清；自然餘額與超額本金等計算接#79，尚未宣稱已完成金流或成功交通候選保存。
+- git diff --check及相對文件連結核對通過；依賴及workflow未變。#78不單獨觸發部署，累積#79金流／#80卡牌可用產品批次再發布；正式站仍是已成功發布的7a0e17e。#46／#24保持開啟，真人／多瀏覽器／硬體與完整交通產品未驗收。
+
+## 先前：發布核對與交通契約（2026-12-02）
 - 環境GH_TOKEN已配置，透過GitHub Actions API讀取發布結果，未輸出或保存Token。使用者已授權代理每批自行判斷發布／核對，不逐次詢問；AGENTS及CI規範已更新。沒有為測試寫入權限重複觸發同SHA的CI。
 - [release 46837970891](https://github.com/Adamguo88/finance_game/actions/runs/46837970891)：head_sha=`7a0e17efcd6188ccee88cd618c3ae4885d93e750`、event=workflow_dispatch、completed/success；validate job 143311052581及deploy job 143312238448均completed/success。本地334單元／44 E2E等沿用下段既有證據，本次不無故重跑。遠端以工作結果記錄，未憑推測填遠端測試數量。
 - 正式Pages網址直接HTTP抽查遭環境代理CONNECT 403，沒有取得頁面或比對資產，未宣稱正式站真人／多瀏覽器通過。Actions同SHA驗證／部署成功已核對，#74／#45發布閘門解除，接#46。
