@@ -1,9 +1,10 @@
 'use client';
 import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import type {Scenario,LifeEvent} from '@/domain/model';
+import {isFamilyCard} from '../family-event-form';
 import {eventTitle} from './FinancialForms';
 import {monthWidth,tickStep,rulerMonths,packEvents,TIMELINE_LABEL as LABEL,TIMELINE_CARD as CARD,TIMELINE_ROW as ROW,type TimelineScale} from './timeline-layout';
-const tracks=[['buyHouse','住宅'],['unemployment','職涯'],['rentChange','租金'],['incomeChange','薪資']] as const;
+const tracks=[['buyHouse','住宅'],['unemployment','職涯'],['rentChange','租金'],['incomeChange','薪資'],['family','家庭'],['education','教育']] as const;
 export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,onOpen,onSeek}:{scenario:Scenario;month:number;editable:boolean;seekLimit?:number;onStart:()=>boolean;onMove:(id:string,month:number)=>void;onOpen:(event:LifeEvent)=>void;onSeek:(month:number)=>void}){
  const horizon=(90-scenario.profile.age)*12,scroll=useRef<HTMLDivElement>(null),help=useId();
  const [scale,setScale]=useState<TimelineScale>('year'),[viewport,setViewport]=useState(900),[target,setTarget]=useState(String(month)),[seekError,setSeekError]=useState(''),[focusRequest,setFocusRequest]=useState<string|null>(null);
@@ -35,7 +36,7 @@ export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,
     <div className="trackRuler" aria-hidden="true">{rulerMonths(horizon,step).map(at=><span key={at} style={{left:LABEL+at*CELL}}>{scale==='month'?`第 ${at} 月`:`第 ${at/12} 年`}</span>)}</div>
     <div className="trackPlayhead" style={{left:LABEL+month*CELL}} aria-hidden="true"/>
     {tracks.map(([type,title])=>{
-     const {cards,rows}=packEvents(scenario.events.filter(e=>e.type===type),CELL,horizon,preview);
+     const {cards,rows}=packEvents(scenario.events.filter(e=>type==='family'?isFamilyCard(e):type==='education'?e.type==='familyCostPlan'||e.type==='familyPlanEnd':e.type===type),CELL,horizon,preview);
      return <div key={type} className="trackLane" style={{height:rows*ROW+8,backgroundImage:`repeating-linear-gradient(90deg,transparent 0,transparent ${step*CELL-1}px,#dfe5da ${step*CELL-1}px,#dfe5da ${step*CELL}px)`}}>
       <strong className="trackLabel">{title}</strong>
       {scenario.forkMonth!==null&&<div className="trackLocked" aria-hidden="true" style={{left:LABEL,width:(scenario.forkMonth+1)*CELL}}/>}
