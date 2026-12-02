@@ -18,7 +18,7 @@ function describe(event:LifeEvent,scenario:Scenario){const name=(id:string,kind:
  case 'incomeEnd':return {title:'收入來源結束',description:`第 ${event.month} 月起停止指定收入 ${name(event.incomeId,'income')}。`};
  case 'expenseEnd':return {title:'支出項目結束',description:`第 ${event.month} 月起停止指定支出 ${name(event.expenseId,'expense')}。`};
  case 'familyCostPlan':return {title:'家庭費用計畫',description:`${event.name}：${event.stages.length} 段費用與 ${event.oneOffs.length} 筆一次成本，綁定成員 ${name(event.memberId,'member')}；依實際排程入帳，不預扣未來費用。`};
- case 'familyPlanEnd':return {title:'家庭計畫結束',description:`第 ${event.month} 月起停止計畫 ${event.planId} 的未來費用，已付費用不退款。`};
+ case 'familyPlanEnd':return {title:'家庭計畫結束',description:`第 ${event.month} 月起停止計畫 ${scenario.events.filter(e=>e.type==='familyCostPlan').find(e=>e.planId===event.planId)?.name??event.planId} 的未來費用，已付費用不退款。`};
 }}
 /** Read-only deterministic projection of the selected scenario, never its parent's current finances. */
 export function buildMemoir(scenario:Scenario,observedMonth:number,parentName:string|null){

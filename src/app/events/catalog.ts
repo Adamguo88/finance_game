@@ -1,13 +1,14 @@
 import type {FinancialEvent,Scenario} from '@/domain/model';
+import {planEventTypes} from '../family-plan-form';
 import {familyEventTypes,type FamilyEventType} from '../family-event-form';
 import {eventNames} from '../event-form';
-export type EventType=FinancialEvent['type']|FamilyEventType;
+export type EventType=FinancialEvent['type']|FamilyEventType|typeof planEventTypes[number];
 export const eventCatalog=[
  {type:'buyHouse',name:'建立自己的家',category:'住宅',description:'指定購屋月份、自備款與貸款，觀察現金與房貸負擔。',parameters:'房價、自備款、年利率、期數；指定停租項目與持有費。',effect:'購屋當月支付自備款與費用，依設定月份開始還款，房價維持固定。',keywords:'買房 住宅 房貸 貸款'},
  {type:'unemployment',name:'職涯暫停',category:'職涯',description:'自行安排工作中斷或休息期間，設定期間收入。',parameters:'開始月份、持續月數、每月替代收入。',effect:'指定期間改用替代收入，結束後恢復正常薪資。',keywords:'失業 休息 收入中斷'},
  {type:'rentChange',name:'調整月租金',category:'住宅',description:'搬家或換約後，從指定月份改用新的每月租金。',parameters:'生效月份、新的月租金。',effect:'以新金額取代租金，持續至下一次租金事件。',keywords:'搬家 租屋 房租 換約'},
  {type:'incomeChange',name:'調整正常月薪',category:'職涯',description:'設定加薪、轉職或調整薪資後的正常月收入。',parameters:'生效月份、新的正常月薪。',effect:'以新金額取代正常薪資；失業期間仍採替代收入。',keywords:'加薪 轉職 薪水 工作 薪資'}
- ,...familyEventTypes.map(type=>({type,name:eventNames[type],category:'家庭',description:'明確安排成員、關係與真實收支，不由年齡或外觀推測。',parameters:'月份、指定成員／來源；依卡牌填入關係、用途、金額與有效期間。',effect:'先比較完整人生的家庭與財務狀態，確認後才更新工作；不自動取消費用。',keywords:'家庭 成員 結婚 生養 收入 支出 開始 結束'}))
+ ,...familyEventTypes.map(type=>({type,name:eventNames[type],category:'家庭',description:'明確安排成員、關係與真實收支，不由年齡或外觀推測。',parameters:'月份、指定成員／來源；依卡牌填入關係、用途、金額與有效期間。',effect:'先比較完整人生的家庭與財務狀態，確認後才更新工作；不自動取消費用。',keywords:'家庭 成員 結婚 生養 收入 支出 開始 結束'})),...planEventTypes.map(type=>({type,name:eventNames[type],category:'教育',description:'自行設定扶養或教育分段計畫，明確安排未來終止。',parameters:'指定成員、用途、每段月份與月額、一次成本；終止指定原計畫。',effect:'只在設定的有效月份付費；未來終止不退已付，不改原排程。',keywords:'教育 扶養 學費 計畫 分段 成本 終止'}))
 ] as const;
 export function unavailableReason(type:EventType,scenario:Scenario):string|null{
  if(scenario.events.length>=100)return '此方案已達 100 個事件上限。';

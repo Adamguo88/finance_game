@@ -8,7 +8,7 @@ export type FamilyPreview=ReturnType<ReturnType<typeof createStateEditSession>['
 const labels={cash:'現金',assets:'資產',debt:'負債',netWorth:'淨資產',income:'收入',expenses:'支出',payment:'貸款本息',interest:'利息',cashFlow:'現金變化'};
 function FamilyState({value}:{value:FamilyPreview['familyMonths'][number]['before']}){
  if(value===null)return <span>超出此方案期間</span>;
- return <><ul className="familyStateList">{Object.entries(value.members).map(([id,m])=><li key={id}>{m.name} · {relationNames[m.relation]} · {m.active?'有效':'已結束'} · 第 {m.startMonth} 月起，{m.endMonth===null?'持續':`第 ${m.endMonth} 月起結束`}</li>)}</ul>{Object.keys(value.members).length===0&&<p>家庭成員未設定</p>}{Object.entries(value.plans).map(([id,p])=><p key={id}>{p.name} · {p.active?p.stageActive?'當月分段有效':'已規劃，當月無有效分段':'已終止'} · 本月 {money(p.monthCost)} · 已付 {money(p.paidCost)}</p>)}</>;
+ return <><ul className="familyStateList">{Object.entries(value.members).map(([id,m])=><li key={id}>{m.name} · {relationNames[m.relation]} · {m.active?'有效':'已結束'} · 第 {m.startMonth} 月起，{m.endMonth===null?'持續':`第 ${m.endMonth} 月起結束`}</li>)}</ul>{Object.keys(value.members).length===0&&<p>家庭成員未設定</p>}{Object.entries(value.plans).map(([id,p])=><p key={id}>{p.name} · 成員：{value.members[p.memberId]?.name??p.memberId} · {p.purpose==='education'?'教育':'扶養'} · {p.active?p.stageActive?'當月分段有效':'已規劃，當月無有效分段':'已終止'} · 本月 {money(p.monthCost)} · 已付 {money(p.paidCost)}</p>)}</>;
 }
 /** Shared review surface for initial members and subsequent family card editors. */
 export function FamilyImpactPreview({preview,headingRef,onConfirm}:{preview:FamilyPreview;headingRef:React.RefObject<HTMLHeadingElement|null>;onConfirm:()=>void}){

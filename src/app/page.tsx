@@ -8,6 +8,8 @@ import {saveProject,loadProject,exportProject,importProject} from '@/storage/pro
 import {LifeWorld,type WorldArea} from '@/scene/LifeWorld';
 import {usePresentation} from '@/presentation/use-presentation';
 import {Welcome,LifeSetup} from './components/Journey';
+import {FamilyPlanEditor} from './components/FamilyPlanEditor';
+import {createPlanDraft,isPlanCard} from './family-plan-form';
 import {FamilyEventEditor} from './components/FamilyEventEditor';
 import {createFamilyEventDraft,isFamilyCard,type FamilyCard} from './family-event-form';
 import type {EventType} from './events/catalog';
@@ -40,7 +42,7 @@ export default function Studio(){
  const [screen,setScreen]=useState<'welcome'|'setup'|'studio'>('welcome'),[mode,setMode]=useState<'編輯'|'體驗'|'平行人生'>('體驗'),[month,setMonth]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1);
  const [busy,setBusy]=useState(false),[saved,setSaved]=useState(false),[message,setMessage]=useState(''),[epoch,setEpoch]=useState(0),[hasWork,setHasWork]=useState(false);
  const [family,setFamily]=useState(false);
- const [profileEditor,setProfileEditor]=useState(false),[appearanceEditor,setAppearanceEditor]=useState(false),[editor,setEditor]=useState<{event:FinancialEvent|FamilyCard;isNew:boolean;removing:boolean}|null>(null);
+ const [profileEditor,setProfileEditor]=useState(false),[appearanceEditor,setAppearanceEditor]=useState(false),[editor,setEditor]=useState<{event:LifeEvent;isNew:boolean;removing:boolean}|null>(null);
  const [library,setLibrary]=useState(false),[category,setCategory]=useState('全部'),[inspecting,setInspecting]=useState<WorldArea|null>(null),[memoir,setMemoir]=useState(false),[gapChoices,setGapChoices]=useState(false),[branchName,setBranchName]=useState('另一種可能');
  const opener=useRef<HTMLElement|null>(null),root=useRef<HTMLElement>(null);
  const scenario=project.scenarios.find(s=>s.id===active)??project.scenarios[0];
@@ -60,12 +62,12 @@ export default function Studio(){
  async function persist(read=false){begin();setBusy(true);try{if(read){const p=await loadProject();if(!p)throw Error('尚無目前格式的本機存檔。舊存檔未刪除，請重新建立人生。');open(p,true);}else{await saveProject(project);setSaved(true);setMessage('已儲存至本機，完整參數與修改歷史均已保留。');}}catch(e){setMessage('存檔操作失敗：'+userMessage(e));}finally{setBusy(false);}}
  async function upload(e:ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];e.target.value='';if(!file)return;begin();setBusy(true);try{if(file.size>2000000)throw Error('存檔不可超過2 MB');open(importProject(await file.text()),false);}catch(e){setMessage('匯入失敗：'+userMessage(e));}finally{setBusy(false);}}
  function download(){try{const json=exportProject(project),url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='life-studio.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);setMessage('已匯出完整人生與修改歷史。');}catch(e){setMessage(userMessage(e));}}
- function edit(event:LifeEvent,isNew=false,removing=false){if(!isFinancialEvent(event)&&!isFamilyCard(event)){setMessage('此事件目前僅支援檢視，尚未提供編輯表單。');return;}if(!library)begin();else setPlaying(false);setLibrary(false);setEditor({event:structuredClone(event),isNew,removing});}
- function add(type:EventType){try{const id=()=>crypto.randomUUID();edit((financialEventTypes as readonly string[]).includes(type)?createEventDraft(type as FinancialEvent['type'],scenario,at,id):createFamilyEventDraft(type as FamilyCard['type'],scenario,at,id),true);}catch(e){setMessage(userMessage(e));}}
+ function edit(event:LifeEvent,isNew=false,removing=false){if(!isFinancialEvent(event)&&!isFamilyCard(event)&&!isPlanCard(event)){setMessage('此事件目前僅支援檢視，尚未提供編輯表單。');return;}if(!library)begin();else setPlaying(false);setLibrary(false);setEditor({event:structuredClone(event),isNew,removing});}
+ function add(type:EventType){try{const id=()=>crypto.randomUUID();edit((financialEventTypes as readonly string[]).includes(type)?createEventDraft(type as FinancialEvent['type'],scenario,at,id):type==='familyCostPlan'||type==='familyPlanEnd'?createPlanDraft(type,scenario,at,id):createFamilyEventDraft(type as FamilyCard['type'],scenario,at,id),true);}catch(e){setMessage(userMessage(e));}}
  function branch(){begin();try{const id=crypto.randomUUID(),next=forkScenario(project,{scenarioId:scenario.id,revision:scenario.revision},id,branchName,at);apply(next);setActive(id);setSelected([scenario.id,id]);setMode('平行人生');setMessage('分支已建立，尚未儲存；分支點以前的參數與事件已鎖定。');}catch(e){setMessage('分支未建立：'+userMessage(e));}}
  function move(id:string,month:number){begin();try{apply(changeEvents(project,{scenarioId:scenario.id,revision:scenario.revision},scenario.events.map(e=>e.id===id?{...e,month}:e)));}catch(e){setMessage('時間軸未變更：'+userMessage(e));}}
  function confirmGap(p:GapBranchPreview){if(p.base!==project){setMessage('預覽已過期，請重新開啟。');return;}apply(p.project);setActive(p.branchId);setSelected([p.sourceId,p.branchId]);setMode('編輯');setMonth(p.forkMonth);setCategory('全部');setLibrary(true);setMessage('分支已建立，尚未新增事件或儲存。請選事件並預覽影響。');}
- function inspect(area:WorldArea){begin();if(area==='family')setFamily(true);else setInspecting(area);}
+ function inspect(area:WorldArea){begin();if(area==='family'||area==='education')setFamily(true);else setInspecting(area);}
  function configure(){const area=inspecting;setInspecting(null);setMode('編輯');if(area==='finance'){if(scenario.parentId){setMessage('分支保留初始資料，請先選擇原始人生。');return;}setProfileEditor(true);}else{setCategory(area==='home'?'住宅':'職涯');setLibrary(true);}}
  const summary=<LifeWorld snapshot={current} appearance={scenario.presentation} age={scenario.profile.age+Math.floor(at/12)}/>;
  if(screen==='welcome')return <Welcome world={summary} busy={busy} message={message} canResume={hasWork} onResume={()=>setScreen('studio')} onNew={()=>setScreen('setup')} onExample={()=>open(parseProject(structuredClone(initialProject)),false)} onLoad={()=>persist(true)} onImport={upload}/>;
@@ -85,9 +87,10 @@ export default function Studio(){
  {mode==='編輯'&&<section aria-label="人生事件"><h2>人生事件</h2>{events.length?<ol>{events.map(e=><li key={e.id}>第 {e.month} 月 · {eventNames[e.type]}{'incomeId' in e?' · '+labels.get(e.incomeId):'expenseId' in e?' · '+labels.get(e.expenseId):''}<div className="actions"><button onClick={()=>{begin();setMonth(e.month);}}>查看第 {e.month} 月</button><button disabled={e.month<=(scenario.forkMonth??0)} onClick={()=>edit(e)}>編輯此事件</button><button disabled={e.month<=(scenario.forkMonth??0)} onClick={()=>edit(e,false,true)}>移除此事件</button></div></li>)}</ol>:<p>尚未安排事件。</p>}</section>}
  <footer><p role={busy?undefined:'status'}>{busy?'正在處理存檔，請稍候…':message}</p><small>金額為新臺幣。事件由你設定；房價與利率依輸入假設，未計通膨及投資報酬。匯入或套用後須另按儲存。</small></footer></div>
  {busy&&<p role="status">正在處理存檔，請稍候…</p>}
- {family&&<FamilyWorkspace key={epoch+':'+scenario.id} project={project} scenario={scenario} snapshot={current} returnFocus={opener.current} onClose={()=>setFamily(false)} onConfigure={()=>{setFamily(false);setMode('編輯');setCategory('家庭');setLibrary(true);}} onApply={apply} onLocate={m=>{closeModals();setPlaying(false);setMonth(m);}}/>}
+ {family&&<FamilyWorkspace key={epoch+':'+scenario.id} project={project} scenario={scenario} snapshot={current} returnFocus={opener.current} onClose={()=>setFamily(false)} onConfigureEducation={()=>{setFamily(false);setMode('編輯');setCategory('教育');setLibrary(true);}} onConfigure={()=>{setFamily(false);setMode('編輯');setCategory('家庭');setLibrary(true);}} onApply={apply} onLocate={m=>{closeModals();setPlaying(false);setMonth(m);}}/>}
  {profileEditor&&<ProfileEditor key={epoch+':'+scenario.id} project={project} scenario={scenario} onApply={apply} onClose={()=>setProfileEditor(false)} returnFocus={opener.current}/>}
  {appearanceEditor&&<AppearanceEditor project={project} scenario={scenario} onApply={apply} onClose={()=>setAppearanceEditor(false)} returnFocus={opener.current}/>}
+ {editor&&isPlanCard(editor.event)&&<FamilyPlanEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
  {editor&&isFamilyCard(editor.event)&&<FamilyEventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
   {editor&&isFinancialEvent(editor.event)&&<EventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
  {library&&<EventLibrary key={category} initialCategory={category} scenario={scenario} onChoose={add} onClose={()=>setLibrary(false)} returnFocus={opener.current}/>}

@@ -7,10 +7,10 @@ import type {MotionCue} from '../presentation/motion';
 import type {Snapshot} from '@/domain/model';
 import {mapSnapshot} from './mapper';
 import {AvatarModel,BenchModel,FinanceModel,HomeModel,OfficeModel,TreeModel,worldPalette as c} from './models';
-export type WorldArea='home'|'work'|'finance'|'park'|'family';
-const areas=[{id:'family',label:'家庭區',x:63,y:47},{id:'home',label:'住宅區',x:70,y:66},{id:'work',label:'工作區',x:35,y:40},{id:'finance',label:'財務小屋',x:25,y:75},{id:'park',label:'休憩公園',x:58,y:87}] as const;
+export type WorldArea='home'|'work'|'finance'|'park'|'family'|'education';
+const areas=[{id:'education',label:'扶養與教育區',x:42,y:86},{id:'family',label:'家庭區',x:63,y:47},{id:'home',label:'住宅區',x:70,y:66},{id:'work',label:'工作區',x:35,y:40},{id:'finance',label:'財務小屋',x:25,y:75},{id:'park',label:'休憩公園',x:58,y:87}] as const;
 export function LifeWorld({snapshot,onInspect,cue,appearance=defaultAvatar,age=26}:{snapshot:Snapshot;appearance?:AvatarPresentation;age?:number;cue?:MotionCue;onInspect?:(area:WorldArea)=>void}){
- const s=mapSnapshot(snapshot),uid=useId(),sky=uid+'-sky',activeMembers=Object.entries(snapshot.members).filter(([,m])=>m.active);
+ const s=mapSnapshot(snapshot),uid=useId(),sky=uid+'-sky',activeMembers=Object.entries(snapshot.members).filter(([,m])=>m.active),plans=Object.values(snapshot.familyPlans),activePlans=plans.filter(p=>p.active),currentCost=plans.reduce((n,p)=>n+p.monthCost,0);
  const rendering=useWorldRenderer({owned:snapshot.ownsHome,employed:snapshot.employed,mortgage:s.hasMortgage,gap:s.warning,avatar:avatarModelKey(appearance,age,!snapshot.employed)},cue);
  return <div className="lifeWorld" data-avatar={avatarModelKey(appearance,age,!snapshot.employed)} data-age={age} data-renderer={rendering.state} data-home={snapshot.ownsHome?'owned':'rented'} data-work={snapshot.employed?'active':'resting'}>
  {rendering.state==='loading'&&<span className="worldLoading">場景載入中 · 可先使用靜態世界</span>}
@@ -35,8 +35,11 @@ export function LifeWorld({snapshot,onInspect,cue,appearance=defaultAvatar,age=2
  <div className="familyWorldLayer" role="img" aria-label={'家庭區：'+(activeMembers.map(([,m])=>m.name).join('、')||'未設定有效成員')} data-active-members={activeMembers.length}>
  <svg viewBox="0 0 1000 500" aria-hidden="true"><g transform="translate(625 172)"><ellipse cx="0" cy="10" rx="65" ry="30" fill="#b4c6a1"/><path d="M-35 1L0-17L35 1L0 19Z" fill="#e9d7ad" stroke="#b6a27c"/>{activeMembers.map(([id,m],i)=><g key={id} transform={`translate(${(i%5)*17-34} ${Math.floor(i/5)*19-40})`}><circle cy="-6" r="5" fill="#dbbb99"/><path d="M-6 7Q-6-1 0-1Q6-1 6 7Z" fill={m.relation==='other'?'#c5aa83':'#6d907c'}/></g>)}<text y="57" textAnchor="middle" fontSize="12" fill="#42604e">{activeMembers.length?`家庭 · ${activeMembers.length} 位有效成員`:'家庭未指定'}</text></g></svg>
  </div>
+ <div className="educationWorldLayer" role="img" aria-label={`扶養與教育區：${activePlans.length} 份有效計畫，本月費用 ${currentCost/100} 元`} data-active-plans={activePlans.length} data-month-cost={currentCost}>
+ <svg viewBox="0 0 1000 500" aria-hidden="true"><g transform="translate(420 355)"><ellipse cy="12" rx="46" ry="19" fill="#b8c6a8"/><path d="M-30-12L0-20L30-12V12L0 4L-30 12Z" fill={activePlans.length?'#f8edce':'#e6e6d9'} stroke="#a89673" strokeWidth="2"/><path d="M0-20V4M-22-5L-6-9M6-9L22-5" stroke="#a89673" fill="none"/>{activePlans.length>0&&<circle cx="30" cy="-15" r="12" fill="#6d907c"/>}{activePlans.length>0&&<text x="30" y="-11" textAnchor="middle" fill="#fff" fontSize="12">{activePlans.length}</text>}</g></svg>
+ </div>
  {!onInspect&&<div className="worldLegend">{s.work} · {s.home}</div>}
  <p className="worldAvatarLabel">{appearance.hair==='short'?'短髮':'長髮'} · {appearance.clothing==='forest'?'森林綠':appearance.clothing==='ocean'?'海洋藍':'陶土紅'} · {stageLabels[stageForAge(age)]}（{age} 歲）</p>
- {onInspect&&areas.map(area=><button key={area.id} className={'worldHotspot '+(area.id==='finance'&&s.warning?'attention':'')} style={{left:area.x+'%',top:area.y+'%'}} onClick={()=>onInspect(area.id)} aria-label={area.label+'：'+(area.id==='home'?s.home:area.id==='work'?s.work:area.id==='finance'?(s.warning?'現金缺口':'資產與負債'):area.id==='family'?'成員與家庭收支':'休憩與選擇')}><span aria-hidden="true">{area.id==='home'?'⌂':area.id==='work'?'▥':area.id==='finance'?'◈':'♧'}</span>{area.label}</button>)}
+ {onInspect&&areas.map(area=><button key={area.id} className={'worldHotspot '+(area.id==='finance'&&s.warning?'attention':'')} style={{left:area.x+'%',top:area.y+'%'}} onClick={()=>onInspect(area.id)} aria-label={area.label+'：'+(area.id==='home'?s.home:area.id==='work'?s.work:area.id==='finance'?(s.warning?'現金缺口':'資產與負債'):area.id==='family'?'成員與家庭收支':area.id==='education'?'分段計畫與實際成本':'休憩與選擇')}><span aria-hidden="true">{area.id==='home'?'⌂':area.id==='work'?'▥':area.id==='finance'?'◈':'♧'}</span>{area.label}</button>)}
  </div>;
 }
