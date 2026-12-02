@@ -8,6 +8,7 @@ import {saveProject,loadProject,exportProject,importProject} from '@/storage/pro
 import {LifeWorld,type WorldArea} from '@/scene/LifeWorld';
 import {usePresentation} from '@/presentation/use-presentation';
 import {Welcome,LifeSetup} from './components/Journey';
+import {FamilyWorkspace} from './components/FamilyWorkspace';
 import {ProfileEditor} from './components/ProfileEditor';
 import {EventEditor} from './components/EventEditor';
 import {EventLibrary} from './components/EventLibrary';
@@ -35,6 +36,7 @@ export default function Studio(){
  const [project,setProject]=useState<Project>(()=>structuredClone(initialProject)),[active,setActive]=useState(initialProject.scenarios[0].id),[selected,setSelected]=useState<string[]>([initialProject.scenarios[0].id]);
  const [screen,setScreen]=useState<'welcome'|'setup'|'studio'>('welcome'),[mode,setMode]=useState<'編輯'|'體驗'|'平行人生'>('體驗'),[month,setMonth]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1);
  const [busy,setBusy]=useState(false),[saved,setSaved]=useState(false),[message,setMessage]=useState(''),[epoch,setEpoch]=useState(0),[hasWork,setHasWork]=useState(false);
+ const [family,setFamily]=useState(false);
  const [profileEditor,setProfileEditor]=useState(false),[appearanceEditor,setAppearanceEditor]=useState(false),[editor,setEditor]=useState<{event:FinancialEvent;isNew:boolean;removing:boolean}|null>(null);
  const [library,setLibrary]=useState(false),[category,setCategory]=useState('全部'),[inspecting,setInspecting]=useState<WorldArea|null>(null),[memoir,setMemoir]=useState(false),[gapChoices,setGapChoices]=useState(false),[branchName,setBranchName]=useState('另一種可能');
  const opener=useRef<HTMLElement|null>(null),root=useRef<HTMLElement>(null);
@@ -44,12 +46,12 @@ export default function Studio(){
  const currentRows=useMemo(()=>simulate(scenario),[scenario]);
  const horizon=shown.length?Math.min(...shown.map(s=>(90-s.profile.age)*12)):currentRows.length-1,at=Math.min(month,horizon),current=currentRows[Math.min(at,currentRows.length-1)];
  const labels=useMemo(()=>names(scenario),[scenario]),events=useMemo(()=>orderEvents(scenario.events),[scenario]);
- const modal=profileEditor||appearanceEditor||!!editor||library||!!inspecting||memoir||gapChoices;
+ const modal=family||profileEditor||appearanceEditor||!!editor||library||!!inspecting||memoir||gapChoices;
  const presentation=usePresentation({scope:epoch+':'+screen+':'+mode+':'+active+':'+selected.join(','),month:at,playing:playing&&!busy&&!modal&&screen==='studio',speed,reduced:false},shown,setPlaying,epoch);
  useEffect(()=>{if(!playing||busy||modal||screen!=='studio')return;const timer=setInterval(()=>setMonth(m=>Math.min(m+1,horizon)),1000/speed);return()=>clearInterval(timer);},[playing,busy,modal,screen,horizon,speed]);
  useEffect(()=>{if(month>=horizon)setPlaying(false);setMonth(m=>Math.min(m,horizon));},[month,horizon]);
  function begin(){setPlaying(false);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;}
- function closeModals(){setEditor(null);setLibrary(false);setInspecting(null);setMemoir(false);setGapChoices(false);setProfileEditor(false);setAppearanceEditor(false);}
+ function closeModals(){setFamily(false);setEditor(null);setLibrary(false);setInspecting(null);setMemoir(false);setGapChoices(false);setProfileEditor(false);setAppearanceEditor(false);}
  function open(p:Project,isSaved:boolean){setPlaying(false);closeModals();setProject(p);setActive(p.scenarios[0].id);setSelected(p.scenarios.slice(0,2).map(s=>s.id));setMonth(0);setEpoch(x=>x+1);setSaved(isSaved);setHasWork(true);setScreen('studio');setMessage(isSaved?'已讀取本機人生存檔。':'已開啟人生，尚未儲存至本機。');}
  function apply(next:Project){const changed=JSON.stringify(next)!==JSON.stringify(project);setProject(next);closeModals();if(changed)setSaved(false);setMessage(changed?'變更已套用，尚未儲存至本機。':'參數未改變，保留目前工作與儲存狀態。');}
  async function persist(read=false){begin();setBusy(true);try{if(read){const p=await loadProject();if(!p)throw Error('尚無目前格式的本機存檔。舊存檔未刪除，請重新建立人生。');open(p,true);}else{await saveProject(project);setSaved(true);setMessage('已儲存至本機，完整參數與修改歷史均已保留。');}}catch(e){setMessage('存檔操作失敗：'+userMessage(e));}finally{setBusy(false);}}
@@ -66,7 +68,7 @@ export default function Studio(){
  if(screen==='welcome')return <Welcome world={summary} busy={busy} message={message} canResume={hasWork} onResume={()=>setScreen('studio')} onNew={()=>setScreen('setup')} onExample={()=>open(parseProject(structuredClone(initialProject)),false)} onLoad={()=>persist(true)} onImport={upload}/>;
  if(screen==='setup')return <LifeSetup onComplete={p=>open(p,false)} onCancel={()=>setScreen('welcome')} world={(s,a,age)=><LifeWorld snapshot={s} appearance={a} age={age}/>}/>;
  return <main ref={root} tabIndex={-1} className="studio unifiedStudio" aria-label="人生工作室" aria-busy={busy}><div className="studioBody" inert={modal||busy}>
- <header><div className="brand">LIFE STUDIO<span>人生，沒有唯一的劇本。</span></div><span className="workspaceState">{saved?'已儲存至本機':'工作尚未儲存'}</span><div className="actions"><button onClick={()=>{begin();setScreen('welcome');}}>首頁</button><button onClick={()=>{begin();setMemoir(true);}}>人生回憶錄</button><button onClick={()=>persist()}>儲存</button><button onClick={()=>persist(true)}>讀取</button><button onClick={download}>匯出</button><label className="fileButton">匯入<input aria-label="匯入人生存檔" type="file" accept=".json,application/json" onChange={upload}/></label></div></header>
+ <header><div className="brand">LIFE STUDIO<span>人生，沒有唯一的劇本。</span></div><span className="workspaceState">{saved?'已儲存至本機':'工作尚未儲存'}</span><div className="actions"><button onClick={()=>{begin();setScreen('welcome');}}>首頁</button><button onClick={()=>{begin();setMemoir(true);}}>人生回憶錄</button><button onClick={()=>{begin();setFamily(true);}}>家庭與教育</button><button onClick={()=>persist()}>儲存</button><button onClick={()=>persist(true)}>讀取</button><button onClick={download}>匯出</button><label className="fileButton">匯入<input aria-label="匯入人生存檔" type="file" accept=".json,application/json" onChange={upload}/></label></div></header>
  <div className="intro"><div><small>YOUR LIFE, YOUR CHOICES</small><h1>先體驗，再選擇。</h1><p>讓每個選擇，在同一個世界裡展開。</p></div><div className="age"><strong>{scenario.profile.age+Math.floor(at/12)}</strong> 歲 <small>第 {at} 月</small></div></div>
  <nav aria-label="人生模式">{(['編輯','體驗','平行人生'] as const).map(m=><button key={m} className={mode===m?'selected':''} aria-pressed={mode===m} onClick={()=>{setMode(m);setPlaying(false);}}>{m}</button>)}</nav>
  <div className="studioGrid"><aside className="studioSidebar"><label>目前人生<select aria-label="目前人生" value={scenario.id} onChange={e=>{begin();setActive(e.target.value);}}>{project.scenarios.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><p className="muted">{scenario.parentId?'分支點：第 '+scenario.forkMonth+' 月；此前事件已鎖定。':'原始人生 · 每次修改保留完整歷史'}</p>
@@ -80,6 +82,7 @@ export default function Studio(){
  {mode==='編輯'&&<section aria-label="人生事件"><h2>人生事件</h2>{events.length?<ol>{events.map(e=><li key={e.id}>第 {e.month} 月 · {eventNames[e.type]}{'incomeId' in e?' · '+labels.get(e.incomeId):'expenseId' in e?' · '+labels.get(e.expenseId):''}<div className="actions"><button onClick={()=>{begin();setMonth(e.month);}}>查看第 {e.month} 月</button><button disabled={e.month<=(scenario.forkMonth??0)} onClick={()=>edit(e)}>編輯此事件</button><button disabled={e.month<=(scenario.forkMonth??0)} onClick={()=>edit(e,false,true)}>移除此事件</button></div></li>)}</ol>:<p>尚未安排事件。</p>}</section>}
  <footer><p role={busy?undefined:'status'}>{busy?'正在處理存檔，請稍候…':message}</p><small>金額為新臺幣。事件由你設定；房價與利率依輸入假設，未計通膨及投資報酬。匯入或套用後須另按儲存。</small></footer></div>
  {busy&&<p role="status">正在處理存檔，請稍候…</p>}
+ {family&&<FamilyWorkspace key={epoch+':'+scenario.id} project={project} scenario={scenario} snapshot={current} returnFocus={opener.current} onClose={()=>setFamily(false)} onApply={apply} onLocate={m=>{closeModals();setPlaying(false);setMonth(m);}}/>}
  {profileEditor&&<ProfileEditor key={epoch+':'+scenario.id} project={project} scenario={scenario} onApply={apply} onClose={()=>setProfileEditor(false)} returnFocus={opener.current}/>}
  {appearanceEditor&&<AppearanceEditor project={project} scenario={scenario} onApply={apply} onClose={()=>setAppearanceEditor(false)} returnFocus={opener.current}/>}
  {editor&&<EventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}

@@ -1,7 +1,15 @@
 # 最新驗證紀錄
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
-## 本批：家庭模型／原子管理與生產金流（#69／#70）
+## 本批：統一工作室家庭入口與保存（#71）
+- npm test：17個檔案、306項通過，新增13項初始成員解析、引用分組／原子重指定、無設定no-op、有效期間／容量／分支鎖定與整體Project過期預覽測試。
+- npm run typecheck與正式NEXT_PUBLIC_BASE_PATH=/finance_game npm run build通過；對同份out以系統/usr/bin/chromium執行Playwright，27／27通過（1.2分鐘）。保留原24流程，新增家庭入口取消／焦點還原、明確關係與無隱含金流、完整預覽、歷史／修訂、IndexedDB另存還原、計畫嵌套引用一次重指定、來源月份定位、改欄位使預覽失效、無效生命週期不覆蓋、分支鎖定。
+- 1280／1440／1920桌面無頁面或對話框水平溢出；既有390響應式回歸保留。檢視家庭預覽截圖確認前後家庭與金額比較可讀，長內容在面板內捲動。git diff --check與28個相對文件連結通過。
+- 工作室共用家庭／教育總覽及初始成員管理完成；八類關係／一次收支／來源卡牌、兩類計畫卡牌與家庭／教育世界區域仍待#72／#73，不宣稱家庭Epic完成。
+- 針對使用者動畫回饋檢視程式：Pixi仍有短暫播放轉場，SVG備援目前靜態，未實作持續環境動畫。本批沒有變更renderer；#51需補完整演出，一般／備援／減少動畫分列驗收。本次未以headless測試冒稱使用者環境動畫正常。
+- 直接main，未新建Git分支／PR、未觸發遠端CI或部署；真人、多瀏覽器與硬體效能未驗收。
+
+## 先前：家庭模型／原子管理與生產金流（#69／#70）
 - npm test：16個檔案、293項通過。既有固定財務expected保留；新增家庭生命週期／同月建立依賴／嵌套容量／引用與原子重指定、歷史與分支過去快照、JSON往返及全期間數值檢查。
 - 8組固定家庭參考expected由真實simulate production adapter逐月通過；原參考runner另保留作獨立比對，expected值未改。fixture status只更新為fixed-reference-with-production-adapter，該22項參考測試已另行通過。
 - npm run typecheck：通過（加入新E2E後亦已核對）。NEXT_PUBLIC_BASE_PATH=/finance_game npm run build：通過，靜態輸出成功。

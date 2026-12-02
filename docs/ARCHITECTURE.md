@@ -29,4 +29,6 @@ Profile可帶members，沒有設定時不推測；EventSchema是唯一十四事�
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
-simulate回傳members與familyPlans索引、分段來源、實際當月與已付成本；不預扣未來費用、不自動終止成員的支出。一次收入→購屋→一次成本按依賴及來源序號處理，持續費用與原貸款各入帳一次。家庭專屬表單與世界仍待#71–#74。
+simulate回傳members與familyPlans索引、分段來源、實際當月與已付成本；不預扣未來費用、不自動終止成員的支出。一次收入→購屋→一次成本按依賴及來源序號處理，持續費用與原貸款各入帳一次。家庭事件卡牌與世界仍待#72–#74。
+
+家庭共用入口FamilyWorkspace只讀取目前Snapshot；family-entry產生初始成員候選並將同一事件／成員的嵌套引用合為一個明確選擇，依穩定ID重指定，最終由createStateEditSession完整驗證。FamilyImpactPreview共用familyMonths／九項財務與完整期間現金／淨資產比較，不另算金流；改欄位即取消舊session，確認核對整體Project，存檔仍由既有工作室操作。
