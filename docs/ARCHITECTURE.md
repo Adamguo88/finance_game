@@ -46,7 +46,7 @@ FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId
 交通金流在階段1收集月初利息，階段2明確出售／全清／再融資後清空舊貸，階段4不再重扣舊常規款；新貸當月首付另計一次利息。部分還本在常規後執行，keepPayment以最多原剩餘期數逐期整數模擬求縮期，recast只更新下個付款月的due；原Schedule不改。Snapshot的liability.loan提供利率／首付／remainingTerm／scheduledPayment，securedAssetId及lastStateEventId追溯擔保與操作。出售時才更新asset.end/value，過去快照不洩漏未來處分；世界房貸只看有效住宅擔保，不把車貸／無擔保借款當房貸。
 
 ## 交通工作室與預覽
-#80六卡以完整候選session預覽／確認，取消及失敗不寫工作或保存；GarageWorkspace與世界車庫熱點共用當月Snapshot。TransportImpactPreview的getItemImpact僅複製已計算的指定月前後items，不另跑計算；完整期間九項財務與現金／淨值序列保留。所有二十二卡共用時間軸、人生分支鎖定、回顧及JSON／IndexedDB保存。
+#80六卡以完整候選session預覽／確認，取消及失敗不寫工作或保存；GarageWorkspace與世界車庫熱點共用當月Snapshot。TransportImpactPreview的getItemImpact僅複製已計算的指定月前後items，不另跑計算；完整期間九項財務與現金／淨值序列保留。所有二十六卡共用時間軸、人生分支鎖定、回顧及JSON／IndexedDB保存。
 
 初始資料移除同時收集交通直接引用，沿用general reassignReferences一次改完整候選；事件建立來源不誤當被移除初始資料，再融資派生擔保沿來源解析。表單orderedSelections保留既有已選ID順序、新選項才按畫面追加並拒絕重複，避免無修改編輯產生history。
 
@@ -63,3 +63,5 @@ InsuranceEvent是同一EventSchema的policyStart／policyEnd／medicalLoss／cla
 核定用BigInt half-up與保單剩餘cap取小，當下保留額度；給付不釋回／再次扣cap，只有真正給付才增加cash及總income（不當薪資／employed），全額損失仍計expense，待收核定不產生asset。Snapshot.insurance逐保單呈現原宣告保費、當月／已付保費及cap／reserved／remaining，逐loss呈現核定原因、approved／paid／outstanding及來源，不洩漏未來終止／給付。
 
 預覽summary另計changedInsuranceMonths／firstInsuranceChangedMonth；getInsuranceImpact只clone已算快照的指定月，不另simulate或複製全部期間的大型保障明細。原九項財務與全期比較保留。#85核心／JSON可重播不等於#86四卡／總覽或#87聯合產品驗收完成。
+
+#86 InsuranceEventEditor／insurance-form解析整數分、basis points及明確選項，新增草稿不代填保費／條款／給付；保留穩定policy／premium／loss／flow ID及原選項順序。無保障選項與真實opaque policy ID分開編碼，不將ID「none」誤當無保障。InsuranceImpactPreview讀既有session的指定月insurance比較與完整期間九項財務，無第二套計算。InsuranceWorkspace讀目前人生／月份Snapshot，分列cap／reserved／remaining、宣告／實際／已付保費及loss核定／已收／待收；過期保障仍保留未付核定，來源定位共用月份。世界新增醫療入口與共享SVG圖層，Pixi／SVG底圖同用Snapshot；時間軸新增醫療／保障軌，移月先預覽。
