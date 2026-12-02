@@ -5,7 +5,12 @@ import {simulate} from '@/domain/engine';
 export interface MemoirEntry {id:string;kind:'start'|'event'|'branch'|'gap'|'end';month:number;title:string;description:string;origin:string;locked:boolean;future:boolean;snapshot:Snapshot;order:number}
 const money=(n:number)=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:2}).format(n/100);
 function describe(event:LifeEvent,scenario:Scenario){const name=(id:string,kind:'member'|'income'|'expense')=>sourceOptions(scenario,kind).find(x=>x.id===id)?.name??id;switch(event.type){
- case 'buyVehicle':case 'sellAsset':case 'borrow':case 'loanPayoff':case 'loanPrepay':case 'refinance':return {title:'交通與負債排程',description:'新事件尚未支援計算，不能當作已發生的財務結果。'};
+ case 'buyVehicle':return {title:'購車排程',description:`${event.name}：價款 ${money(event.price)}、自付 ${money(event.downPayment)}、費用 ${money(event.fee)}；貸款及持有費由使用者明確設定。`};
+ case 'sellAsset':return {title:'資產出售排程',description:`指定資產 ${event.assetId} 售價 ${money(event.price)}、費用 ${money(event.fee)}，明確結清 ${event.settlements.length} 筆擔保負債；不將售價當收入。`};
+ case 'borrow':return {title:'明確借款排程',description:`${event.name} 借入 ${money(event.principal)}，首付款月 ${event.schedule.firstPaymentMonth}；本金不是收入，不自動借款。`};
+ case 'loanPayoff':return {title:'全部提前清償',description:`第 ${event.month} 月清償指定負債 ${event.liabilityId} 的本金與當月應付利息，另付費用 ${money(event.fee)}；不再扣舊常規款。`};
+ case 'loanPrepay':return {title:'部分提前還本',description:`指定負債 ${event.liabilityId} 常規款後再還本金 ${money(event.principal)}、費用 ${money(event.fee)}；${event.mode==='recast'?'剩餘期數重算月付':event.mode==='keepPayment'?'維持月付縮短期數':'只減固定餘額'}。`};
+ case 'refinance':return {title:'再融資排程',description:`結清指定舊貸 ${event.liabilityId}，新借 ${event.newLoan.name} ${money(event.newLoan.principal)}；新首付第 ${event.newLoan.firstPaymentMonth} 月，另付費用 ${money(event.fee)}，費用不默默併入本金。`};
  case 'buyHouse':return {title:'購屋排程',description:`排定總價 ${money(event.price)}、自備款 ${money(event.downPayment)}、費用 ${money(event.fee)}；停租項目由使用者明確指定。`};
  case 'unemployment':return {title:'職涯暫停排程',description:`排定第 ${event.month}–${event.month+event.duration-1} 月暫停工作，每月替代收入 ${money(event.replacementIncome)}。超出模擬期間的月份不列入快照。`};
  case 'incomeChange':return {title:'正常月薪調整',description:`排定正常月薪改為 ${money(event.amount)}；職涯暫停期間仍採替代收入。`};

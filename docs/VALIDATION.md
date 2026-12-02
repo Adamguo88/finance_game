@@ -1,7 +1,15 @@
 # 最新驗證紀錄
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
-## 本批：交通／負債模型與引用底座（#78）
+## 本批：交通／負債生產金流（#79）
+- 最終npm test：21個檔案、388項通過；新增26項真實simulate adapter與數值／邊界測試。原5組C01／C09–C12 fixed expected由生產事件逐項通過，沒有修改JSON expected或使用獨立reference runner代替；契約補充的借款首付前、全清、static部分還本、缺口出售及首付前recast亦有固定斷言。
+- typecheck與NEXT_PUBLIC_BASE_PATH=/finance_game正式build通過；同份out完整Playwright：47／47通過（2.7分鐘）。保留原44產品流程，將原1項「未啟用handler拒絕」測試替換成3項真實六類JSON重播／保存、錯誤金額不覆蓋、售車分支隔離與來源、recast下月月付／回溯及IndexedDB還原，不把原暫時保護當永久產品限制。
+- 五組原參考adapter逐項比對：車輛cash15600000／debt5900000、出售結清cash12700000、keepPayment剩600000／月付100000／期數6、recast剩600000／下月66667／期數9、再融資cashChange−15000／舊常規款0。全部金額為分；多筆擔保全清／各筆fee只一次、非零利息重算、末期與1分零月付排程、當月／首付前利息、自然還清、常規後超額本金及依賴優先亦通過。
+- Snapshot提供每貸securedAssetId、當月loan.remainingTerm／scheduledPayment與最後操作，保留原Schedule／originEventId。借款／售價不當收入，本金不當支出；fee計expenses、利息計interest及payment，flows總和與現金一致。未來處分不改過去metadata；完整候選失敗不改來源，分支及history／JSON往返通過。
+- 回歸檢視發現場景將事件建立的車貸／無擔保借款當房貸；已改為有效住宅擔保才顯示房貸，並補單元斷言。該修正後388完整單元、typecheck／正式build及3項交通E2E再通過（10.3秒），含車貸不顯示房貸的畫面可替代文字斷言。來源名稱、持有費選項及真實交通回顧同步接目前資料。
+- #79計算及JSON／IndexedDB重播可用，不代表#80六卡／車庫／逐貸場景與#81聯合驗收完成。本批累積至可用產品與聯合驗收後批次發布，不單獨再跑遠端CI。正式站仍為成功發布7a0e17e；真人／多瀏覽器／硬體未驗收，#46／#24保持開啟。
+
+## 先前：交通／負債模型與引用底座（#78）
 - npm test最終20個檔案、362項通過，含新增28項六類strict schema、整數金額／容量／巢狀ID、首付款／期間、同月新借處分與重複結清、錯類／已終止目標、static／amortizing模式、擔保鏈、明確終點／持有費衝突、引用重指定、真正當下餘額的完整結清集合及未啟用handler／history拒絕。
 - npm run typecheck及NEXT_PUBLIC_BASE_PATH=/finance_game npm run build通過；對正式子路徑out執行完整Playwright：45／45通過（2.5分鐘），保留原44流程及新增六類未啟用事件匯入均拒絕、工作／已儲存IndexedDB不覆寫與重整還原。最後加入獨立實際餘額集合驗證器後，362完整單元、typecheck／正式build及同一匯入保護E2E再通過（4.3秒）。
 - EventSchema為唯一二十類union，原十四類數值／預覽／history／分支及保存回歸保留；新六類只是結構底座。simulate明確拒絕交通新事件，parseProject對current／history亦拒絕，不將未知handler默默當作零金流；沒有新增引擎版本／存檔分派。

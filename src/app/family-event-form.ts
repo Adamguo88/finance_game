@@ -50,7 +50,7 @@ export function sourceOptions(s:Scenario,kind:'income'|'expense'|'member'):Sourc
   if(kind==='member'&&e.type==='memberStart')rows.push({id:e.memberId,name:e.name,kind:e.relation,startMonth:e.month,endMonth:e.endMonth,originEventId:e.id});
   if(kind==='income'&&e.type==='incomeStart')rows.push({...e.income,startMonth:e.month,originEventId:e.id});
   if(kind==='expense'&&e.type==='expenseStart')rows.push({...e.expense,startMonth:e.month,originEventId:e.id});
-  if(kind==='expense'&&e.type==='buyHouse'&&e.holdingExpense)rows.push({id:e.holdingExpense.expenseId,name:e.holdingExpense.name,kind:'holding',amount:e.holdingExpense.amount,startMonth:e.month,endMonth:null,originEventId:e.id});
+  if(kind==='expense'&&(e.type==='buyHouse'||e.type==='buyVehicle')&&e.holdingExpense)rows.push({id:e.holdingExpense.expenseId,name:e.holdingExpense.name,kind:'holding',amount:e.holdingExpense.amount,startMonth:e.month,endMonth:e.type==='buyVehicle'?e.holdingExpense.endMonth:null,originEventId:e.id});
   if(kind==='expense'&&e.type==='familyCostPlan')for(const stage of e.stages)rows.push({id:stage.expenseId,name:stage.name,kind:e.purpose,amount:stage.amount,startMonth:stage.startMonth,endMonth:stage.endMonth,originEventId:e.id});
  }
  return rows;

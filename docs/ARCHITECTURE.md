@@ -5,7 +5,7 @@
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十類strict事件（原十四類可計算，六類交通／負債先驗模型）、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -25,7 +25,7 @@ fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀�
 家庭已加入同一模型與運算；後續交通／退休等繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
 
 ## 家庭核心
-Profile可帶members，沒有設定時不推測；EventSchema是唯一十四事件union。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
+Profile可帶members，沒有設定時不推測；EventSchema是唯一二十事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
@@ -41,4 +41,6 @@ FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId
 
 交通底座：TransportEventSchema是唯一EventSchema的六類子集，不選另一套engine。transportCollateral從初始／購買／借款來源及再融資鏈解析擔保；resolveState收集明確資產／負債／持有費終點，validateTransportState檢查同月處分、目標種類及模式。validateSaleSettlements接受生產引擎提供的當下餘額，精確比較完整擔保結清集合，不猜自然還清。新增引用由general reassignReferences改選，保留身份與原始資料。
 
-#79完成前，simulate明確拒絕任何交通新事件，parseProject對current及history全期間驗證因此也拒絕，DB／JSON不能保存無法重播資料。#78沒有假造金流；自然餘額、超額還本及真正原子交通候選確認需#79生產handler。eventPhase包含部分還本階段4，ready順序使用eventOncePriority，原十四類相對順序與數值保留。
+#79已將暫時的未支援handler保護替換為真實六類金流，parseProject對current及history完整重播，合法交通輸入可保存，非法餘額／結清集合仍拒絕。自然餘額、超額本金及真正原子候選確認由同一simulate處理。eventPhase包含部分還本階段4，ready順序使用eventOncePriority，原十四類相對順序與數值保留。
+
+交通金流在階段1收集月初利息，階段2明確出售／全清／再融資後清空舊貸，階段4不再重扣舊常規款；新貸當月首付另計一次利息。部分還本在常規後執行，keepPayment以最多原剩餘期數逐期整數模擬求縮期，recast只更新下個付款月的due；原Schedule不改。Snapshot的liability.loan提供利率／首付／remainingTerm／scheduledPayment，securedAssetId及lastStateEventId追溯擔保與操作。出售時才更新asset.end/value，過去快照不洩漏未來處分；世界房貸只看有效住宅擔保，不把車貸／無擔保借款當房貸。
