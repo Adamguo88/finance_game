@@ -5,6 +5,10 @@ import {simulate} from '@/domain/engine';
 export interface MemoirEntry {id:string;kind:'start'|'event'|'branch'|'gap'|'end';month:number;title:string;description:string;origin:string;locked:boolean;future:boolean;snapshot:Snapshot;order:number}
 const money=(n:number)=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:2}).format(n/100);
 function describe(event:LifeEvent,scenario:Scenario){const name=(id:string,kind:'member'|'income'|'expense')=>sourceOptions(scenario,kind).find(x=>x.id===id)?.name??id;switch(event.type){
+ case 'policyStart':return {title:'保障與保費開始',description:`${event.name}從第 ${event.month} 月生效，明確每月保費 ${money(event.premium.amount)}、總額度 ${money(event.cap)}；不自動重置或推測條款。`};
+ case 'policyEnd':return {title:'保障與保費結束',description:`第 ${event.month} 月停止保障 ${scenario.events.filter(e=>e.type==='policyStart').find(e=>e.policyId===event.policyId)?.name??event.policyId} 及連結保費，之前已核定未付仍保留。`};
+ case 'medicalLoss':return {title:'明確醫療／意外損失',description:`${event.name}全額支出 ${money(event.amount)}，明確排除額 ${money(event.excluded)}；核定依指定保障，未給付不當可用現金。`};
+ case 'claimPayment':return {title:'理賠給付排程',description:`${event.name}：第 ${event.month} 月給付 ${money(event.amount)}，指定損失 ${scenario.events.filter(e=>e.type==='medicalLoss').find(e=>e.lossId===event.lossId)?.name??event.lossId}，不超過核定未付金額。`};
  case 'retirement':case 'reemployment':return {title:event.type==='retirement'?'明確退休排程':'退休後再就業',description:`${event.name}：第 ${event.month} 月停止 ${event.stopIncomeIds.map(id=>name(id,'income')).join('、')||'無'}；新增 ${event.startIncomes.map(x=>`${x.name} ${money(x.amount)}`).join('、')||'無'}；調整 ${event.budgetChanges.map(x=>`${name(x.expenseId,'expense')} ${money(x.amount)}`).join('、')||'無'}。未選來源與預算保留，不由年齡推測。`};
  case 'buyVehicle':return {title:'購車排程',description:`${event.name}：價款 ${money(event.price)}、自付 ${money(event.downPayment)}、費用 ${money(event.fee)}；貸款及持有費由使用者明確設定。`};
  case 'sellAsset':return {title:'資產出售排程',description:`指定資產 ${event.assetId} 售價 ${money(event.price)}、費用 ${money(event.fee)}，明確結清 ${event.settlements.length} 筆擔保負債；不將售價當收入。`};

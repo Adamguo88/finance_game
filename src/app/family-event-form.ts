@@ -49,6 +49,7 @@ export function sourceOptions(s:Scenario,kind:'income'|'expense'|'member'):Sourc
  const rows:SourceOption[]=(kind==='member'?s.profile.members??[]:kind==='income'?s.profile.incomes:s.profile.expenses).map(x=>({...x,kind:'kind' in x?x.kind:x.relation,originEventId:null}));
  for(const e of s.events){
   if(kind==='income'&&(e.type==='retirement'||e.type==='reemployment'))for(const x of e.startIncomes)rows.push({...x,startMonth:e.month,originEventId:e.id});
+  if(kind==='expense'&&e.type==='policyStart')rows.push({id:e.premium.expenseId,name:e.premium.name,kind:'premium',amount:e.premium.amount,startMonth:e.month,endMonth:e.endMonth,originEventId:e.id});
   if(kind==='member'&&e.type==='memberStart')rows.push({id:e.memberId,name:e.name,kind:e.relation,startMonth:e.month,endMonth:e.endMonth,originEventId:e.id});
   if(kind==='income'&&e.type==='incomeStart')rows.push({...e.income,startMonth:e.month,originEventId:e.id});
   if(kind==='expense'&&e.type==='expenseStart')rows.push({...e.expense,startMonth:e.month,originEventId:e.id});

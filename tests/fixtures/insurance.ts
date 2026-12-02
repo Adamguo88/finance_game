@@ -1,0 +1,6 @@
+import {initialProject,type Scenario,type LifeEvent} from '../../src/domain/model';
+export function insuranceScenario():Scenario{const s=structuredClone(initialProject.scenarios[0]);s.profile={...s.profile,age:89,cash:0,incomes:[],expenses:[],assets:[],liabilities:[]};return s;}
+export function policy():Extract<LifeEvent,{type:'policyStart'}>{return {id:'policy-event',type:'policyStart',month:1,sequence:0,dependsOn:[],policyId:'policy',name:'明確保障',endMonth:null,coveredKinds:['medical','accident'],deductible:1000000,shareBps:8000,cap:5000000,premium:{expenseId:'premium',name:'明確保費',amount:100000}};}
+export function loss():Extract<LifeEvent,{type:'medicalLoss'}>{return {id:'loss-event',type:'medicalLoss',month:1,sequence:1,dependsOn:['policy-event'],lossId:'loss',name:'明確醫療損失',kind:'medical',amount:10000000,excluded:2000000,policyId:'policy'};}
+export function claim():Extract<LifeEvent,{type:'claimPayment'}>{return {id:'claim-event',type:'claimPayment',month:2,sequence:0,dependsOn:[],flowId:'claim-flow',name:'明確給付',lossId:'loss',amount:5000000};}
+export function endPolicy(month=2):Extract<LifeEvent,{type:'policyEnd'}>{return {id:'end-policy',type:'policyEnd',month,sequence:1,dependsOn:[],policyId:'policy'};}

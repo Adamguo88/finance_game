@@ -5,7 +5,7 @@
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十二類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十六類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -25,7 +25,7 @@ fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀�
 家庭已加入同一模型與運算；後續交通／退休等繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
 
 ## 家庭核心
-Profile可帶members，沒有設定時不推測；EventSchema是唯一二十二事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
+Profile可帶members，沒有設定時不推測；EventSchema是唯一二十六事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
@@ -56,3 +56,10 @@ CareerEvent是同一EventSchema中的retirement／reemployment子集；resolveSt
 預覽careerMonths／changedCareerMonths保留零金額的狀態差異，完整Project簽章／取消與確認協定不變。來源選項與回顧可追到退休事件的新收入；既有卡牌可指定同一來源。退休預算可改明確指定的家庭分段，家庭月成本以plan的expenseId／flowId彙總，避免最新金流來源變更後漏算，原originEventId及planId保留。退休兩卡與總覽由#83交付；#84三桌面聯合驗收與發布證據見[退休驗收](RETIREMENT_PC_ACCEPTANCE.md)。
 
 #83 CareerEventEditor以穩定新收入ID與僅UI使用的預算列ID管理新增／移除列，readCareerForm只解析明確選項與整數分；空列金額／分類不代填，空陣列保留來源。CareerImpactPreview同時顯示careerMonths狀態、九項財務、指定月逐來源基準及完整期間現金／淨值，僅讀取既有session，不另算金流。CareerWorkspace從目前人生Snapshot呈現實際流與狀態，可定位最新操作來源；公園及工作入口同用總覽，時間軸新增退休／再就業軌，移月須完整預覽。
+
+## 醫療保障與核定給付核心
+InsuranceEvent是同一EventSchema的policyStart／policyEnd／medicalLoss／claimPayment子集。resolveState定義policy／loss／premium expense／claim flow及引用，保費有效終點依policy收斂；獨立expenseEnd不得提前結束連結保費，明確預算金額調整仍可用。階段0建立／終止保障與保費，階段2依ready sequence核定損失與實際給付，階段3結算保費，保留原二十二事件數字。
+
+核定用BigInt half-up與保單剩餘cap取小，當下保留額度；給付不釋回／再次扣cap，只有真正給付才增加cash及總income（不當薪資／employed），全額損失仍計expense，待收核定不產生asset。Snapshot.insurance逐保單呈現原宣告保費、當月／已付保費及cap／reserved／remaining，逐loss呈現核定原因、approved／paid／outstanding及來源，不洩漏未來終止／給付。
+
+預覽summary另計changedInsuranceMonths／firstInsuranceChangedMonth；getInsuranceImpact只clone已算快照的指定月，不另simulate或複製全部期間的大型保障明細。原九項財務與全期比較保留。#85核心／JSON可重播不等於#86四卡／總覽或#87聯合產品驗收完成。

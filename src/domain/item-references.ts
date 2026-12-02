@@ -52,7 +52,7 @@ export function reassignReferences(profile:Profile,events:LifeEvent[],replacemen
   if((e.type==='retirement'||e.type==='reemployment')&&ref.reason==='career-budget'){e.budgetChanges=e.budgetChanges.map(x=>x.expenseId===ref.targetId?{...x,expenseId:target}:x);continue;}
   if(ref.reason==='borrowing-collateral'&&e.type==='borrow'){e.securedAssetId=target;continue;}
   if(ref.reason==='sale-settlement'&&e.type==='sellAsset'){e.settlements=e.settlements.map(x=>x.liabilityId===ref.targetId?{...x,liabilityId:target}:x);continue;}
-  const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'||ref.reason==='stop-holding'?'stopExpenseIds':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':ref.targetKind==='asset'?'assetId':ref.targetKind==='liability'?'liabilityId':'planId';
+  const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'||ref.reason==='stop-holding'?'stopExpenseIds':ref.targetKind==='policy'?'policyId':ref.targetKind==='loss'?'lossId':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':ref.targetKind==='asset'?'assetId':ref.targetKind==='liability'?'liabilityId':'planId';
   const write=JSON.stringify([e.id,field,field==='dependsOn'||field==='stopExpenseIds'?ref.targetId:null]),prior=writes.get(write);
   if(prior!==undefined&&prior!==target)throw Error('同一欄位的重新指定互相衝突');writes.set(write,target);
   if(field==='dependsOn')e.dependsOn=e.dependsOn.map(x=>x===ref.targetId?target:x);
