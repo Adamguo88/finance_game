@@ -1,7 +1,15 @@
 # 最新驗證紀錄
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
-## 本批：六卡／車庫與交通PC聯合驗收（#80／#81）
+## 本批：退休／再就業契約及生產核心（#82）
+- 唯一EventSchema增加retirement／reemployment，明確停止收入、新增收入與逐項預算，career狀態不靠年齡或employed推測；原二十事件仍由同一引擎計算，無新公式／版本分派。
+- 最終npm test：23檔445項通過，其中40項新增核心測試；原C13 reference JSON expected由真正simulate adapter逐項通過，不改expected或以reference runner代替。契約八組固定數字包括月0–4 cash10000000→12000000→11500000→11000000→14000000分、兼職／退休收入保留、有限期間、失業截斷、最後月／明確0、後續租金設定及負現金不自動借款。
+- npm run typecheck及NEXT_PUBLIC_BASE_PATH=/finance_game npm run build通過。同月停薪與調薪／失業衝突、重複終止／預算、錯類／跨類ID、缺欄位／未知欄位、沒有前退休的再就業、上限與無效history拒絕；初始來源／預算原子重指定、取消／過期／no-op、父子鎖定及JSON往返通過。careerMonths另呈現無金額變動的狀態差異。
+- 跨功能檢查補正：退休預算調整家庭分段時，最新financial source變成退休事件，家庭月成本原本按origin event篩選會漏計；改為按計畫expenseId／flowId彙總，測試斷言原planId／originEventId保留、當月2100000及次月100000、累積2200000分正確。之後的租金／終止操作也更新已有的lastStateEventId，不洩漏到之前快照。
+- 同份正式out完整Playwright：63／63通過（3.7分鐘），保留原61流程並新增2項退休／再就業數字、來源／回顧／回溯與IndexedDB重整還原、人生分支比較及非法current／history匯入不覆寫。命令：PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium PLAYWRIGHT_BASE_URL=http://127.0.0.1:3121 PLAYWRIGHT_ENTRY_PATH=/finance_game/ npx playwright test --max-failures=1。
+- #82核心與JSON重播可用，#83兩卡／退休總覽、#84三桌面表單聯合驗收及發布尚未完成；#47／#24／#6保持開啟。此批累積至完整產品後一次遠端驗證／發布，沒有單獨觸發CI；正式站仍為已成功部署25c7573。真人、其他瀏覽器、硬體與正式站人工流程不列已測。
+
+## 先前：六卡／車庫與交通PC聯合驗收（#80／#81）
 405單元（22檔）、61／61 Chromium E2E（3.4分鐘）、typecheck與正式build通過。新增六卡表單與車庫／逐貸操作、指定月逐貸差異、完整期間預覽；三桌面逐一從精靈以全部六卡完成售車分支／再融資／全清與JSON／IndexedDB還原，固定數字及矩陣見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。初始資產移除原子重指定涵蓋交通直接引用；多選原順序保留，無修改不新增history。世界車庫及逐貸畫面已檢視；未宣稱真人、其他瀏覽器、硬體效能或#51完整動畫。本批[release 46896028657](https://github.com/Adamguo88/finance_game/actions/runs/46896028657)對main `25c7573c78ca53c761f417b5e5046093658d1d17`的validate（143512542349）及deploy（143517025865）均completed/success；GH_TOKEN首次自主dispatch返回204，已核對同SHA成功，無重複觸發。正式Pages直接HTTP抽查仍遭代理CONNECT 403，未宣稱正式站人工驗收。後續僅文件證據提交不另跑發布。
 
 ## 先前：交通／負債生產金流（#79）

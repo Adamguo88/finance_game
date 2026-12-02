@@ -1,7 +1,7 @@
 import type {FinancialEvent,LifeEvent,Scenario} from '../domain/model';
 import {parseMoney as cents} from './input-money';
 export const financialEventTypes=['incomeChange','unemployment','rentChange','buyHouse'] as const;
-export const eventNames:Record<LifeEvent['type'],string>={buyVehicle:'購買車輛',sellAsset:'出售資產',borrow:'明確新增借款',loanPayoff:'全部提前清償',loanPrepay:'部分提前還本',refinance:'再融資',memberStart:'加入家庭成員',memberRelationChange:'調整家庭關係',memberEnd:'結束成員期間',oneOffCashflow:'一次收支',incomeStart:'新增收入來源',expenseStart:'新增支出項目',incomeEnd:'結束收入來源',expenseEnd:'結束支出項目',familyCostPlan:'扶養與教育計畫',familyPlanEnd:'結束家庭計畫',incomeChange:'調整指定收入',unemployment:'暫停指定收入',rentChange:'調整指定租金',buyHouse:'購買住宅'};
+export const eventNames:Record<LifeEvent['type'],string>={retirement:'安排退休',reemployment:'退休後再就業',buyVehicle:'購買車輛',sellAsset:'出售資產',borrow:'明確新增借款',loanPayoff:'全部提前清償',loanPrepay:'部分提前還本',refinance:'再融資',memberStart:'加入家庭成員',memberRelationChange:'調整家庭關係',memberEnd:'結束成員期間',oneOffCashflow:'一次收支',incomeStart:'新增收入來源',expenseStart:'新增支出項目',incomeEnd:'結束收入來源',expenseEnd:'結束支出項目',familyCostPlan:'扶養與教育計畫',familyPlanEnd:'結束家庭計畫',incomeChange:'調整指定收入',unemployment:'暫停指定收入',rentChange:'調整指定租金',buyHouse:'購買住宅'};
 export function centsInput(value:number){const n=BigInt(value);return `${n/100n}.${String(n%100n).padStart(2,'0')}`;}
 export function percentInput(ppm:number){return `${Math.floor(ppm/10000)}.${String(ppm%10000).padStart(4,'0')}`;}
 export function parsePercentPpm(value:string){if(value.length>7||!/^\d{1,2}(?:\.\d{1,4})?$/.test(value))throw Error('年利率請輸入0–30%，最多四位小數');const [whole,fraction='']=value.split('.'),ppm=Number(BigInt(whole)*10000n+BigInt(fraction.padEnd(4,'0')));if(ppm>300000)throw Error('年利率不可超過30%');return ppm;}

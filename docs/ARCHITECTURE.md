@@ -5,7 +5,7 @@
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十二類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -25,7 +25,7 @@ fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀�
 家庭已加入同一模型與運算；後續交通／退休等繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
 
 ## 家庭核心
-Profile可帶members，沒有設定時不推測；EventSchema是唯一二十事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
+Profile可帶members，沒有設定時不推測；EventSchema是唯一二十二事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
@@ -49,3 +49,8 @@ FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId
 #80六卡以完整候選session預覽／確認，取消及失敗不寫工作或保存；GarageWorkspace與世界車庫熱點共用當月Snapshot。TransportImpactPreview的getItemImpact僅複製已計算的指定月前後items，不另跑計算；完整期間九項財務與現金／淨值序列保留。所有二十卡共用時間軸、人生分支鎖定、回顧及JSON／IndexedDB保存。
 
 初始資料移除同時收集交通直接引用，沿用general reassignReferences一次改完整候選；事件建立來源不誤當被移除初始資料，再融資派生擔保沿來源解析。表單orderedSelections保留既有已選ID順序、新選項才按畫面追加並拒絕重複，避免無修改編輯產生history。
+
+## 明示退休與再就業
+CareerEvent是同一EventSchema中的retirement／reemployment子集；resolveState收集新收入及明確終點、檢查狀態轉換／同月衝突與逐筆預算引用。simulate階段0停止選定收入、建立新收入及設定支出，career記status／sourceEventId／sinceMonth，不修改原Profile或排程，不從年齡／收入推測退休。employed仍保留原當月正薪資語意，兩者分開。
+
+預覽careerMonths／changedCareerMonths保留零金額的狀態差異，完整Project簽章／取消與確認協定不變。來源選項與回顧可追到退休事件的新收入；既有卡牌可指定同一來源。退休預算可改明確指定的家庭分段，家庭月成本以plan的expenseId／flowId彙總，避免最新金流來源變更後漏算，原originEventId及planId保留。#82核心可重播／保存不等於#83兩卡／退休總覽或#84聯合驗收完成。

@@ -5,6 +5,7 @@ import {simulate} from '@/domain/engine';
 export interface MemoirEntry {id:string;kind:'start'|'event'|'branch'|'gap'|'end';month:number;title:string;description:string;origin:string;locked:boolean;future:boolean;snapshot:Snapshot;order:number}
 const money=(n:number)=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:2}).format(n/100);
 function describe(event:LifeEvent,scenario:Scenario){const name=(id:string,kind:'member'|'income'|'expense')=>sourceOptions(scenario,kind).find(x=>x.id===id)?.name??id;switch(event.type){
+ case 'retirement':case 'reemployment':return {title:event.type==='retirement'?'明確退休排程':'退休後再就業',description:`${event.name}：第 ${event.month} 月停止 ${event.stopIncomeIds.map(id=>name(id,'income')).join('、')||'無'}；新增 ${event.startIncomes.map(x=>`${x.name} ${money(x.amount)}`).join('、')||'無'}；調整 ${event.budgetChanges.map(x=>`${name(x.expenseId,'expense')} ${money(x.amount)}`).join('、')||'無'}。未選來源與預算保留，不由年齡推測。`};
  case 'buyVehicle':return {title:'購車排程',description:`${event.name}：價款 ${money(event.price)}、自付 ${money(event.downPayment)}、費用 ${money(event.fee)}；貸款及持有費由使用者明確設定。`};
  case 'sellAsset':return {title:'資產出售排程',description:`指定資產 ${event.assetId} 售價 ${money(event.price)}、費用 ${money(event.fee)}，明確結清 ${event.settlements.length} 筆擔保負債；不將售價當收入。`};
  case 'borrow':return {title:'明確借款排程',description:`${event.name} 借入 ${money(event.principal)}，首付款月 ${event.schedule.firstPaymentMonth}；本金不是收入，不自動借款。`};

@@ -14,7 +14,7 @@ export function itemReferences(profile:Profile,events:LifeEvent[]):ItemReference
   if(ref.ownerEventId===null||!initial.has(ref.targetId)||ref.reason==='refinance-collateral'||ref.reason==='purchase-collateral')continue;
   const e=events.find(x=>x.id===ref.ownerEventId)!;if(['incomeChange','unemployment','rentChange','buyHouse'].includes(e.type))continue;
   const kind=ref.targetKind==='asset'?'asset':ref.targetKind==='liability'?'liability':ref.targetKind==='income'?'income':ref.targetKind==='expense'?ref.reason==='stop-holding'?'holding':'expense':null;if(kind===null)continue;
-  const labels:Record<string,string>={'sale-asset':'出售資產','sale-settlement':'出售結清負債','stop-holding':'停止持有費','borrowing-collateral':'借款擔保','liability-target':'貸款操作','expense-target':'支出結束','income-target':'收入結束'},generalKey=referenceKey(ref);
+  const labels:Record<string,string>={'sale-asset':'出售資產','sale-settlement':'出售結清負債','stop-holding':'停止持有費','borrowing-collateral':'借款擔保','liability-target':'貸款操作','expense-target':'支出結束','income-target':'收入結束','career-stop':'退休／再就業停止收入','career-budget':'退休／再就業預算'},generalKey=referenceKey(ref);
   extra.push({key:JSON.stringify(['general',generalKey]),generalKey,ownerId:e.id,targetId:ref.targetId,kind,reason:`第 ${e.month} 月${labels[ref.reason]??'項目引用'}`});
  }
  return [...refs.filter(r=>initial.has(r.targetId)),...extra];
@@ -48,6 +48,8 @@ export function reassignReferences(profile:Profile,events:LifeEvent[],replacemen
   if(ref.ownerEventId===null){result.profile.liabilities.find(l=>l.id===ref.ownerId)!.securedAssetId=target;continue;}
   const e=result.events.find(e=>e.id===ref.ownerEventId)!;
   if(ref.reason==='purchase-collateral'||ref.reason==='refinance-collateral')throw Error('購買／再融資擔保由來源事件定義，請一併修改原事件');
+  if((e.type==='retirement'||e.type==='reemployment')&&ref.reason==='career-stop'){e.stopIncomeIds=e.stopIncomeIds.map(x=>x===ref.targetId?target:x);continue;}
+  if((e.type==='retirement'||e.type==='reemployment')&&ref.reason==='career-budget'){e.budgetChanges=e.budgetChanges.map(x=>x.expenseId===ref.targetId?{...x,expenseId:target}:x);continue;}
   if(ref.reason==='borrowing-collateral'&&e.type==='borrow'){e.securedAssetId=target;continue;}
   if(ref.reason==='sale-settlement'&&e.type==='sellAsset'){e.settlements=e.settlements.map(x=>x.liabilityId===ref.targetId?{...x,liabilityId:target}:x);continue;}
   const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'||ref.reason==='stop-holding'?'stopExpenseIds':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':ref.targetKind==='asset'?'assetId':ref.targetKind==='liability'?'liabilityId':'planId';

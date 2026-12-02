@@ -39,12 +39,18 @@ export const TransportEventSchema=z.discriminatedUnion('type',[
  z.object({...envelope,type:z.literal('loanPrepay'),liabilityId:id,principal:money.positive(),fee:money,mode:z.enum(['keepPayment','recast','balanceOnly'])}).strict(),
  z.object({...envelope,type:z.literal('refinance'),liabilityId:id,fee:money,newLoan:ScheduleSchema.extend({liabilityId:id,name,principal:money.positive()}).strict()}).strict()
 ]);
+const careerPayload={...envelope,name,stopIncomeIds:z.array(id).max(120),startIncomes:z.array(IncomeSchema.omit({startMonth:true})).max(20),budgetChanges:z.array(z.object({expenseId:id,amount:money}).strict()).max(120)};
+export const CareerEventSchema=z.discriminatedUnion('type',[
+ z.object({...careerPayload,type:z.literal('retirement')}).strict(),
+ z.object({...careerPayload,type:z.literal('reemployment')}).strict()
+]);
 const familyEnd=z.number().int().min(1).max(865).nullable();
 export const FamilyStageSchema=z.object({expenseId:id,name,startMonth:month,endMonth:familyEnd,amount:money}).strict();
 export const FamilyOnceSchema=z.object({flowId:id,name,month,amount:money}).strict();
 export const EventSchema=z.discriminatedUnion('type',[
  ...FinancialEventSchema.options,
  ...TransportEventSchema.options,
+ ...CareerEventSchema.options,
  z.object({...envelope,type:z.literal('memberStart'),memberId:id,name,relation,endMonth:familyEnd}).strict(),
  z.object({...envelope,type:z.literal('memberRelationChange'),memberId:id,relation}).strict(),
  z.object({...envelope,type:z.literal('memberEnd'),memberId:id}).strict(),
@@ -56,6 +62,8 @@ export const EventSchema=z.discriminatedUnion('type',[
  z.object({...envelope,type:z.literal('familyCostPlan'),planId:id,name,memberId:id,purpose:z.enum(['dependent','education']),stages:z.array(FamilyStageSchema).max(20),oneOffs:z.array(FamilyOnceSchema).max(20)}).strict(),
  z.object({...envelope,type:z.literal('familyPlanEnd'),planId:id}).strict()
 ]);
+export type CareerEvent=z.infer<typeof CareerEventSchema>;
+export function isCareerEvent(e:LifeEvent):e is CareerEvent{return e.type==='retirement'||e.type==='reemployment';}
 export type TransportEvent=z.infer<typeof TransportEventSchema>;
 export function isTransportEvent(e:LifeEvent):e is TransportEvent{return ['buyVehicle','sellAsset','borrow','loanPayoff','loanPrepay','refinance'].includes(e.type);}
 export type FinancialEvent=z.infer<typeof FinancialEventSchema>;
@@ -88,6 +96,7 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
     for(const x of e.oneOffs)add(e.id,x.flowId,e.memberId,'member','once-member');
    }
   }
+  if(isCareerEvent(e)){for(const key of e.stopIncomeIds)add(e.id,e.id,key,'income','career-stop');for(const x of e.budgetChanges)add(e.id,e.id,x.expenseId,'expense','career-budget');}
   if(e.type==='familyPlanEnd')add(e.id,e.id,e.planId,'plan','plan-target');
   if(e.type==='sellAsset'){add(e.id,e.id,e.assetId,'asset','sale-asset');for(const x of e.settlements)add(e.id,e.id,x.liabilityId,'liability','sale-settlement');for(const x of e.stopExpenseIds)add(e.id,e.id,x,'expense','stop-holding');}
   if(e.type==='borrow'&&e.securedAssetId!==null)add(e.id,e.liabilityId,e.securedAssetId,'asset','borrowing-collateral');
@@ -125,6 +134,7 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(eventMap.has(e.id))throw Error('事件 ID 重複');eventMap.set(e.id,e);
   if(e.month>H)throw Error('事件超出人生終點');
   const slot=JSON.stringify([e.month,e.sequence]);if(slots.has(slot))throw Error('同月 sequence 重複');slots.add(slot);
+  if(isCareerEvent(e))for(const x of e.startIncomes)define(x.id,'income',x.kind,e.month,x.endMonth,e.id);
   if(e.type==='memberStart')define(e.memberId,'member',e.relation,e.month,e.endMonth,e.id);
   if(e.type==='incomeStart')define(e.income.id,'income',e.income.kind,e.month,e.income.endMonth,e.id,e.memberId);
   if(e.type==='expenseStart')define(e.expense.id,'expense',e.expense.kind,e.month,e.expense.endMonth,e.id,e.memberId);
@@ -175,6 +185,7 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
  for(const e of events){
   if(e.type==='memberEnd')end(e.memberId,'member',e);
   if(e.type==='incomeEnd')end(e.incomeId,'income',e);
+  if(isCareerEvent(e))for(const key of e.stopIncomeIds)end(key,'income',e);
   if(e.type==='expenseEnd')end(e.expenseId,'expense',e);
   if(e.type==='familyPlanEnd')end(e.planId,'plan',e);
   if(e.type==='sellAsset'){end(e.assetId,'asset',e);for(const x of e.settlements)end(x.liabilityId,'liability',e);for(const key of e.stopExpenseIds)end(key,'expense',e,'holding');}
@@ -184,6 +195,12 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
  function effectiveEnd(key:string):number{const d=definitions.get(key)!;return Math.min(d.end,ends.get(key)?.month??Infinity,d.planId===null?Infinity:effectiveEnd(d.planId));}
  for(const [key,termination]of ends){const d=definitions.get(key)!;if(d.planId!==null&&termination.month>=effectiveEnd(d.planId))throw Error('分段已由計畫終止，不可重複終止');}
  function target(key:string,kind:Kind,at:number,subtype?:string){const d=get(key,kind);if(subtype&&d.subtype!==subtype)throw Error('目標種類不符');if(at<d.start||at>=effectiveEnd(key))throw Error('目標尚未生效或已終止');return d;}
+ let career:'unspecified'|'retired'|'reemployed'='unspecified';const careerMonths=new Set<number>();
+ for(const e of [...events].sort((a,b)=>a.month-b.month||a.sequence-b.sequence)){if(!isCareerEvent(e))continue;
+  if(careerMonths.has(e.month))throw Error('同月只能安排一次退休或再就業');careerMonths.add(e.month);
+  if(e.type==='retirement'){if(career==='retired')throw Error('已退休，請先安排再就業');career='retired';}
+  else{if(career!=='retired')throw Error('再就業之前需要較早的退休事件');career='reemployed';}
+ }
  const changes=new Set<string>(),pauses=new Map<string,Array<[number,number]>>();
  for(const e of events){
   if(e.type==='incomeChange'||e.type==='unemployment')target(e.incomeId,'income',e.month);
@@ -191,8 +208,11 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(e.type==='memberRelationChange')target(e.memberId,'member',e.month);
   if(e.type==='oneOffCashflow'&&e.memberId!==null)target(e.memberId,'member',e.month);
   if(e.type==='familyCostPlan')target(e.memberId,'member',e.month);
+  if(isCareerEvent(e)){
+   const targets=new Set<string>();for(const x of e.budgetChanges){target(x.expenseId,'expense',e.month);const key=JSON.stringify(['expense',x.expenseId,e.month]);if(targets.has(x.expenseId)||changes.has(key))throw Error('同月重複設定同一支出預算');targets.add(x.expenseId);changes.add(key);}
+  }
   if(e.type==='incomeChange'||e.type==='rentChange'||e.type==='memberRelationChange'){
-   const key=JSON.stringify([e.type,'incomeId' in e?e.incomeId:'expenseId' in e?e.expenseId:e.memberId,e.month]);if(changes.has(key))throw Error('同月重複設定同一目標');changes.add(key);
+   const key=JSON.stringify([e.type==='rentChange'?'expense':e.type,'incomeId' in e?e.incomeId:'expenseId' in e?e.expenseId:e.memberId,e.month]);if(changes.has(key))throw Error('同月重複設定同一目標');changes.add(key);
   }
   if(e.type==='unemployment'){
    const spans=pauses.get(e.incomeId)??[],last=Math.min(e.month+e.duration,effectiveEnd(e.incomeId));
