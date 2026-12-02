@@ -29,7 +29,7 @@ Profile可帶members，沒有設定時不推測；EventSchema是唯一二十事�
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
-simulate回傳members與familyPlans索引、分段來源、實際當月與已付成本；不預扣未來費用、不自動終止成員的支出。一次收入→購屋→一次成本按依賴及來源序號處理，持續費用與原貸款各入帳一次。八類家庭卡牌與家庭區域已接#72，計畫／教育區域已接#73，仍待#74聯合驗收。
+simulate回傳members與familyPlans索引、分段來源、實際當月與已付成本；不預扣未來費用、不自動終止成員的支出。一次收入→購屋→一次成本按依賴及來源序號處理，持續費用與原貸款各入帳一次。八類家庭卡牌與家庭區域已接#72，計畫／教育區域已接#73，已通過#74聯合驗收並發布。
 
 家庭共用入口FamilyWorkspace只讀取目前Snapshot；family-entry產生初始成員候選並將同一事件／成員的嵌套引用合為一個明確選擇，依穩定ID重指定，最終由createStateEditSession完整驗證。FamilyImpactPreview共用familyMonths／九項財務與完整期間現金／淨資產比較，不另算金流；改欄位即取消舊session，確認核對整體Project，存檔仍由既有工作室操作。
 
@@ -44,3 +44,8 @@ FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId
 #79已將暫時的未支援handler保護替換為真實六類金流，parseProject對current及history完整重播，合法交通輸入可保存，非法餘額／結清集合仍拒絕。自然餘額、超額本金及真正原子候選確認由同一simulate處理。eventPhase包含部分還本階段4，ready順序使用eventOncePriority，原十四類相對順序與數值保留。
 
 交通金流在階段1收集月初利息，階段2明確出售／全清／再融資後清空舊貸，階段4不再重扣舊常規款；新貸當月首付另計一次利息。部分還本在常規後執行，keepPayment以最多原剩餘期數逐期整數模擬求縮期，recast只更新下個付款月的due；原Schedule不改。Snapshot的liability.loan提供利率／首付／remainingTerm／scheduledPayment，securedAssetId及lastStateEventId追溯擔保與操作。出售時才更新asset.end/value，過去快照不洩漏未來處分；世界房貸只看有效住宅擔保，不把車貸／無擔保借款當房貸。
+
+## 交通工作室與預覽
+#80六卡以完整候選session預覽／確認，取消及失敗不寫工作或保存；GarageWorkspace與世界車庫熱點共用當月Snapshot。TransportImpactPreview的getItemImpact僅複製已計算的指定月前後items，不另跑計算；完整期間九項財務與現金／淨值序列保留。所有二十卡共用時間軸、人生分支鎖定、回顧及JSON／IndexedDB保存。
+
+初始資料移除同時收集交通直接引用，沿用general reassignReferences一次改完整候選；事件建立來源不誤當被移除初始資料，再融資派生擔保沿來源解析。表單orderedSelections保留既有已選ID順序、新選項才按畫面追加並拒絕重複，避免無修改編輯產生history。

@@ -1,7 +1,10 @@
 # 最新驗證紀錄
 更新：2026-12-02（Asia/Taipei），Codex Cloud Linux shell。
 
-## 本批：交通／負債生產金流（#79）
+## 本批：六卡／車庫與交通PC聯合驗收（#80／#81）
+405單元（22檔）、61／61 Chromium E2E（3.4分鐘）、typecheck與正式build通過。新增六卡表單與車庫／逐貸操作、指定月逐貸差異、完整期間預覽；三桌面逐一從精靈以全部六卡完成售車分支／再融資／全清與JSON／IndexedDB還原，固定數字及矩陣見[TRANSPORT_PC_ACCEPTANCE](TRANSPORT_PC_ACCEPTANCE.md)。初始資產移除原子重指定涵蓋交通直接引用；多選原順序保留，無修改不新增history。世界車庫及逐貸畫面已檢視；未宣稱真人、其他瀏覽器、硬體效能或#51完整動畫。發布待本批main同步後核對一次。
+
+## 先前：交通／負債生產金流（#79）
 - 最終npm test：21個檔案、388項通過；新增26項真實simulate adapter與數值／邊界測試。原5組C01／C09–C12 fixed expected由生產事件逐項通過，沒有修改JSON expected或使用獨立reference runner代替；契約補充的借款首付前、全清、static部分還本、缺口出售及首付前recast亦有固定斷言。
 - typecheck與NEXT_PUBLIC_BASE_PATH=/finance_game正式build通過；同份out完整Playwright：47／47通過（2.7分鐘）。保留原44產品流程，將原1項「未啟用handler拒絕」測試替換成3項真實六類JSON重播／保存、錯誤金額不覆蓋、售車分支隔離與來源、recast下月月付／回溯及IndexedDB還原，不把原暫時保護當永久產品限制。
 - 五組原參考adapter逐項比對：車輛cash15600000／debt5900000、出售結清cash12700000、keepPayment剩600000／月付100000／期數6、recast剩600000／下月66667／期數9、再融資cashChange−15000／舊常規款0。全部金額為分；多筆擔保全清／各筆fee只一次、非零利息重算、末期與1分零月付排程、當月／首付前利息、自然還清、常規後超額本金及依賴優先亦通過。
