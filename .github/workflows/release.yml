@@ -1,10 +1,10 @@
-name: Validate and publish Life Studio
-run-name: Release ${{ github.sha }}
+name: 驗證與發布 Life Studio
+run-name: 發布 ${{ github.sha }}
 on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Deploy the verified static artifact to Pages
+        description: 將通過驗證的靜態產物部署至 Pages
         type: boolean
         default: true
 permissions:
@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
+    name: 驗證正式產物
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
@@ -21,21 +22,29 @@ jobs:
       PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
       PLAYWRIGHT_ENTRY_PATH: /finance_game/
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: 取得原始碼
+        uses: actions/checkout@v4
+      - name: 設定 Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run typecheck
-      - run: npm run build
-      - uses: actions/cache@v4
+      - name: 安裝鎖定版本依賴
+        run: npm ci
+      - name: 執行單元測試
+        run: npm test
+      - name: 檢查型別
+        run: npm run typecheck
+      - name: 建立正式產物
+        run: npm run build
+      - name: 快取瀏覽器
+        uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
-      - name: Test the exact Pages artifact
+      - name: 安裝測試瀏覽器
+        run: npx playwright install --with-deps chromium
+      - name: 測試同一份 Pages 產物
         run: |
           node scripts/serve-static.mjs > /tmp/life-studio-preview.log 2>&1 &
           for attempt in $(seq 1 30); do
@@ -44,7 +53,8 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/finance_game/ > /dev/null
           npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - name: 保存失敗證據
+        uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: failure-evidence
@@ -52,10 +62,12 @@ jobs:
             test-results/
             playwright-report/
           if-no-files-found: ignore
-      - uses: actions/upload-pages-artifact@v3
+      - name: 上傳已驗證的網站產物
+        uses: actions/upload-pages-artifact@v3
         with:
           path: out
   deploy:
+    name: 部署已驗證產物
     if: inputs.deploy
     needs: validate
     runs-on: ubuntu-latest
@@ -66,7 +78,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/configure-pages@v5
-      - name: Deploy the verified artifact
+      - name: 設定 Pages
+        uses: actions/configure-pages@v5
+      - name: 部署已驗證產物
         id: deployment
         uses: actions/deploy-pages@v4

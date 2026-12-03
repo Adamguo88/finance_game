@@ -1,10 +1,10 @@
 # 投資與環境假設契約（#49）
-2026-12-03。依[PC事件契約](PC_EVENT_CONTRACT.md) C17–C21及[NEXT_PHASE](NEXT_PHASE.md)，接續已發布的#48。此文件定義下一批實作，不代表新事件已可執行。單一模型／引擎／工作室，無行情、隨機市場、稅制、保證收益或自動借款。
+2026-12-03。依[PC事件契約](PC_EVENT_CONTRACT.md) C17–C21及[NEXT_PHASE](NEXT_PHASE.md)，接續已發布的#48。八類事件核心已由 `949c1a3` 實作，卡牌／總覽／完整預覽與聯合產品驗收仍待續。單一模型／引擎／工作室，無行情、隨機市場、稅制、保證收益或自動借款。
 
 ## 原始輸入與精度
 金額仍為整數TWD分，0..MAX_MONEY；ID／名稱／共同封套、全期間驗證、2MB／20人生／100事件／1000歷史及各類120定義上限沿用現有規則。不建立單位數、股價、匯率或第二份資產總值；投資以明確持有價值記帳。比例為整數ppm，1%=10000ppm，月比例範圍−1000000..1000000（−100%..+100%）；這是本模型輸入界限，不代表市場預測。名目年利率沿用0..300000ppm。
 
-以下七類事件皆含id、month、sequence、dependsOn及strict payload；未知欄位拒絕。month=1..H，區間[start,end)，endMonth=null表示H+1，月0只記期初。
+下表七類事件及後述 assumptionEnd 皆含id、month、sequence、dependsOn及strict payload；未知欄位拒絕。month=1..H，區間[start,end)，endMonth=null表示H+1，月0只記期初。
 
 | type | payload | 語意 |
 |---|---|---|

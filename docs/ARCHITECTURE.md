@@ -1,5 +1,5 @@
 # 單一核心架構
-更新：2026-12-02。實作入口僅一組型別、計算與工作室，歷史多版本及遷移設計已取消。
+更新：2026-12-03。實作入口僅一組型別、計算與工作室，歷史多版本及遷移設計已取消。
 
 ## 資料流
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
@@ -22,7 +22,7 @@ Profile.version是初始資料修訂counter，Scenario.revision是方案修改co
 fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀父方案後續資料。初始資料與<=forkMonth的全部事件payload不可改，未來事件不能移入過去。現有SVG／Pixi共用Scene Mapper，數字只來自Snapshot；音效／減少動畫偏好獨立於財務保存。
 
 ## 擴充
-家庭已加入同一模型與運算；後續交通／退休等繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
+家庭、交通、退休、醫療與投資核心已加入同一模型與運算；後續能力繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
 
 ## 家庭核心
 Profile可帶members，沒有設定時不推測；EventSchema是唯一三十四事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
@@ -46,7 +46,7 @@ FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId
 交通金流在階段1收集月初利息，階段2明確出售／全清／再融資後清空舊貸，階段4不再重扣舊常規款；新貸當月首付另計一次利息。部分還本在常規後執行，keepPayment以最多原剩餘期數逐期整數模擬求縮期，recast只更新下個付款月的due；原Schedule不改。Snapshot的liability.loan提供利率／首付／remainingTerm／scheduledPayment，securedAssetId及lastStateEventId追溯擔保與操作。出售時才更新asset.end/value，過去快照不洩漏未來處分；世界房貸只看有效住宅擔保，不把車貸／無擔保借款當房貸。
 
 ## 交通工作室與預覽
-#80六卡以完整候選session預覽／確認，取消及失敗不寫工作或保存；GarageWorkspace與世界車庫熱點共用當月Snapshot。TransportImpactPreview的getItemImpact僅複製已計算的指定月前後items，不另跑計算；完整期間九項財務與現金／淨值序列保留。所有二十六卡共用時間軸、人生分支鎖定、回顧及JSON／IndexedDB保存。
+#80六卡以完整候選session預覽／確認，取消及失敗不寫工作或保存；GarageWorkspace與世界車庫熱點共用當月Snapshot。TransportImpactPreview的getItemImpact僅複製已計算的指定月前後items，不另跑計算；完整期間九項財務與現金／淨值序列保留。已交付的二十六類卡牌共用時間軸、人生分支鎖定、回顧及JSON／IndexedDB保存。
 
 初始資料移除同時收集交通直接引用，沿用general reassignReferences一次改完整候選；事件建立來源不誤當被移除初始資料，再融資派生擔保沿來源解析。表單orderedSelections保留既有已選ID順序、新選項才按畫面追加並拒絕重複，避免無修改編輯產生history。
 
@@ -69,3 +69,19 @@ InsuranceEvent是同一EventSchema的policyStart／policyEnd／medicalLoss／cla
 
 ## 投資與環境核心
 InvestmentEventSchema加入同一EventSchema，investment.ts只驗來源／區間／重疊與明確assumptionEnd，不建立另一套財務引擎。階段0完成來源及正常預算／新率；期初資產重估於原利息之前，階段2投入／贖回與費用分開post；本金不計income／expenses。assumptions及valuation effects從原始輸入與實際月份衍生，完整history／保存沿用原驗證。八卡與專屬總覽仍未接入，契約見[INVESTMENT_ENVIRONMENT_CONTRACT](INVESTMENT_ENVIRONMENT_CONTRACT.md)。
+
+## 分項財務契約
+收入、支出、資產、負債各有穩定ID／名稱／種類與有效期間。初始項目從月0開始，每類最多20筆，資產及負債不能隱式終止。每類初始金額合計上限1,000,000,000,000分；後續逐筆運算與全期間結果仍須safe integer。
+
+事件明確指定incomeId／expenseId及購屋創建ID；不按名稱或金額猜配對。暫停只改指定收入來源，其他來源仍入帳；同來源暫停不可重疊。購屋只停明確指定租金，價款、自備款、借入本金、一次費用、持有費與貸款償還不得重複。
+
+同月順序以財務階段、明確dependsOn、sequence及ID確定，不以陣列物理順序改結果。未知／錯類／未生效／已終止目標、循環或未來依賴、同月衝突均拒絕。變更引用必須一次提交全部候選，保留原始參數歷史。固定expected見fixtures/pc-event-contract.json及engine測試。
+
+## 原子修改與人生分支
+`scenarios.ts`接完整Project及`{scenarioId,revision}`；forkScenario／changeState／changeEvents／changeProfile校驗來源與候選全部current/history及全期間數字。回傳獨立Project，不改來源或DB。
+
+有效變更revision+1、保存完整前一版；初始資料／造型變更另增profile.version。失敗、相同參數與事件陣列置換不增歷史。1000筆歷史或2MB不足就拒絕，不刪紀錄。引用重新指定一次驗證最終候選，沒有中間狀態。
+
+fork深拷貝初始資料、外觀與全部排程，設定parentId、forkMonth、revision=1、history=[]；分支不能早於來源已鎖定的forkMonth，90歲終點不可分支。子方案初始資料固定，<=forkMonth全部事件payload與集合鎖定。父子後續修改互不影響。
+
+預覽確認還需核對完整Project簽章，單一 scenario counter 不能當跨工作身份；實測見[驗證紀錄](VALIDATION.md)。
