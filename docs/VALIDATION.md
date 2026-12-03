@@ -171,3 +171,17 @@ main由`7b27bf8`成功推送至`600ec5516cee19014dcb8814b7e965f869521965`。本�
 - 回歸找到收合盤仍建立重複年齡控制項，修正為展開才建立內容；原ux91斷言未改。初次原生測試手勢未在來源啟動dragstart，改用實際滑鼠先跨拖曳閾值後捲動移動；瀏覽器事件觀察確認dragstart／dragover／drop／dragend。三桌面盤截圖已產生並由代理讀圖確認，不代替真人或硬體驗收。
 
 #51保持開啟等#92真正週期資料及長約軌道整合；下一批先定週期輸入、固定數值、容量與同月順序契約。本批f4e7852已推送main，唯一[發布47207859881](https://github.com/Adamguo88/finance_game/actions/runs/47207859881)已觸發，核對headSha為f4e7852b1e629f5de4dcbda2d1217a4efe1493d5，目前in_progress，尚未確認部署成功；接續只查此run，不重複dispatch。
+
+
+## #51第三批同SHA遠端發布核對
+
+[發布47207859881](https://github.com/Adamguo88/finance_game/actions/runs/47207859881)已completed／success，headSha為f4e7852b1e629f5de4dcbda2d1217a4efe1493d5；驗證正式產物與部署已驗證產物兩個job均success。未重複dispatch；本地607單元／31相關E2E與遠端job結果分列，無真人／跨瀏覽器或硬體驗收證據。
+
+## 2026-12-03 #92週期契約、固定參考與日期底座
+
+最小產品鎖recurringExpense／recurringInvestment／recurringEnd；[契約](RECURRING_CONTRACT.md)涵蓋原始first／interval／排除終點、終止、投入非收入、每次費用、月初報酬、來源期間、同月排序、負現金、容量及分支原子替代。未改strict模型或引擎，尚不能提交週期事件。
+
+- C01–C08固定expected保留於recurring-reference.json，標記contract-reference-only。日期與金額分開；另以獨立Python整數四捨五入核對八組現金、資產、費用與淨值參考一致，這不是生產adapter通過。反向超額贖回、引用期間、完整history與上限仍待生產接線驗證。
+- 日期helper採有界排程及O(1)到期索引，不展開事件。完整單元34檔617項通過，新增10項驗八組固定月份、864次上限、排除終點、終止不重編號及非法參數拒絕。
+- typecheck及正式basePath build通過；對同份靜態產物的既有投資核心Chromium E2E1／1通過（4.3秒），驗原本金／報酬／明確終止與完整保存。未把這項既有流程記作週期產品驗收。
+- 無新產品UI或已接入事件，本批不觸發發布；本地日期底座不等於#92／#51完成。下一步strict定義／引用及同一生產金流adapter，既有35類expected不改，再交三卡及週期／長約操作。

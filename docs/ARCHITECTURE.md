@@ -108,3 +108,7 @@ presentation/event-arrival從完整orderEvents排序及當月Snapshot建立深�
 事件區域由presentation/event-scene對全部LifeEvent型別投影；EventScene用原始Snapshot與明確來源金流繪製圈選及方向，不import或調用變更manager。卡牌直接流保留全表索引與金額，sourceKind=event及sourceId需同時符合；負現金、資產重估與非直接流不另行估計。逐筆／重播僅React視覺索引，有限CSS動畫與reduce不影響月份或保存。
 
 新卡拖放盤共用eventCatalog，編輯時間軸以目前手勢token及Scenario物件身份辨識來源，切換／變更後舊手勢失效。timeline-drop只換算與驗證目標月；page.add以current=目標月-1重用原工廠，仍進入原編輯器及完整候選session。鍵盤選卡／年齡月份走同一路徑，不直接提交事件。收合盤不建立內部表單，避免影響既有時間定位與鍵盤；焦點進入新卡參數時暫停播放。
+
+## #92契約與日期底座（尚未接生產事件）
+
+[週期契約](RECURRING_CONTRACT.md)定義三類卡牌、原始重複參數、引用／實際到期有效期、容量與同月階段。cycle-schedule只驗原始日期並產生有界月份／原次序索引：單月查詢O(1)，列表至多864筆，不展開events或寫金流。C01–C08仍為contract-reference-only，財務expected尚待生產adapter驗證；strict EventSchema及simulate仍為原35類，不能匯入新週期事件或宣稱產品可用。後續在同一核心接線，既有參數與金流不因底座改變。
