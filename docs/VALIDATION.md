@@ -132,3 +132,8 @@ CLI workflow API先前回Forbidden；尚未手動觸發release.yml，不能以�
 
 ## 未驗收
 家庭等後續PC功能、完整圖像故事書／危機策略／多槽／報表、真人及Windows／macOS／Firefox／Safari、實機效能尚未完成。本批非全PC總驗收，不結案#24或#45。
+
+## 2026-12-03 工作區對齊與#49契約
+本次fetch發現遠端main已至4662312，與本地家庭八個提交不同歷史；本地全部提交及新增聯測先保存為ecb674d及本機標籤archive/2026-12-03/local-family-validation，再將工作main對齊origin/main，沒有覆蓋或推送遠端。標籤內保留本地336單元／正式路徑40項E2E的證據，不能當作目前遠端實作的新增驗收。本次另以GitHub API實查醫療批次Actions 46911558606：head=55663502e7917fe85e4ac0cb901085f7f0bed3c2、completed/success，與既有發布紀錄一致；不重跑該SHA發布。
+
+對齊後依#49新增投資／環境契約，明定八類事件、ppm精度、月初持有值重估、明確預算優先、可變利率、未來終止假設、完整引用／分支及固定expected生產驗收順序。此次在目前main只改文件，檢查相對連結及git diff --check；未重跑遠端既有526單元／85 E2E，也未宣稱投資核心、卡牌、真人或硬體完成。
