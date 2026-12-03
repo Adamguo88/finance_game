@@ -101,3 +101,6 @@ Studio目前以React state與共用月份管理工作，財務engine依明確階
 
 ## #91 呈現層草稿與時間
 `setup-draft.ts`只保存頁面原始字串／ID／展開／來源，經既有ProfileSchema、createLifeProject及parseProject生成候選，沒有新Project格式或金融公式。`age-month.ts`只換算歲月與既有月索引，MonthInput供全部主月份表單與時間軸共用；提交仍接原始全期間session。三模式／DB／history／revision與鎖定均不變。
+
+## 事件到達與唯讀回看
+presentation/event-arrival從完整orderEvents排序及當月Snapshot建立深複製投影，eventArrivals只接受同範圍／速度連續播放前進一月；eventsAtMonth供明確手動回看。播放器到達卡牌月先停鐘，再由EventArrival逐張呈現參數與當月全部金流，無中間財務過帳。比較保留scenarioId，不以eventId跨人生去重。首次缺口優先沿用既有入口，不疊模態；後續可手動回看。回看身份綁定Project、範圍與月份，狀態不入Project、revision或history；編輯、匯入與切換使舊狀態失效。此批尚不包含完整逐事件動畫、拖入或真正週期功能。

@@ -7,10 +7,15 @@ export interface EventArrival {scenarioId:string;month:number;events:LifeEvent[]
 export function eventArrivals(previous:PlaybackFrame|null,next:PlaybackFrame,views:readonly ArrivalView[]):EventArrival[]{
  if(!Number.isInteger(next.month)||next.month<0)throw Error('無效到達月份');
  if(!isForwardStep(previous,next))return [];
+ return eventsAtMonth(next.month,views);
+}
+/** Explicit read-only review, including after a crisis takes precedence. */
+export function eventsAtMonth(month:number,views:readonly ArrivalView[]):EventArrival[]{
+ if(!Number.isInteger(month)||month<0)throw Error('無效到達月份');
  return views.flatMap(({scenario,rows})=>{
-  const snapshot=rows[next.month];
-  if(!snapshot||snapshot.month!==next.month)throw Error('到達月份缺少對應快照');
-  const events=orderEvents(scenario.events).filter(e=>e.month===next.month);
-  return events.length?[{scenarioId:scenario.id,month:next.month,events:structuredClone(events),snapshot:structuredClone(snapshot)}]:[];
+  const snapshot=rows[month];
+  if(!snapshot||snapshot.month!==month)throw Error('到達月份缺少對應快照');
+  const events=orderEvents(scenario.events).filter(e=>e.month===month);
+  return events.length?[{scenarioId:scenario.id,month,events:structuredClone(events),snapshot:structuredClone(snapshot)}]:[];
  });
 }
