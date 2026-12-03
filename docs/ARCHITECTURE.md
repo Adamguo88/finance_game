@@ -33,7 +33,7 @@ simulate回傳members與familyPlans索引、分段來源、實際當月與已付
 
 家庭共用入口FamilyWorkspace只讀取目前Snapshot；family-entry產生初始成員候選並將同一事件／成員的嵌套引用合為一個明確選擇，依穩定ID重指定，最終由createStateEditSession完整驗證。FamilyImpactPreview共用familyMonths／九項財務與完整期間現金／淨資產比較，不另算金流；改欄位即取消舊session，確認核對整體Project，存檔仍由既有工作室操作。
 
-八類家庭卡牌共用FamilyEventEditor／FamilyImpactPreview及createEventEditSession；family-event-form只建立未驗證UI草稿、解析整數分與明確選項，所有候選仍由既有domain驗證。sourceOptions提供初始與事件建立的來源定義，不推測實際有效期；同月建立依賴需明選。原四卡亦使用此來源清單。家庭場景為共享SVG圖層，覆蓋Pixi或SVG底圖，依Snapshot有效成員呈現，家庭熱點回到既有入口；家庭／教育時間軸軌道只投影事件，不新增模型或引擎。
+八類家庭卡牌共用FamilyEventEditor／FamilyImpactPreview及createEventEditSession；family-event-form只建立未驗證UI草稿、解析整數分與明確選項，所有候選仍由既有domain驗證。sourceOptions提供初始與事件建立的來源定義，不推測實際有效期；同月建立依賴需明選。共用財務卡牌亦使用此來源清單。家庭場景為共享SVG圖層，覆蓋Pixi或SVG底圖，依Snapshot有效成員呈現，家庭熱點回到既有入口；家庭／教育時間軸軌道只投影事件，不新增模型或引擎。
 
 FamilyPlanEditor與family-plan-form保留planId、分段expenseId及一次flowId，新增列才產生ID。草稿沒有預設學制／費用；整份計畫及其引用在createEventEditSession一次驗證。familyPlanEnd獨立指定計畫，不修改原payload；分支鎖定仍由共用manager執行。教育圖層只呈現Snapshot的有效計畫與已算當月費用；共用家庭總覽定位來源，回顧顯示原計畫名稱。
 
@@ -95,3 +95,6 @@ InvestmentWorkspace 從目前人生／月份快照呈現持有值、本金轉換
 
 ## 現行選型與後續擴充
 Studio目前以React state與共用月份管理工作，財務engine依明確階段處理事件，尚非原提案的完整Registry／Handler外掛接口。這不影響目前單一模型的已驗證數字；#92加入週期能力時按階段抽出對應純handler／共用處理，保持同月順序、原始參數與固定算例，不建立第二套引擎或為套件名稱重寫。播放目前沒有完整逐事件暫停佇列，#50／#51的控制層須從快照與事件來源讀取，不能在演出中重算或寫財務。
+
+## 危機候選（#50）
+`gap-decision.ts` 以完整事件清單接既有 changeEvents／forkScenario／parseProject／simulate，不複製財務公式。expenseChange 沿用既有基準月額變更階段、來源追蹤與通膨覆寫規則，和租金／退休預算共用同月目標互斥。工作室草稿可組合各既有編輯器，最後只向真實 Project 提交一次完整候選；中途不寫 DB。播放只讀月末快照的非負→負邊界。完整語意見[危機契約](CASH_GAP_CONTRACT.md)。
