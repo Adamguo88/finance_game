@@ -68,7 +68,7 @@ InsuranceEvent是同一EventSchema的policyStart／policyEnd／medicalLoss／cla
 
 
 ## 投資與環境核心
-InvestmentEventSchema加入同一EventSchema，investment.ts只驗來源／區間／重疊與明確assumptionEnd，不建立另一套財務引擎。階段0完成來源及正常預算／新率；期初資產重估於原利息之前，階段2投入／贖回與費用分開post；本金不計income／expenses。assumptions及valuation effects從原始輸入與實際月份衍生，完整history／保存沿用原驗證。八卡與專屬總覽仍未接入，契約見[INVESTMENT_ENVIRONMENT_CONTRACT](INVESTMENT_ENVIRONMENT_CONTRACT.md)。
+InvestmentEventSchema加入同一EventSchema，investment.ts只驗來源／區間／重疊與明確assumptionEnd，不建立另一套財務引擎。階段0完成來源及正常預算／新率；期初資產重估於原利息之前，階段2投入／贖回與費用分開post；本金不計income／expenses。assumptions及valuation effects從原始輸入與實際月份衍生，完整history／保存沿用原驗證。八卡、專屬總覽、完整期間與指定月預覽均已接入，契約見[INVESTMENT_ENVIRONMENT_CONTRACT](INVESTMENT_ENVIRONMENT_CONTRACT.md)。
 
 ## 分項財務契約
 收入、支出、資產、負債各有穩定ID／名稱／種類與有效期間。初始項目從月0開始，每類最多20筆，資產及負債不能隱式終止。每類初始金額合計上限1,000,000,000,000分；後續逐筆運算與全期間結果仍須safe integer。
@@ -85,3 +85,10 @@ InvestmentEventSchema加入同一EventSchema，investment.ts只驗來源／區�
 fork深拷貝初始資料、外觀與全部排程，設定parentId、forkMonth、revision=1、history=[]；分支不能早於來源已鎖定的forkMonth，90歲終點不可分支。子方案初始資料固定，<=forkMonth全部事件payload與集合鎖定。父子後續修改互不影響。
 
 預覽確認還需核對完整Project簽章，單一 scenario counter 不能當跨工作身份；實測見[驗證紀錄](VALIDATION.md)。
+
+## 投資工作室與完整預覽
+InvestmentEventEditor 以穩定事件／資產 ID、明確選項、整數分及精確有號 ppm 解析八類卡牌；不預選來源、方向或個人報酬。多選支出與依賴保留原始順序，欄位改動立即取消預覽；每次預覽建立新檢視，不沿用舊月份。確認核對整個 Project，取消／失敗／無變更不增加歷史。
+
+createStateEditSession 提供 getInvestmentImpact 與 changedInvestmentMonths／firstInvestmentChangedMonth；只讀取既有前後快照，依指定月複製資產、支出、貸款、假設、重估與交易流，不建立第二套計算或保存全部月份大型明細。零比例或零持有值新增來源仍有狀態差異。九項財務與完整期間現金／淨值沿用既有 session。
+
+InvestmentWorkspace 從目前人生／月份快照呈現持有值、本金轉換／費用、非現金重估、支出基準／實際流、利率／月付／剩餘期數，以及有效／結束假設與來源定位。新增投資／環境時間軸軌道，移月先預覽；共享 SVG 圖層與熱點疊於 Pixi 或 SVG 底圖，文字狀態及回顧共用同一來源名稱。完整持續演出仍由 #51 承接。
