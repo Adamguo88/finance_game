@@ -38,3 +38,14 @@ test('SVG fallback remains interactive without WebGL and renderer updates never 
 test('event modal traps keyboard focus and system reduced motion does not alter the plan',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});const p=await open(page);await page.getByRole('button',{name:'編輯',exact:true}).click();await page.getByRole('button',{name:'暫停指定收入',exact:true}).click();const dialog=page.getByRole('dialog',{name:'設定分項事件'});const first=dialog.getByRole('spinbutton',{name:'發生月份',exact:true}),last=dialog.getByRole('button',{name:'取消事件變更',exact:true});await first.focus();await page.keyboard.press('Shift+Tab');await expect(last).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'暫停指定收入',exact:true})).toBeFocused();expect(await backup(page)).toEqual(p);
 });
+
+test('缺口文字依明確職涯狀態，沒有薪資不推測失業，檢視不改工作',async({page})=>{
+ for(const status of ['unspecified','retired','reemployed']){
+  const p=itemizedFixture(),s=p.scenarios[0];s.profile.incomes=[];s.profile.cash=0;
+  if(status!=='unspecified')s.events=[{id:'retire',type:'retirement',month:1,sequence:0,dependsOn:[],name:'明確退休',stopIncomeIds:[],startIncomes:[{id:'pension',name:'退休收入',kind:'pension',amount:100000,endMonth:null}],budgetChanges:[]}];
+  if(status==='reemployed')s.events.push({id:'reemploy',type:'reemployment',month:2,sequence:0,dependsOn:[],name:'明確再就業',stopIncomeIds:[],startIncomes:[],budgetChanges:[]});
+  await page.goto(entry);await upload(page,p);await page.getByLabel('人生時間軸',{exact:true}).fill('3');await page.getByRole('button',{name:'檢視缺口選擇'}).click();const dialog=page.getByRole('dialog',{name:'現金缺口的選擇'});
+  await expect(dialog).toContainText(status==='retired'?'目前是明確設定的退休狀態。':status==='reemployed'?'目前是明確設定的再就業狀態。':'本月沒有正值薪資入帳；其他收入仍依設定計算。');
+  await expect(dialog).not.toContainText('目前處於職涯暫停期間');await page.keyboard.press('Escape');expect(await backup(page)).toEqual(p);
+ }
+});

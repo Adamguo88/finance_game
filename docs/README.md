@@ -4,7 +4,7 @@
 | 用途 | 文件 |
 |---|---|
 | 產品與技術 | [產品規格](PRD.md)、[架構／公式／原子修改](ARCHITECTURE.md)、[PC 範圍](PC_SCOPE.md) |
-| 未來工作與規範 | [開發路線](ROADMAP.md)、[接續佇列／暫停狀態](NEXT_PHASE.md)、[開發規範](../AGENTS.md)、[驗證與發布](CI.md) |
+| 未來工作與規範 | [原討論與現況對照](PRODUCT_ALIGNMENT.md)、[開發路線](ROADMAP.md)、[接續佇列／暫停狀態](NEXT_PHASE.md)、[開發規範](../AGENTS.md)、[驗證與發布](CI.md) |
 | 工作室與操作 | [初始化／PC 工作室](PC_UX.md)、[事件與完整預覽](EVENT_WORKFLOW.md)、[缺口選擇](CASH_GAP_CHOICES.md)、[人生回顧](LIFE_MEMOIR.md) |
 | 時間軸 | [事件重排契約](TIMELINE_CONTRACT.md)、[縮放／密集導覽](TIMELINE_NAVIGATION.md) |
 | 視覺與素材 | [世界資產](WORLD_ASSETS.md)、[Pixi 生命週期](PIXI_RENDERER.md)、[角色／動畫／音效](PRESENTATION.md) |

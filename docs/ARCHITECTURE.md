@@ -92,3 +92,6 @@ InvestmentEventEditor 以穩定事件／資產 ID、明確選項、整數分及�
 createStateEditSession 提供 getInvestmentImpact 與 changedInvestmentMonths／firstInvestmentChangedMonth；只讀取既有前後快照，依指定月複製資產、支出、貸款、假設、重估與交易流，不建立第二套計算或保存全部月份大型明細。零比例或零持有值新增來源仍有狀態差異。九項財務與完整期間現金／淨值沿用既有 session。
 
 InvestmentWorkspace 從目前人生／月份快照呈現持有值、本金轉換／費用、非現金重估、支出基準／實際流、利率／月付／剩餘期數，以及有效／結束假設與來源定位。新增投資／環境時間軸軌道，移月先預覽；共享 SVG 圖層與熱點疊於 Pixi 或 SVG 底圖，文字狀態及回顧共用同一來源名稱。完整持續演出仍由 #51 承接。
+
+## 現行選型與後續擴充
+Studio目前以React state與共用月份管理工作，財務engine依明確階段處理事件，尚非原提案的完整Registry／Handler外掛接口。這不影響目前單一模型的已驗證數字；#92加入週期能力時按階段抽出對應純handler／共用處理，保持同月順序、原始參數與固定算例，不建立第二套引擎或為套件名稱重寫。播放目前沒有完整逐事件暫停佇列，#50／#51的控制層須從快照與事件來源讀取，不能在演出中重算或寫財務。

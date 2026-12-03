@@ -17,7 +17,7 @@ npm run dev
 日常直接main開發，相關測試隨修改執行；每批完成集中驗證與同步。main push不跑CI，不逐項開PR。手動發布由單一workflow完整驗證、建置並部署同份產物，詳見[CI](docs/CI.md)。
 
 ## 規格入口
-[文件索引](docs/README.md) ·
+[原討論與現況對照](docs/PRODUCT_ALIGNMENT.md) · [文件索引](docs/README.md) ·
 [產品規格](docs/PRD.md) · [架構與公式](docs/ARCHITECTURE.md) · [開發路線](docs/ROADMAP.md) · [下一批](docs/NEXT_PHASE.md) · [PC驗收矩陣](docs/PC_SCOPE.md) · [實測證據](docs/VALIDATION.md) · [開發規範](AGENTS.md)
 
 [正式網站](https://adamguo88.github.io/finance_game/) · [GitHub議題](https://github.com/Adamguo88/finance_game/issues)。歷史版本、PR與驗證記錄由Git歷史查閱；新的發布結果以VALIDATION為準。
