@@ -35,6 +35,8 @@ import {EventEditor} from './components/EventEditor';
 import {EventLibrary} from './components/EventLibrary';
 import {EventTimeline} from './components/EventTimeline';
 import {WorldInspector} from './components/WorldInspector';
+import {GapDecision} from './components/GapDecision';
+import {gapArrival} from '@/domain/gap-decision';
 import {CashGapChoices} from './components/CashGapChoices';
 import {LifeMemoir} from './components/LifeMemoir';
 import {AvatarSettings} from './components/AvatarSettings';
@@ -60,6 +62,7 @@ export default function Studio(){
  const [family,setFamily]=useState(false),[garage,setGarage]=useState(false),[career,setCareer]=useState(false),[insurance,setInsurance]=useState(false),[investment,setInvestment]=useState(false);
  const [profileEditor,setProfileEditor]=useState(false),[appearanceEditor,setAppearanceEditor]=useState(false),[editor,setEditor]=useState<{event:LifeEvent;isNew:boolean;removing:boolean}|null>(null);
  const [library,setLibrary]=useState(false),[category,setCategory]=useState('全部'),[inspecting,setInspecting]=useState<WorldArea|null>(null),[memoir,setMemoir]=useState(false),[gapChoices,setGapChoices]=useState(false),[branchName,setBranchName]=useState('另一種可能');
+ const [gapPlan,setGapPlan]=useState(false);
  const opener=useRef<HTMLElement|null>(null),root=useRef<HTMLElement>(null);
  const scenario=project.scenarios.find(s=>s.id===active)??project.scenarios[0];
  const shown=useMemo(()=>mode==='平行人生'?project.scenarios.filter(s=>selected.includes(s.id)):[scenario],[mode,project,selected,scenario]);
@@ -67,12 +70,12 @@ export default function Studio(){
  const currentRows=useMemo(()=>simulate(scenario),[scenario]);
  const horizon=shown.length?Math.min(...shown.map(s=>(90-s.profile.age)*12)):currentRows.length-1,at=Math.min(month,horizon),current=currentRows[Math.min(at,currentRows.length-1)];
  const labels=useMemo(()=>names(scenario),[scenario]),events=useMemo(()=>orderEvents(scenario.events),[scenario]);
- const modal=investment||insurance||career||garage||family||profileEditor||appearanceEditor||!!editor||library||!!inspecting||memoir||gapChoices;
+ const modal=gapPlan||investment||insurance||career||garage||family||profileEditor||appearanceEditor||!!editor||library||!!inspecting||memoir||gapChoices;
  const presentation=usePresentation({scope:epoch+':'+screen+':'+mode+':'+active+':'+selected.join(','),month:at,playing:playing&&!busy&&!modal&&screen==='studio',speed,reduced:false},shown,setPlaying,epoch);
- useEffect(()=>{if(!playing||busy||modal||screen!=='studio')return;const timer=setInterval(()=>setMonth(m=>Math.min(m+1,horizon)),1000/speed);return()=>clearInterval(timer);},[playing,busy,modal,screen,horizon,speed]);
+ useEffect(()=>{if(!playing||busy||modal||screen!=='studio')return;const timer=setInterval(()=>{const next=Math.min(at+1,horizon),arrival=views.find(v=>gapArrival(v.rows,at,next)!==null);setMonth(next);if(arrival){setPlaying(false);setActive(arrival.scenario.id);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setGapChoices(true);}},1000/speed);return()=>clearInterval(timer);},[playing,busy,modal,screen,horizon,speed,at,views]);
  useEffect(()=>{if(month>=horizon)setPlaying(false);setMonth(m=>Math.min(m,horizon));},[month,horizon]);
  function begin(){setPlaying(false);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;}
- function closeModals(){setInvestment(false);setInsurance(false);setCareer(false);setGarage(false);setFamily(false);setEditor(null);setLibrary(false);setInspecting(null);setMemoir(false);setGapChoices(false);setProfileEditor(false);setAppearanceEditor(false);}
+ function closeModals(){setGapPlan(false);setInvestment(false);setInsurance(false);setCareer(false);setGarage(false);setFamily(false);setEditor(null);setLibrary(false);setInspecting(null);setMemoir(false);setGapChoices(false);setProfileEditor(false);setAppearanceEditor(false);}
  function open(p:Project,isSaved:boolean){setPlaying(false);closeModals();setProject(p);setActive(p.scenarios[0].id);setSelected(p.scenarios.slice(0,2).map(s=>s.id));setMonth(0);setEpoch(x=>x+1);setSaved(isSaved);setHasWork(true);setScreen('studio');setMessage(isSaved?'已讀取本機人生存檔。':'已開啟人生，尚未儲存至本機。');}
  function apply(next:Project){const changed=JSON.stringify(next)!==JSON.stringify(project);setProject(next);closeModals();if(changed)setSaved(false);setMessage(changed?'變更已套用，尚未儲存至本機。':'參數未改變，保留目前工作與儲存狀態。');}
  async function persist(read=false){begin();setBusy(true);try{if(read){const p=await loadProject();if(!p)throw Error('尚無目前格式的本機存檔。舊存檔未刪除，請重新建立人生。');open(p,true);}else{await saveProject(project);setSaved(true);setMessage('已儲存至本機，完整參數與修改歷史均已保留。');}}catch(e){setMessage('存檔操作失敗：'+userMessage(e));}finally{setBusy(false);}}
@@ -120,6 +123,7 @@ export default function Studio(){
  {library&&<EventLibrary key={category} initialCategory={category} currentMonth={at} scenario={scenario} onChoose={add} onClose={()=>setLibrary(false)} returnFocus={opener.current}/>}
  {inspecting&&<WorldInspector area={inspecting} snapshot={current} onClose={()=>setInspecting(null)} onConfigure={configure} onRetirement={()=>{setInspecting(null);setCareer(true);}} returnFocus={opener.current}/>}
  {memoir&&<LifeMemoir project={project} active={active} month={at} onJump={(id,m)=>{closeModals();setPlaying(false);setActive(id);setMode('體驗');setMonth(m);}} onClose={()=>setMemoir(false)} returnFocus={opener.current}/>}
- {gapChoices&&<CashGapChoices project={project} scenario={scenario} rows={currentRows} month={at} onClose={()=>setGapChoices(false)} onRewind={m=>{setGapChoices(false);setMonth(m);}} onSource={()=>{setGapChoices(false);if(scenario.parentId)setActive(scenario.parentId);}} onConfirm={confirmGap} returnFocus={opener.current} error=""/>}
+ {gapPlan&&<GapDecision project={project} scenario={scenario} month={at} returnFocus={opener.current} onClose={()=>setGapPlan(false)} onApply={(p,target,source)=>{apply(p);setActive(target);if(target!==source){setSelected([source,target]);setMode('平行人生');}}}/>}
+ {gapChoices&&<CashGapChoices onPlan={()=>{setGapChoices(false);setGapPlan(true);}} project={project} scenario={scenario} rows={currentRows} month={at} onClose={()=>setGapChoices(false)} onRewind={m=>{setGapChoices(false);setMonth(m);}} onSource={()=>{setGapChoices(false);if(scenario.parentId)setActive(scenario.parentId);}} onConfirm={confirmGap} returnFocus={opener.current} error=""/>}
  </main>;
 }

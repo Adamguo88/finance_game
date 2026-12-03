@@ -9,7 +9,7 @@ import {FamilyImpactPreview,type FamilyPreview} from './FamilyImpactPreview';
 import {useModalFocus} from './FinancialForms';
 import {userMessage} from '../messages';
 type Session=ReturnType<typeof createEventEditSession>;
-export function FamilyEventEditor({project,scenario,event,isNew,removing=false,returnFocus,onClose,onApply}:{project:Project;scenario:Scenario;event:FamilyCard;isNew:boolean;removing?:boolean;returnFocus:HTMLElement|null;onClose:()=>void;onApply:(p:Project)=>void}){
+export function FamilyEventEditor({candidateOnly=false,project,scenario,event,isNew,removing=false,returnFocus,onClose,onApply}:{candidateOnly?:boolean;project:Project;scenario:Scenario;event:FamilyCard;isNew:boolean;removing?:boolean;returnFocus:HTMLElement|null;onClose:()=>void;onApply:(p:Project)=>void}){
  const [error,setError]=useState(''),[review,setReview]=useState<{session:Session;preview:FamilyPreview}|null>(null),form=useRef<HTMLFormElement>(null),heading=useRef<HTMLHeadingElement>(null),sessionRef=useRef<Session|null>(null);
  useEffect(()=>()=>sessionRef.current?.cancel(),[]);
  function invalidate(){sessionRef.current?.cancel();sessionRef.current=null;setReview(null);setError('');}
@@ -21,7 +21,7 @@ export function FamilyEventEditor({project,scenario,event,isNew,removing=false,r
  const source=event.type==='incomeStart'?event.income:event.type==='expenseStart'?event.expense:null;
  const referencedId=event.type==='memberStart'?event.memberId:source?.id??(event.type==='oneOffCashflow'?event.flowId:null);
  const refs=getReferences(scenario.profile,scenario.events).filter(r=>r.ownerEventId!==event.id&&(r.targetId===referencedId||r.targetKind==='event'&&r.targetId===event.id));
- return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除家庭事件':'設定家庭事件'}><div className="familyPanel"><h2>{removing?'移除':isNew?'新增':'編輯'}{eventNames[event.type]}</h2><p>{scenario.name} · 預覽不改工作；確認後另按儲存。同月建立後使用的來源，須明確選擇建立事件作為先執行關聯。完整候選會檢查有效期間與分支鎖定。</p>
+ return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除家庭事件':'設定家庭事件'}><div className="familyPanel">{candidateOnly&&<p role="status">正在設定危機候選草稿：此表單確認只加入草稿。返回後仍須預覽並確認整個危機方案，才會更新目前人生。</p>}<h2>{removing?'移除':isNew?'新增':'編輯'}{eventNames[event.type]}</h2><p>{scenario.name} · 預覽不改工作；確認後另按儲存。同月建立後使用的來源，須明確選擇建立事件作為先執行關聯。完整候選會檢查有效期間與分支鎖定。</p>
  {removing?<><p>移除前需明確處理全部引用與關聯，不會一併刪除其他事件。</p>{refs.map((r,i)=><p key={i}>第 {scenario.events.find(e=>e.id===r.ownerEventId)?.month} 月 · {eventNames[scenario.events.find(e=>e.id===r.ownerEventId)!.type]}仍引用此事件／來源。</p>)}<button onClick={preview}>預覽移除影響</button></>:<form ref={form} noValidate onChange={invalidate} onSubmit={e=>{e.preventDefault();preview();}}>
  <label>發生月份<input name="month" inputMode="numeric" defaultValue={event.month}/></label>
  {(event.type==='memberStart'||event.type==='oneOffCashflow'||source)&&<label>名稱<input name="name" maxLength={80} defaultValue={source?.name??('name' in event?event.name:'')}/></label>}

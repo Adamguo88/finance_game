@@ -8,7 +8,7 @@ import {useModalFocus} from './FinancialForms';
 import {InvestmentImpactPreview} from './InvestmentImpactPreview';
 import {userMessage} from '../messages';
 type Session=ReturnType<typeof createEventEditSession>;
-export function InvestmentEventEditor({project,scenario,event,isNew,removing=false,returnFocus,onClose,onApply}:{project:Project;scenario:Scenario;event:InvestmentEvent;isNew:boolean;removing?:boolean;returnFocus:HTMLElement|null;onClose:()=>void;onApply:(p:Project)=>void}){
+export function InvestmentEventEditor({candidateOnly=false,project,scenario,event,isNew,removing=false,returnFocus,onClose,onApply}:{candidateOnly?:boolean;project:Project;scenario:Scenario;event:InvestmentEvent;isNew:boolean;removing?:boolean;returnFocus:HTMLElement|null;onClose:()=>void;onApply:(p:Project)=>void}){
  const [error,setError]=useState(''),[review,setReview]=useState<{session:Session;names:Map<string,string>;key:number}|null>(null),form=useRef<HTMLFormElement>(null),heading=useRef<HTMLHeadingElement>(null),sessionRef=useRef<Session|null>(null),reviewKey=useRef(0);useEffect(()=>()=>sessionRef.current?.cancel(),[]);
  function invalidate(){sessionRef.current?.cancel();sessionRef.current=null;setReview(null);setError('');}function close(){invalidate();onClose();}
  const modal=useModalFocus(true,close,returnFocus),options=investmentOptions(scenario);
@@ -16,7 +16,7 @@ export function InvestmentEventEditor({project,scenario,event,isNew,removing=fal
  function amount(key:string,label:string,value:number){return <label>{label}（元）<input name={key} inputMode="decimal" maxLength={14} defaultValue={value<0?'':centsInput(value)}/></label>;}
  const proportion=event.type==='investmentReturn'||event.type==='expenseInflation'||event.type==='assetGrowth';
  const assets=options.assets.filter(x=>(x.kind==='investment')===(event.type==='investmentTransfer'||event.type==='investmentReturn'));
- return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除投資環境事件':'設定投資與環境'}><div className="familyPanel"><h2>{removing?'移除：':''}{eventNames[event.type]}</h2><p>由你明確設定假設，沒有行情、隨機市場或保證收益。投入本金不是收入，重估不產生現金；確認後仍須另按儲存。</p>
+ return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除投資環境事件':'設定投資與環境'}><div className="familyPanel">{candidateOnly&&<p role="status">正在設定危機候選草稿：此表單確認只加入草稿。返回後仍須預覽並確認整個危機方案，才會更新目前人生。</p>}<h2>{removing?'移除：':''}{eventNames[event.type]}</h2><p>由你明確設定假設，沒有行情、隨機市場或保證收益。投入本金不是收入，重估不產生現金；確認後仍須另按儲存。</p>
  {removing?<><p>移除須完整驗證，不自動刪除相關交易或終止事件。</p><ul>{getReferences(scenario.profile,scenario.events).filter(r=>r.ownerEventId===event.id||r.targetId===event.id||event.type==='investmentStart'&&r.targetId===event.assetId).map((r,i)=><li key={i}>引用 · {options.names.get(r.targetId)??r.targetId}</li>)}</ul><button onClick={preview}>預覽移除投資環境事件</button></>:<form ref={form} noValidate onSubmit={e=>{e.preventDefault();preview();}} onInput={invalidate} onChange={invalidate}>
  <label>發生月份<input name="month" inputMode="numeric" defaultValue={event.month}/></label>
  {event.type==='investmentStart'&&<label>投資來源名稱<input name="name" maxLength={80} defaultValue={event.name}/></label>}
