@@ -8,6 +8,7 @@ import {familyEventTypes,type FamilyEventType} from '../family-event-form';
 import {eventNames} from '../event-form';
 export type EventType=typeof investmentEventTypes[number]|typeof insuranceEventTypes[number]|typeof careerEventTypes[number]|FinancialEvent['type']|FamilyEventType|typeof planEventTypes[number]|typeof transportEventTypes[number];
 export const eventCatalog=[
+ {type:'expenseChange',name:'調整指定支出',category:'家庭',description:'明確調整指定支出的月額，保留來源與其他費用。',parameters:'月份、支出來源、新月額。',effect:'從生效月覆寫預算，不改職涯狀態。',keywords:'危機 支出 預算'},
  {type:'buyHouse',name:'建立自己的家',category:'住宅',description:'指定購屋月份、自備款與貸款，觀察現金與房貸負擔。',parameters:'房價、自備款、年利率、期數；指定停租項目與持有費。',effect:'購屋當月支付自備款與費用，依設定月份開始還款，房價維持固定。',keywords:'買房 住宅 房貸 貸款'},
  {type:'unemployment',name:'職涯暫停',category:'職涯',description:'自行安排工作中斷或休息期間，設定期間收入。',parameters:'開始月份、持續月數、每月替代收入。',effect:'指定期間改用替代收入，結束後恢復正常薪資。',keywords:'失業 休息 收入中斷'},
  {type:'rentChange',name:'調整月租金',category:'住宅',description:'搬家或換約後，從指定月份改用新的每月租金。',parameters:'生效月份、新的月租金。',effect:'以新金額取代租金，持續至下一次租金事件。',keywords:'搬家 租屋 房租 換約'},

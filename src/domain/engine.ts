@@ -97,7 +97,7 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
      plans.set(e.planId,{event:e,paid:0n});
      for(const stage of e.stages)expenses.push({id:stage.expenseId,value:BigInt(stage.amount),start:stage.startMonth,end:stage.endMonth,kind:e.purpose,sourceId:e.id,sourceKind:'event',originEventId:e.id,memberId:e.memberId,planId:e.planId,family:true});
     }
-    if(e.type==='incomeChange'||e.type==='rentChange'){
+    if(e.type==='incomeChange'||e.type==='rentChange'||e.type==='expenseChange'){
      const list=e.type==='incomeChange'?incomes:expenses,key=e.type==='incomeChange'?e.incomeId:e.expenseId,item=list.find(x=>x.id===key)!;
      item.value=BigInt(e.amount);item.sourceId=e.id;item.sourceKind='event';if(item.lastStateEventId!==undefined)item.lastStateEventId=e.id;
      effects.push({sourceId:e.id,entityId:key,kind:e.type,amount:e.amount});
@@ -107,7 +107,7 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
     if(e.type==='expenseEnd'){const item=expenses.find(x=>x.id===e.expenseId)!;item.end=e.month;if(item.lastStateEventId!==undefined)item.lastStateEventId=e.id;effects.push({sourceId:e.id,entityId:e.expenseId,kind:'expenseStopped',amount:0});}
    }
    // Explicit valuations precede transfers; no return is earned by this month's new deposits.
-   const overrides=new Set(current.flatMap(e=>e.type==='rentChange'?[e.expenseId]:isCareerEvent(e)?e.budgetChanges.map(x=>x.expenseId):[]));
+   const overrides=new Set(current.flatMap(e=>(e.type==='rentChange'||e.type==='expenseChange')?[e.expenseId]:isCareerEvent(e)?e.budgetChanges.map(x=>x.expenseId):[]));
    const scale=(value:bigint,rate:number)=>{const result=roundPositive(value*BigInt(1000000+rate),1000000n);safe(result);return result;};
    for(const e of events){
     if(!isAssumption(e)||e.month>month||month>=Math.min(e.endMonth??((90-p.age)*12+1),lifecycle.assumptions.get(e.id)?.month??Infinity))continue;

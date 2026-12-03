@@ -26,6 +26,7 @@ function describe(event:LifeEvent,scenario:Scenario){const investmentName=(id:st
  case 'buyHouse':return {title:'購屋排程',description:`排定總價 ${money(event.price)}、自備款 ${money(event.downPayment)}、費用 ${money(event.fee)}；停租項目由使用者明確指定。`};
  case 'unemployment':return {title:'職涯暫停排程',description:`排定第 ${event.month}–${event.month+event.duration-1} 月暫停工作，每月替代收入 ${money(event.replacementIncome)}。超出模擬期間的月份不列入快照。`};
  case 'incomeChange':return {title:'正常月薪調整',description:`排定正常月薪改為 ${money(event.amount)}；職涯暫停期間仍採替代收入。`};
+ case 'expenseChange':return {title:'指定支出預算調整',description:`${name(event.expenseId,'expense')} 新月額 ${money(event.amount)}，其他來源保留。`};
  case 'rentChange':return {title:'租金調整',description:`排定每月租金改為 ${money(event.amount)}，持續到下一個租金事件。`};
  case 'memberStart':return {title:'家庭成員加入排程',description:`${event.name}從第 ${event.month} 月加入模型；關係由使用者明確設定，不自動產生成本。`};
  case 'memberRelationChange':return {title:'家庭關係調整',description:`指定成員 ${name(event.memberId,'member')} 的關係調整為 ${relationNames[event.relation]}。`};
