@@ -19,8 +19,10 @@
 於月2建立分支；月3以三張獨立終止卡停止原投資報酬／通膨／成長，投資另接−10%至月4不含，贖回1,000、費用0。月3投資先由5,050重估至4,545，非現金變動−505，再贖回後3,545；生活費30,300、其他資產保留8,080、貸款餘502.49／1期，現金155,792.49。原人生8事件／8歷史保持相同；分支13事件／5歷史，過去卡牌鎖定。三桌面分別驗證。
 
 ## 驗證命令與發布狀態
-本地 28 檔／576 單元、typecheck 與正式建置通過；新增22單元、10介面E2E及3三桌面聯合E2E。原八組固定 expected 與生產引擎、模型及財務公式未修改。同份正式 out 的完整 Chromium E2E 99／99 通過（5.6分鐘）。發布核對結果統一見[驗證紀錄](VALIDATION.md)。
+本地 28 檔／576 單元、typecheck 與正式建置通過；新增22單元、10介面E2E及3三桌面聯合E2E。原八組固定 expected 與生產引擎、模型及財務公式未修改。同份正式 out 的完整 Chromium E2E 99／99 通過（5.6分鐘）。[發布 47061032273](https://github.com/Adamguo88/finance_game/actions/runs/47061032273) 對 `4f553c3c039f5f3a9df2819afc727acf1628f4f7` 的驗證（144096288470）及部署（144098193168）均 completed／success；只觸發一次。完整證據見[驗證紀錄](VALIDATION.md)。
 
 正式產物命令：`NEXT_PUBLIC_BASE_PATH=/finance_game npm run build`；同份 out 由 `NEXT_PUBLIC_BASE_PATH=/finance_game PORT=3121 node scripts/serve-static.mjs` 提供。E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium PLAYWRIGHT_BASE_URL=http://127.0.0.1:3121 PLAYWRIGHT_ENTRY_PATH=/finance_game/ npx playwright test --max-failures=1`。
 
-本地聯合流程不代替 Actions／Pages 核對。接續時已另確認既有核心 SHA `949c1a3` 的發布 47048539263 驗證／部署成功，本批不重跑舊 SHA。真人、其他瀏覽器／作業系統、硬體效能、正式站人工流程與完整持續演出仍未測／未完成，#6／#24 保留，#51 接完整演出，#25 不提前。
+本批本地聯合流程與 Actions／Pages 核對均完成。接續時已另確認既有核心 SHA `949c1a3` 的發布 47048539263 驗證／部署成功，本批不重跑舊 SHA。真人、其他瀏覽器／作業系統、硬體效能、正式站人工流程與完整持續演出仍未測／未完成，#6／#24 保留，#51 接完整演出，#25 不提前。
+
+正式網址直接 HTTP 抽查受環境代理 CONNECT 403 限制，未取得頁面內容；遠端部署成功與真人正式站驗收分列。後續純文件證據不另發布。
