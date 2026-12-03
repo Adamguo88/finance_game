@@ -5,6 +5,12 @@ import {simulate} from '@/domain/engine';
 export interface MemoirEntry {id:string;kind:'start'|'event'|'branch'|'gap'|'end';month:number;title:string;description:string;origin:string;locked:boolean;future:boolean;snapshot:Snapshot;order:number}
 const money=(n:number)=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:2}).format(n/100);
 function describe(event:LifeEvent,scenario:Scenario){const name=(id:string,kind:'member'|'income'|'expense')=>sourceOptions(scenario,kind).find(x=>x.id===id)?.name??id;switch(event.type){
+ case 'investmentStart':return {title:'投資來源建立',description:`${event.name}：從零持有值建立，不自動投入本金。`};
+ case 'investmentTransfer':return {title:'投資本金轉換',description:`${event.direction==='in'?'投入':'贖回'} ${money(event.amount)}，費用 ${money(event.fee)}；本金不當收入。`};
+ case 'investmentReturn':case 'assetGrowth':case 'expenseInflation':return {title:'明確環境假設',description:`月比例 ${event.monthlyRatePpm/10000}%，第 ${event.month} 月至 ${event.endMonth??'模型終點'}（結束月不含），依原始來源及明確終止計算。`};
+ case 'assetRevalue':return {title:'資產價格重估',description:`指定資產 ${event.assetId} 新價 ${money(event.value)}，不改現金。`};
+ case 'loanRateChange':return {title:'可變貸款利率設定',description:`指定 ${event.liabilityId} 年名目利率 ${event.annualRatePpm/10000}%，未選貸款不變。`};
+ case 'assumptionEnd':return {title:'環境假設終止',description:`第 ${event.month} 月起結束 ${event.assumptionEventId}，已發生重估不回復。`};
  case 'policyStart':return {title:'保障與保費開始',description:`${event.name}從第 ${event.month} 月生效，明確每月保費 ${money(event.premium.amount)}、總額度 ${money(event.cap)}；不自動重置或推測條款。`};
  case 'policyEnd':return {title:'保障與保費結束',description:`第 ${event.month} 月停止保障 ${scenario.events.filter(e=>e.type==='policyStart').find(e=>e.policyId===event.policyId)?.name??event.policyId} 及連結保費，之前已核定未付仍保留。`};
  case 'medicalLoss':return {title:'明確醫療／意外損失',description:`${event.name}全額支出 ${money(event.amount)}，明確排除額 ${money(event.excluded)}；核定依指定保障，未給付不當可用現金。`};

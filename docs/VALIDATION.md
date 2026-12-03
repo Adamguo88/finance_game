@@ -137,3 +137,10 @@ CLI workflow API先前回Forbidden；尚未手動觸發release.yml，不能以�
 本次fetch發現遠端main已至4662312，與本地家庭八個提交不同歷史；本地全部提交及新增聯測先保存為ecb674d及本機標籤archive/2026-12-03/local-family-validation，再將工作main對齊origin/main，沒有覆蓋或推送遠端。標籤內保留本地336單元／正式路徑40項E2E的證據，不能當作目前遠端實作的新增驗收。本次另以GitHub API實查醫療批次Actions 46911558606：head=55663502e7917fe85e4ac0cb901085f7f0bed3c2、completed/success，與既有發布紀錄一致；不重跑該SHA發布。
 
 對齊後依#49新增投資／環境契約，明定八類事件、ppm精度、月初持有值重估、明確預算優先、可變利率、未來終止假設、完整引用／分支及固定expected生產驗收順序。此次在目前main只改文件，檢查相對連結及git diff --check；未重跑遠端既有526單元／85 E2E，也未宣稱投資核心、卡牌、真人或硬體完成。
+
+## 2026-12-03 #49 投資／環境核心
+Codex Cloud Linux本地：27檔／554項單元測試、typecheck及NEXT_PUBLIC_BASE_PATH=/finance_game production build通過。八類strict事件接同一resolveState／simulate，原C17–C21八組JSON expected以真正生產adapter全數核對，未改expected；新增28項核心測試含期初報酬、投入／贖回與費用、負報酬取整、明確預算優先、保費實際成本、可變利率首付前保存／全清利息、重估互斥、超額贖回、溢出、完整引用重指定、未來終止假設、分支鎖定／隔離及history／JSON往返。首輪三項失敗為測試訊息斷言、sequence碰撞及共用測試物件被修改，修正測試資料隔離及斷言後完整554項通過，未改固定數值expected掩蓋錯誤。
+
+同一正式/finance_game/靜態out、scripts/serve-static.mjs（3121）與/usr/bin/chromium：新增投資核心JSON重播／回溯／回顧／保存1／1 E2E通過（4.6秒），既有完整85／85通過（4.6分鐘），合計86項。既有家庭、交通、退休、醫療三桌面聯合流程及390響應式回歸維持通過；新投資尚無卡牌／專屬總覽／完整視覺預覽，不能用此JSON入口測試冒稱完整投資產品驗收。
+
+修改文件相對連結及git diff --check通過。依使用者本日要求，完成本批後提交並上傳GitHub main，再暫停目標；本批不觸發Pages發布，不將本地成功當作遠端CI／正式站或真人、多瀏覽器、硬體驗收。#49／全PC仍未完成，恢復時依NEXT_PHASE接卡牌及總覽。

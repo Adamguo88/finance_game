@@ -5,7 +5,7 @@
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；二十六類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；三十四類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -25,7 +25,7 @@ fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀�
 家庭已加入同一模型與運算；後續交通／退休等繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
 
 ## 家庭核心
-Profile可帶members，沒有設定時不推測；EventSchema是唯一二十六事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
+Profile可帶members，沒有設定時不推測；EventSchema是唯一三十四事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
@@ -65,3 +65,7 @@ InsuranceEvent是同一EventSchema的policyStart／policyEnd／medicalLoss／cla
 預覽summary另計changedInsuranceMonths／firstInsuranceChangedMonth；getInsuranceImpact只clone已算快照的指定月，不另simulate或複製全部期間的大型保障明細。原九項財務與全期比較保留。#86四卡／總覽已接同一工作室，#87聯合驗收與發布證據見[醫療驗收](MEDICAL_PC_ACCEPTANCE.md)。
 
 #86 InsuranceEventEditor／insurance-form解析整數分、basis points及明確選項，新增草稿不代填保費／條款／給付；保留穩定policy／premium／loss／flow ID及原選項順序。無保障選項與真實opaque policy ID分開編碼，不將ID「none」誤當無保障。InsuranceImpactPreview讀既有session的指定月insurance比較與完整期間九項財務，無第二套計算。InsuranceWorkspace讀目前人生／月份Snapshot，分列cap／reserved／remaining、宣告／實際／已付保費及loss核定／已收／待收；過期保障仍保留未付核定，來源定位共用月份。世界新增醫療入口與共享SVG圖層，Pixi／SVG底圖同用Snapshot；時間軸新增醫療／保障軌，移月先預覽。
+
+
+## 投資與環境核心
+InvestmentEventSchema加入同一EventSchema，investment.ts只驗來源／區間／重疊與明確assumptionEnd，不建立另一套財務引擎。階段0完成來源及正常預算／新率；期初資產重估於原利息之前，階段2投入／贖回與費用分開post；本金不計income／expenses。assumptions及valuation effects從原始輸入與實際月份衍生，完整history／保存沿用原驗證。八卡與專屬總覽仍未接入，契約見[INVESTMENT_ENVIRONMENT_CONTRACT](INVESTMENT_ENVIRONMENT_CONTRACT.md)。

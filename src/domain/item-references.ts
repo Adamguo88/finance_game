@@ -50,6 +50,8 @@ export function reassignReferences(profile:Profile,events:LifeEvent[],replacemen
   if(ref.reason==='purchase-collateral'||ref.reason==='refinance-collateral')throw Error('購買／再融資擔保由來源事件定義，請一併修改原事件');
   if((e.type==='retirement'||e.type==='reemployment')&&ref.reason==='career-stop'){e.stopIncomeIds=e.stopIncomeIds.map(x=>x===ref.targetId?target:x);continue;}
   if((e.type==='retirement'||e.type==='reemployment')&&ref.reason==='career-budget'){e.budgetChanges=e.budgetChanges.map(x=>x.expenseId===ref.targetId?{...x,expenseId:target}:x);continue;}
+  if(ref.reason==='assumption-target'&&e.type==='assumptionEnd'){e.assumptionEventId=target;continue;}
+  if(ref.reason==='inflation-target'&&e.type==='expenseInflation'){const original=events.find(x=>x.id===e.id)!;if(original.type==='expenseInflation')original.expenseIds.forEach((x,i)=>{if(x===ref.targetId)e.expenseIds[i]=target;});continue;}
   if(ref.reason==='borrowing-collateral'&&e.type==='borrow'){e.securedAssetId=target;continue;}
   if(ref.reason==='sale-settlement'&&e.type==='sellAsset'){e.settlements=e.settlements.map(x=>x.liabilityId===ref.targetId?{...x,liabilityId:target}:x);continue;}
   const field=ref.targetKind==='event'?'dependsOn':ref.reason==='stop-rent'||ref.reason==='stop-holding'?'stopExpenseIds':ref.targetKind==='policy'?'policyId':ref.targetKind==='loss'?'lossId':ref.targetKind==='member'?'memberId':ref.targetKind==='income'?'incomeId':ref.targetKind==='expense'?'expenseId':ref.targetKind==='asset'?'assetId':ref.targetKind==='liability'?'liabilityId':'planId';

@@ -28,7 +28,7 @@
 所有比例以BigInt有理數計算：newValue=roundHalfUp(oldValue*(1000000+rate)/1000000)，valuationGain=newValue−oldValue。先取非負新價再求差額，不對負delta另行取整；1分×0.5仍1分，收益差0。通膨亦逐月取非負基準新額。−100%可將持有／月額歸0，之後乘因子不自動恢復；明確投入／新價／預算可重新建立非零值。每次中間金額及彙總都驗safe integer，溢出拒絕整份候選。
 
 ## 現金、來源及快照
-投入：cash−amount−fee、asset+amount；贖回：cash+amount−fee、asset−amount。本金使用investmentTransfer flow，fee使用fee flow，兩者保留event.id及assetId；不增加income／生活expenses。報酬／重估只改asset及netWorth，沒有cash flow。netWorth=cash+assets−debt，sum(flows.amount)=cashFlow持續成立。
+投入：cash−amount−fee、asset+amount；贖回：cash+amount−fee、asset−amount。本金使用investmentTransfer flow，fee使用fee flow，兩者保留event.id及assetId；本金不增加income／expenses；交易費用沿用既有fee規則計入總支出，並以fee flow獨立辨識，不與持續生活費混合。報酬／重估只改asset及netWorth，沒有cash flow。netWorth=cash+assets−debt，sum(flows.amount)=cashFlow持續成立。
 
 Snapshot沿用effects，新增kind=investmentReturn／assetGrowth／assetRevalue（sourceId為假設或重估event.id、entityId為assetId、amount為當月delta）；新增assumptions索引，以假設event.id為key，值為{type,targets:string[],monthlyRatePpm,startMonth,endMonth,active,endedByEventId}，type僅investmentReturn／expenseInflation／assetGrowth。索引只放截至當月已建立的假設，結束後保留inactive及來源；未生效不預先顯示。月0assumptions為空。不把未實現收益變成收入或可用現金，不把假設寫回Profile。來源資產的value、有效支出的基準／實際flow、貸款的annualRatePpm／月付／剩餘期數均由同一simulate提供；世界／回顧／比較只消費快照。零報酬假設仍可辨識來源，過期假設不繼續套因子。
 
@@ -49,3 +49,7 @@ Snapshot沿用effects，新增kind=investmentReturn／assetGrowth／assetRevalue
 新增邊界含新帳戶同月投入與缺依賴拒絕、零費用、超額贖回／順序、−100%後再投入、比例／整數／期間／容量／溢出、重疊假設／新購同月拒絕、固定／清償／尚未首付貸款、家庭分段／保費通膨與明確預算、assumptionEnd同月相接及分支鎖定。確認取消／失敗／過期／no-op不改工作或DB，成功一筆history，JSON／IndexedDB完整還原。
 
 交付順序：同一模型／引用／精確核心及生產adapter → 八類卡牌與完整期間預覽、投資／假設總覽及來源世界／回顧 → 三桌面初始化／投入贖回／假設／終止／播放回溯／分支比較／保存聯測與一次發布。未通過本地必要驗證及同SHA CI／Pages，不結案#49或接#50；真人、多瀏覽器及硬體證據分列，#24／#6保持開啟。
+
+
+## 2026-12-03 核心實作批次
+八類strict事件已接同一resolveState／simulate、完整引用與重新指定、原子history及JSON。assumptions索引保留實際有效終點及已生效終止來源；八組原expected已逐項接生產adapter。投入本金不列收入／消費，費用單列且計入總支出；報酬先取新價再求差，未來終止不回復已發生數字。新投資來源可經JSON建立及重播，卡牌、專屬總覽與完整視覺預覽仍待下一批，不以核心與匯入流程通過結案#49。

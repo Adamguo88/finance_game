@@ -1,3 +1,4 @@
+import {validateAssumptions} from './investment';
 import {transportCollateral,validateTransportState} from './transport';
 import {z} from 'zod';
 import {AvatarPresentationSchema} from './avatar-metadata';
@@ -53,7 +54,21 @@ export const InsuranceEventSchema=z.discriminatedUnion('type',[
  z.object({...envelope,type:z.literal('medicalLoss'),lossId:id,name,kind:z.enum(['medical','accident']),amount:money,excluded:money,policyId:id.nullable()}).strict(),
  z.object({...envelope,type:z.literal('claimPayment'),flowId:id,name,lossId:id,amount:money.positive()}).strict()
 ]);
+const monthlyRatePpm=z.number().int().min(-1000000).max(1000000);
+export const InvestmentEventSchema=z.discriminatedUnion('type',[
+ z.object({...envelope,type:z.literal('investmentStart'),assetId:id,name}).strict(),
+ z.object({...envelope,type:z.literal('investmentTransfer'),assetId:id,direction:z.enum(['in','out']),amount:money.positive(),fee:money}).strict(),
+ z.object({...envelope,type:z.literal('investmentReturn'),assetId:id,monthlyRatePpm,endMonth:familyEnd}).strict(),
+ z.object({...envelope,type:z.literal('expenseInflation'),expenseIds:z.array(id).min(1).max(120),monthlyRatePpm,endMonth:familyEnd}).strict(),
+ z.object({...envelope,type:z.literal('loanRateChange'),liabilityId:id,annualRatePpm:z.number().int().min(0).max(300000)}).strict(),
+ z.object({...envelope,type:z.literal('assetRevalue'),assetId:id,value:money}).strict(),
+ z.object({...envelope,type:z.literal('assetGrowth'),assetId:id,monthlyRatePpm,endMonth:familyEnd}).strict(),
+ z.object({...envelope,type:z.literal('assumptionEnd'),assumptionEventId:id}).strict()
+]);
+export type InvestmentEvent=z.infer<typeof InvestmentEventSchema>;
+export function isInvestmentEvent(e:LifeEvent):e is InvestmentEvent{return InvestmentEventSchema.options.some(x=>x.shape.type.value===e.type);}
 export const EventSchema=z.discriminatedUnion('type',[
+ ...InvestmentEventSchema.options,
  ...FinancialEventSchema.options,
  ...TransportEventSchema.options,
  ...CareerEventSchema.options,
@@ -95,6 +110,10 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
  function add(ownerEventId:string|null,ownerId:string,targetId:string,targetKind:Reference['targetKind'],reason:string){refs.push({ownerEventId,ownerId,targetId,targetKind,reason});}
  for(const l of profile.liabilities)if(l.securedAssetId!==null)add(null,l.id,l.securedAssetId,'asset','initial-collateral');
  for(const e of events){
+  if(e.type==='assumptionEnd')add(e.id,e.id,e.assumptionEventId,'event','assumption-target');
+  if(e.type==='expenseInflation')for(const key of e.expenseIds)add(e.id,e.id,key,'expense','inflation-target');
+  if('assetId' in e&&['investmentTransfer','investmentReturn','assetGrowth','assetRevalue'].includes(e.type))add(e.id,e.id,e.assetId,'asset','valuation-target');
+  if(e.type==='loanRateChange')add(e.id,e.id,e.liabilityId,'liability','rate-target');
   for(const dependency of e.dependsOn)add(e.id,e.id,dependency,'event','dependency');
   if('incomeId' in e)add(e.id,e.id,e.incomeId,'income','income-target');
   if('expenseId' in e)add(e.id,e.id,e.expenseId,'expense','expense-target');
@@ -123,8 +142,8 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
 }
 interface Definition{kind:Kind;subtype:string;start:number;end:number;createdBy:string|null;memberId:string|null;planId:string|null;policyId:string|null}
 /** Financial phases, not visible sequence, govern same-month dependency feasibility. */
-export function eventPhase(e:LifeEvent):0|2|4{return e.type==='loanPrepay'?4:e.type==='buyHouse'||e.type==='oneOffCashflow'||e.type==='medicalLoss'||e.type==='claimPayment'||isTransportEvent(e)?2:0;}
-export function eventOncePriority(e:LifeEvent):number{if(e.type==='medicalLoss'||e.type==='claimPayment')return 4;if(e.type==='oneOffCashflow')return e.direction==='income'?0:4;if(e.type==='borrow')return 0;if(e.type==='sellAsset')return 1;if(e.type==='loanPayoff'||e.type==='refinance')return 2;if(e.type==='buyHouse'||e.type==='buyVehicle')return 3;return 0;}
+export function eventPhase(e:LifeEvent):0|2|4{return e.type==='loanPrepay'?4:e.type==='investmentTransfer'||e.type==='buyHouse'||e.type==='oneOffCashflow'||e.type==='medicalLoss'||e.type==='claimPayment'||isTransportEvent(e)?2:0;}
+export function eventOncePriority(e:LifeEvent):number{if(e.type==='medicalLoss'||e.type==='claimPayment')return 4;if(e.type==='oneOffCashflow')return e.direction==='income'?0:4;if(e.type==='borrow')return 0;if(e.type==='sellAsset')return 1;if(e.type==='loanPayoff'||e.type==='refinance')return 2;if(e.type==='investmentTransfer'||e.type==='buyHouse'||e.type==='buyVehicle')return 3;return 0;}
 export function resolveState(profile:Profile,events:LifeEvent[]){
  const H=(90-profile.age)*12,definitions=new Map<string,Definition>(),counts=new Map<Kind,number>();
  function define(key:string,kind:Kind,subtype:string,start:number,end:number|null,createdBy:string|null=null,memberId:string|null=null,planId:string|null=null,policyId:string|null=null){
@@ -145,6 +164,7 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(eventMap.has(e.id))throw Error('事件 ID 重複');eventMap.set(e.id,e);
   if(e.month>H)throw Error('事件超出人生終點');
   const slot=JSON.stringify([e.month,e.sequence]);if(slots.has(slot))throw Error('同月 sequence 重複');slots.add(slot);
+  if(e.type==='investmentStart')define(e.assetId,'asset','investment',e.month,null,e.id);
   if(e.type==='policyStart'){if(new Set(e.coveredKinds).size!==e.coveredKinds.length)throw Error('保障類型不可重複');define(e.policyId,'policy','insurance',e.month,e.endMonth,e.id);define(e.premium.expenseId,'expense','premium',e.month,e.endMonth,e.id,null,null,e.policyId);}
   if(e.type==='medicalLoss'){if(e.excluded>e.amount)throw Error('排除額不可超過全額損失');define(e.lossId,'loss',e.kind,e.month,null,e.id);}
   if(e.type==='claimPayment')define(e.flowId,'flow','claim',e.month,e.month+1,e.id);
@@ -243,7 +263,8 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(d.start<member.start||until>effectiveEnd(d.memberId))throw Error('成員期間未涵蓋仍有效的收入／費用，請明確處理引用');
  }
  const transport=validateTransportState(profile,events,{definitions,ends,effectiveEnd,target});
- return {definitions,ends,effectiveEnd,transport};
+ const assumptions=validateAssumptions(profile,events,{definitions,effectiveEnd});
+ return {definitions,ends,effectiveEnd,transport,assumptions};
 }
 export function validateScenario(input:unknown):Scenario{
  const s=ScenarioSchema.parse(input),H=(90-s.profile.age)*12;
