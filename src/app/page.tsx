@@ -134,7 +134,7 @@ export default function Studio(){
  {inspecting&&<WorldInspector area={inspecting} snapshot={current} onClose={()=>setInspecting(null)} onConfigure={configure} onRetirement={()=>{setInspecting(null);setCareer(true);}} returnFocus={opener.current}/>}
  {memoir&&<LifeMemoir project={project} active={active} month={at} onJump={(id,m)=>{closeModals();setPlaying(false);setActive(id);setMode('體驗');setMonth(m);}} onClose={()=>setMemoir(false)} returnFocus={opener.current}/>}
  {gapPlan&&<GapDecision project={project} scenario={scenario} month={at} returnFocus={opener.current} onClose={()=>setGapPlan(false)} onApply={(p,target,source)=>{apply(p);setActive(target);if(target!==source){setSelected([source,target]);setMode('平行人生');}}}/>}
- {arrivalGroups.length>0&&<EventArrival key={arrivalScope+':'+at} arrivals={arrivalGroups} project={project} canContinue={at<horizon} onClose={()=>setArrival(null)} onContinue={()=>{setArrival(null);setPlaying(at<horizon);}} returnFocus={opener.current}/>}
+ {arrivalGroups.length>0&&<EventArrival key={arrivalScope+':'+at} arrivals={arrivalGroups} project={project} reduced={presentation.reduced} canContinue={at<horizon} onClose={()=>setArrival(null)} onContinue={()=>{setArrival(null);setPlaying(at<horizon);}} returnFocus={opener.current}/>}
  {gapChoices&&<CashGapChoices onPlan={()=>{setGapChoices(false);setGapPlan(true);}} project={project} scenario={scenario} rows={currentRows} month={at} onClose={()=>setGapChoices(false)} onRewind={m=>{setGapChoices(false);setMonth(m);}} onSource={()=>{setGapChoices(false);if(scenario.parentId)setActive(scenario.parentId);}} onConfirm={confirmGap} returnFocus={opener.current} error=""/>}
  </main>;
 }

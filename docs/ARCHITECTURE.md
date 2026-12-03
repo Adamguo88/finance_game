@@ -104,3 +104,5 @@ Studio目前以React state與共用月份管理工作，財務engine依明確階
 
 ## 事件到達與唯讀回看
 presentation/event-arrival從完整orderEvents排序及當月Snapshot建立深複製投影，eventArrivals只接受同範圍／速度連續播放前進一月；eventsAtMonth供明確手動回看。播放器到達卡牌月先停鐘，再由EventArrival逐張呈現參數與當月全部金流，無中間財務過帳。比較保留scenarioId，不以eventId跨人生去重。首次缺口優先沿用既有入口，不疊模態；後續可手動回看。回看身份綁定Project、範圍與月份，狀態不入Project、revision或history；編輯、匯入與切換使舊狀態失效。此批尚不包含完整逐事件動畫、拖入或真正週期功能。
+
+事件區域由presentation/event-scene對全部LifeEvent型別投影；EventScene用原始Snapshot與明確來源金流繪製圈選及方向，不import或調用變更manager。卡牌直接流保留全表索引與金額，sourceKind=event及sourceId需同時符合；負現金、資產重估與非直接流不另行估計。逐筆／重播僅React視覺索引，有限CSS動畫與reduce不影響月份或保存。

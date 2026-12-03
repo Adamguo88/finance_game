@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {EventArrival as Arrival} from '@/presentation/event-arrival';
 import type {Project} from '@/domain/model';
-import {LifeWorld} from '@/scene/LifeWorld';
+import {EventScene} from './EventScene';
 import {eventNames} from '../event-form';
 import {formatCents as money} from '../money';
 import {useModalFocus} from './FinancialForms';
@@ -16,7 +16,7 @@ function Parameters({value,path=''}:{value:unknown;path?:string}){
  if(typeof value==='object')return <dl className="arrivalParameters">{Object.entries(value as Record<string,unknown>).filter(([key])=>key!=='type').map(([key,v])=><div key={key}><dt>{labels[key]??key}</dt><dd><Parameters value={v} path={key}/></dd></div>)}</dl>;
  return <>{typeof value==='number'&&moneyKeys.has(path)?money(value):typeof value==='boolean'?(value?'是':'否'):typeof value==='string'&&['direction','purpose','relation','kind','rateMode','mode','coveredKinds'].includes(path)?(enumLabels[value]??value):String(value)}</>;
 }
-export function EventArrival({arrivals,project,canContinue,onClose,onContinue,returnFocus}:{arrivals:Arrival[];project:Project;canContinue:boolean;onClose:()=>void;onContinue:()=>void;returnFocus:HTMLElement|null}){
+export function EventArrival({arrivals,project,canContinue,onClose,onContinue,returnFocus,reduced}:{arrivals:Arrival[];project:Project;canContinue:boolean;onClose:()=>void;onContinue:()=>void;returnFocus:HTMLElement|null;reduced:boolean}){
  const cards=arrivals.flatMap(group=>group.events.map(event=>({group,event}))),[index,setIndex]=useState(0),[stage,setStage]=useState<'parameters'|'outcome'>('parameters'),ref=useModalFocus(true,onClose,returnFocus);
  const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus();},[index,stage]);
@@ -26,6 +26,6 @@ export function EventArrival({arrivals,project,canContinue,onClose,onContinue,re
  collect(scenario.profile);collect(scenario.events);
  const itemName=(id:string)=>sourceNames.get(id)??id;
  return <section ref={ref} className="editor" role="dialog" aria-modal="true" aria-label="當月事件回看"><div className="arrivalPanel"><p className="eyebrow">每個選擇，都有它的脈絡</p><p role="status">第 {s.month} 月 · 第 {index+1} / {cards.length} 張 · {scenario.name}</p><h2 ref={heading} tabIndex={-1}>{eventNames[event.type]}</h2><p>月份已暫停。這是已套用排程的唯讀回看，不會再次扣款或新增歷史。</p>
- {stage==='parameters'?<section aria-label="這張卡牌的參數"><h3>你安排的選擇</h3><Parameters value={event}/><button className="primary" onClick={()=>setStage('outcome')}>查看當月生活與資金</button></section>:<section aria-label="當月生活與資金"><LifeWorld snapshot={s} appearance={scenario.presentation} age={scenario.profile.age+Math.floor(s.month/12)}/><h3>同月的生活與資金</h3><p>以下包含這個人生本月全部事件與經常收支，不是這張卡牌的獨立貢獻。</p><p>當月現金 {money(s.cash)} · 本月現金變化 {money(s.cashFlow)} · 負債 {money(s.debt)}</p><div className="tableScroll"><table aria-label="當月實際資金來源"><thead><tr><th>來源</th><th>項目</th><th>類別</th><th>金額（TWD）</th></tr></thead><tbody>{s.flows.map((flow,i)=><tr key={i}><td>{flow.sourceKind==='event'?'卡牌':'初始項目'}：{itemName(flow.sourceId)}<small>（{flow.sourceId}）</small></td><td>{itemName(flow.entityId)}</td><td>{flowLabels[flow.category]??flow.category}</td><td>{money(flow.amount)}</td></tr>)}</tbody></table></div>{!s.flows.length&&<p>本月沒有實際資金流動；狀態改變不一定產生收支。</p>}<button onClick={()=>setStage('parameters')}>返回卡牌參數</button>{index<cards.length-1?<button className="primary" onClick={()=>{setIndex(index+1);setStage('parameters');}}>下一張卡牌</button>:<><p>本月卡牌已回看完畢。</p><button className="primary" disabled={!canContinue} onClick={onContinue}>繼續播放人生</button><button onClick={onClose}>留在本月</button></>}</section>}
+ {stage==='parameters'?<section aria-label="這張卡牌的參數"><h3>你安排的選擇</h3><Parameters value={event}/><button className="primary" onClick={()=>setStage('outcome')}>查看當月生活與資金</button></section>:<section aria-label="當月生活與資金"><EventScene key={scenario.id+':'+event.id} event={event} snapshot={s} scenario={scenario} reduced={reduced}/><h3>同月的生活與資金</h3><p>以下包含這個人生本月全部事件與經常收支，不是這張卡牌的獨立貢獻。</p><p>當月現金 {money(s.cash)} · 本月現金變化 {money(s.cashFlow)} · 負債 {money(s.debt)}</p><div className="tableScroll"><table aria-label="當月實際資金來源"><thead><tr><th>來源</th><th>項目</th><th>類別</th><th>金額（TWD）</th></tr></thead><tbody>{s.flows.map((flow,i)=><tr key={i}><td>{flow.sourceKind==='event'?'卡牌':'初始項目'}：{itemName(flow.sourceId)}<small>（{flow.sourceId}）</small></td><td>{itemName(flow.entityId)}</td><td>{flowLabels[flow.category]??flow.category}</td><td>{money(flow.amount)}</td></tr>)}</tbody></table></div>{!s.flows.length&&<p>本月沒有實際資金流動；狀態改變不一定產生收支。</p>}<button onClick={()=>setStage('parameters')}>返回卡牌參數</button>{index<cards.length-1?<button className="primary" onClick={()=>{setIndex(index+1);setStage('parameters');}}>下一張卡牌</button>:<><p>本月卡牌已回看完畢。</p><button className="primary" disabled={!canContinue} onClick={onContinue}>繼續播放人生</button><button onClick={onClose}>留在本月</button></>}</section>}
  <button onClick={onClose}>略過當月演出，留在本月</button></div></section>;
 }
