@@ -98,3 +98,6 @@ Studio目前以React state與共用月份管理工作，財務engine依明確階
 
 ## 危機候選（#50）
 `gap-decision.ts` 以完整事件清單接既有 changeEvents／forkScenario／parseProject／simulate，不複製財務公式。expenseChange 沿用既有基準月額變更階段、來源追蹤與通膨覆寫規則，和租金／退休預算共用同月目標互斥。工作室草稿可組合各既有編輯器，最後只向真實 Project 提交一次完整候選；中途不寫 DB。播放只讀月末快照的非負→負邊界。完整語意見[危機契約](CASH_GAP_CONTRACT.md)。
+
+## #91 呈現層草稿與時間
+`setup-draft.ts`只保存頁面原始字串／ID／展開／來源，經既有ProfileSchema、createLifeProject及parseProject生成候選，沒有新Project格式或金融公式。`age-month.ts`只換算歲月與既有月索引，MonthInput供全部主月份表單與時間軸共用；提交仍接原始全期間session。三模式／DB／history／revision與鎖定均不變。
