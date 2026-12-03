@@ -9,7 +9,7 @@ export function useModalFocus(open:boolean,onClose:()=>void,returnFocus:HTMLElem
  useEffect(()=>{
   if(!open)return;
   const previous=returnFocus,element=ref.current;
-  const controls=()=>Array.from(element?.querySelectorAll<HTMLElement>('input,button,select,[tabindex="0"]')??[]).filter(control=>!control.hasAttribute('disabled')&&!control.matches(':disabled'));
+  const controls=()=>Array.from(element?.querySelectorAll<HTMLElement>('input,button,select,textarea,summary,a[href],[tabindex="0"]')??[]).filter(control=>!control.hasAttribute('disabled')&&!control.matches(':disabled')&&control.getClientRects().length>0);
   controls()[0]?.focus();
   function keyboard(event:KeyboardEvent){
    if(event.key==='Escape'){event.preventDefault();closeRef.current();}
@@ -25,7 +25,7 @@ export function useModalFocus(open:boolean,onClose:()=>void,returnFocus:HTMLElem
    // Chrome may clear activeElement as soon as the opener becomes inert. Restore only after
    // React removes inert, and never steal focus from a newer modal.
    requestAnimationFrame(()=>{
-    if(previous?.isConnected&&!previous.closest('[inert]')&&!document.querySelector('[aria-modal="true"]'))previous.focus();
+    if(!document.querySelector('[aria-modal="true"]')){const target=previous?.isConnected&&!previous.closest('[inert]')?previous:document.querySelector<HTMLElement>('[data-workspace-focus]');target?.focus();}
    });
   };
  },[open,returnFocus]);

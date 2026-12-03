@@ -1,4 +1,5 @@
 'use client';
+import {MonthInput} from './MonthInput';
 import {useEffect,useRef,useState} from 'react';
 import {getReferences,type InvestmentEvent,type Project,type Scenario} from '@/domain/model';
 import {createEventEditSession} from '@/domain/event-preview';
@@ -18,7 +19,7 @@ export function InvestmentEventEditor({candidateOnly=false,project,scenario,even
  const assets=options.assets.filter(x=>(x.kind==='investment')===(event.type==='investmentTransfer'||event.type==='investmentReturn'));
  return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除投資環境事件':'設定投資與環境'}><div className="familyPanel">{candidateOnly&&<p role="status">正在設定危機候選草稿：此表單確認只加入草稿。返回後仍須預覽並確認整個危機方案，才會更新目前人生。</p>}<h2>{removing?'移除：':''}{eventNames[event.type]}</h2><p>由你明確設定假設，沒有行情、隨機市場或保證收益。投入本金不是收入，重估不產生現金；確認後仍須另按儲存。</p>
  {removing?<><p>移除須完整驗證，不自動刪除相關交易或終止事件。</p><ul>{getReferences(scenario.profile,scenario.events).filter(r=>r.ownerEventId===event.id||r.targetId===event.id||event.type==='investmentStart'&&r.targetId===event.assetId).map((r,i)=><li key={i}>引用 · {options.names.get(r.targetId)??r.targetId}</li>)}</ul><button onClick={preview}>預覽移除投資環境事件</button></>:<form ref={form} noValidate onSubmit={e=>{e.preventDefault();preview();}} onInput={invalidate} onChange={invalidate}>
- <label>發生月份<input name="month" inputMode="numeric" defaultValue={event.month}/></label>
+ <MonthInput startAge={scenario.profile.age} minimum={(scenario.forkMonth??0)+1} defaultValue={event.month} label="發生月份"/>
  {event.type==='investmentStart'&&<label>投資來源名稱<input name="name" maxLength={80} defaultValue={event.name}/></label>}
  {'assetId' in event&&event.type!=='investmentStart'&&<label>指定資產<select name="assetId" aria-label="指定資產" defaultValue={event.assetId}><option value="">請明確選擇</option>{assets.map(x=><option key={x.id} value={x.id}>{x.name} · 第{x.startMonth}月起</option>)}</select></label>}
  {event.type==='investmentTransfer'&&<><label>本金方向<select name="direction" aria-label="本金方向" defaultValue={event.direction}><option value="">請明確選擇</option><option value="in">投入</option><option value="out">贖回</option></select></label>{amount('amount','本金金額',event.amount)}{amount('fee','本次費用',event.fee)}<p>費用另列，投入不享當月期初報酬；贖回不得超過持有值。同月新來源須明選依賴。</p></>}
