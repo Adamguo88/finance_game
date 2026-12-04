@@ -1,5 +1,5 @@
 {
-  "status": "contract-reference-only; production adapter pending",
+  "status": "production-adapter-verified; UI and joint acceptance pending",
   "units": "integer TWD cents; rate ppm; month ends exclusive",
   "cases": [
     {

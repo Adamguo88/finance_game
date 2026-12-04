@@ -42,3 +42,10 @@ export function validateAssumptions(profile:Profile,events:LifeEvent[],ctx:Conte
  for(const e of events)if(e.type==='assetRevalue'&&(periods.get(JSON.stringify(['asset',e.assetId]))??[]).some(x=>e.month>=x.start&&e.month<x.end))throw Error('單次價格與比例重估同月互斥');
  return ends;
 }
+
+/** Shared principal conversion for single and recurring input; posting/fees remain in the one engine. */
+export function investmentMovement(value:bigint,amount:number,direction:'in'|'out'){
+ const principal=BigInt(amount),sign=direction==='in'?1n:-1n;
+ if(direction==='out'&&principal>value)throw Error('贖回超過當時投資持有值');
+ return {value:value+sign*principal,cash:-sign*principal};
+}

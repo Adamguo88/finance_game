@@ -2,9 +2,9 @@
 
 ## 範圍與階段
 
-最小產品為recurringExpense（週期支出）、recurringInvestment（定期投資投入）及recurringEnd（明確終止）。不藉重複單次卡／每月expense或時間軸裝飾宣告週期完成。不新增另一模型、版本分派、後端或隨機值。本文先定規則及固定參考，尚不表示strict EventSchema、simulate或表單已支援新卡。
+最小產品為recurringExpense（週期支出）、recurringInvestment（定期投資投入）及recurringEnd（明確終止）。不藉重複單次卡／每月expense或時間軸裝飾宣告週期完成。不新增另一模型、版本分派、後端或隨機值。三類strict事件、引用及simulate已接入本機生產核心並通過C01–C08 adapter；三張真實表單、週期軌道及完整聯合操作仍待續，不代表產品完成。
 
-原始參數及固定算例見[週期參考](fixtures/recurring-reference.json)。日期排程 helper 是同一核心將使用的純工具；財務expected要由生產adapter逐項驗證後才能記為已實作。原35類事件的金額、順序及既定expected保持不變。
+原始參數及固定算例見[週期參考](fixtures/recurring-reference.json)。日期排程 helper 是同一核心將使用的純工具；財務expected已由recurring-core生產adapter逐項驗證，原expected沒有修改；狀態標記只改為核心已驗證／UI待續。原35類事件的金額、順序及既定expected保持不變。
 
 ## 原始輸入
 
@@ -32,7 +32,7 @@ recurringEnd須在原卡建立月之後，不晚於H，且早於原終點；每�
 
 1. 階段0：建立計畫、明確終止及既有狀態／來源／環境假設。建立依賴仍需滿足原同月phase規則；dependsOn不代表對未來每次執行建立新的事件依賴。
 2. 既有月初投資報酬與資產成長先處理，再進行階段2投入；新投入不提前享有本月月初報酬，沿用既有investmentTransfer語意。
-3. 階段1原貸款利息不變。階段2同一pending佇列加入到期操作：週期投資屬category3（與既有投資／購買同群），週期支出屬category4；收入／借款0、出售1、全清／再融資2的既有順序不變。
+3. 階段1原貸款利息不變。階段2同一pending佇列加入到期操作：週期投資屬category3（與既有投資／購買同群），週期支出屬category4；一次收入／新增借款0、出售1、全清／再融資2的既有順序不變；理賠給付仍沿既有category4，不因金流為正就重排到0。
 4. 同群沿用(origin.sequence、origin.month、index、origin.id)排序；週期index為原次序的0基索引，直接單次仍為-1，家庭一次成本仍保留原陣列索引。未改舊型別排序或用名稱決定優先。
 5. 階段3經常收支、階段4常規還款／部分還本不變。計畫不得另建立月度expense來源再重複扣一次。
 
@@ -61,3 +61,7 @@ manager仍一次驗完整候選、current與全部history、引用及simulate。
 ## 交付與驗收
 
 先鎖本契約、固定數字與日期helper；再交strict模型／引用及同一生產金流adapter；接三張真實表單、完整預覽、來源、世界、週期與長約軌道、分支／保存還原及三桌面鍵鼠。生產adapter逐項跑固定expected，不以改expected掩蓋問題。#92／#51完整垂直操作及必要驗證／同SHA發布完成才結案；文件與底層不算產品完成，真人／多瀏覽器／硬體分列。
+
+## 已接生產核心的快照規則
+
+Snapshot.recurringPlans只列當月已建立的計畫，含已執行次數、當月本金／費用、累計本金／費用與來源ID。expense的paidAmount不含paidFee；investment的paidAmount是累計投入，不是市值或收入。當月狀態與nextMonth依本月已生效的終止決定，未來終止卡不洩漏成過去快照的已終止狀態；完整未來取消軌道仍由原始事件與resolveState.cycles的有效日期投影。這讓父子終止前的完整快照保持一致，未來到期的真實過帳仍由完整已驗證排程決定。

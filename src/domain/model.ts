@@ -1,3 +1,4 @@
+import {resolveCycleSchedule,type ResolvedCycle} from './cycle-schedule';
 import {validateAssumptions} from './investment';
 import {transportCollateral,validateTransportState} from './transport';
 import {z} from 'zod';
@@ -68,7 +69,15 @@ export const InvestmentEventSchema=z.discriminatedUnion('type',[
 ]);
 export type InvestmentEvent=z.infer<typeof InvestmentEventSchema>;
 export function isInvestmentEvent(e:LifeEvent):e is InvestmentEvent{return InvestmentEventSchema.options.some(x=>x.shape.type.value===e.type);}
+const CycleScheduleSchema=z.object({firstMonth:month,intervalMonths:z.number().int().min(1).max(120),endMonth:familyEnd}).strict();
+export const RecurringEventSchema=z.discriminatedUnion('type',[
+ z.object({...envelope,type:z.literal('recurringExpense'),planId:id,flowId:id,name,amount:money.positive(),fee:money,memberId:id.nullable(),schedule:CycleScheduleSchema}).strict(),
+ z.object({...envelope,type:z.literal('recurringInvestment'),planId:id,name,assetId:id,amount:money.positive(),fee:money,schedule:CycleScheduleSchema}).strict(),
+ z.object({...envelope,type:z.literal('recurringEnd'),planId:id}).strict()
+]);
+export type RecurringPlan=z.infer<typeof RecurringEventSchema> & {type:'recurringExpense'|'recurringInvestment'};
 export const EventSchema=z.discriminatedUnion('type',[
+ ...RecurringEventSchema.options,
  ...InvestmentEventSchema.options,
  ...FinancialEventSchema.options,
  ...TransportEventSchema.options,
@@ -103,7 +112,7 @@ export type Scenario=z.infer<typeof ScenarioSchema>;
 export type Liability=z.infer<typeof LiabilitySchema>;
 export type Schedule=z.infer<typeof ScheduleSchema>;
 
-type Kind='income'|'expense'|'asset'|'liability'|'member'|'plan'|'flow'|'policy'|'loss';
+type Kind='income'|'expense'|'asset'|'liability'|'member'|'plan'|'flow'|'policy'|'loss'|'cycle';
 export interface Reference{ownerEventId:string|null;ownerId:string;targetId:string;targetKind:Kind|'event';reason:string}
 /** References remain useful on an invalid deletion candidate; no validation or mutation is performed here. */
 export function getReferences(profile:Profile,events:readonly LifeEvent[]):Reference[]{
@@ -113,7 +122,7 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
  for(const e of events){
   if(e.type==='assumptionEnd')add(e.id,e.id,e.assumptionEventId,'event','assumption-target');
   if(e.type==='expenseInflation')for(const key of e.expenseIds)add(e.id,e.id,key,'expense','inflation-target');
-  if('assetId' in e&&['investmentTransfer','investmentReturn','assetGrowth','assetRevalue'].includes(e.type))add(e.id,e.id,e.assetId,'asset','valuation-target');
+  if('assetId' in e&&['investmentTransfer','investmentReturn','assetGrowth','assetRevalue','recurringInvestment'].includes(e.type))add(e.id,e.id,e.assetId,'asset','valuation-target');
   if(e.type==='loanRateChange')add(e.id,e.id,e.liabilityId,'liability','rate-target');
   for(const dependency of e.dependsOn)add(e.id,e.id,dependency,'event','dependency');
   if('incomeId' in e)add(e.id,e.id,e.incomeId,'income','income-target');
@@ -128,6 +137,7 @@ export function getReferences(profile:Profile,events:readonly LifeEvent[]):Refer
   if(e.type==='policyEnd'||e.type==='medicalLoss'&&e.policyId!==null)add(e.id,e.id,e.policyId!,'policy','policy-target');
   if(e.type==='claimPayment')add(e.id,e.id,e.lossId,'loss','loss-target');
   if(isCareerEvent(e)){for(const key of e.stopIncomeIds)add(e.id,e.id,key,'income','career-stop');for(const x of e.budgetChanges)add(e.id,e.id,x.expenseId,'expense','career-budget');}
+  if(e.type==='recurringEnd')add(e.id,e.id,e.planId,'cycle','cycle-target');
   if(e.type==='familyPlanEnd')add(e.id,e.id,e.planId,'plan','plan-target');
   if(e.type==='sellAsset'){add(e.id,e.id,e.assetId,'asset','sale-asset');for(const x of e.settlements)add(e.id,e.id,x.liabilityId,'liability','sale-settlement');for(const x of e.stopExpenseIds)add(e.id,e.id,x,'expense','stop-holding');}
   if(e.type==='borrow'&&e.securedAssetId!==null)add(e.id,e.liabilityId,e.securedAssetId,'asset','borrowing-collateral');
@@ -165,6 +175,7 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(eventMap.has(e.id))throw Error('事件 ID 重複');eventMap.set(e.id,e);
   if(e.month>H)throw Error('事件超出人生終點');
   const slot=JSON.stringify([e.month,e.sequence]);if(slots.has(slot))throw Error('同月 sequence 重複');slots.add(slot);
+  if(e.type==='recurringExpense'||e.type==='recurringInvestment'){if(e.schedule.firstMonth<e.month)throw Error('週期首次不可早於建立月份');resolveCycleSchedule(e.schedule,H);define(e.planId,'cycle',e.type,e.month,e.schedule.endMonth,e.id);if(e.type==='recurringExpense')define(e.flowId,'flow','recurring-expense',e.month,e.schedule.endMonth,e.id,null,e.planId);}
   if(e.type==='investmentStart')define(e.assetId,'asset','investment',e.month,null,e.id);
   if(e.type==='policyStart'){if(new Set(e.coveredKinds).size!==e.coveredKinds.length)throw Error('保障類型不可重複');define(e.policyId,'policy','insurance',e.month,e.endMonth,e.id);define(e.premium.expenseId,'expense','premium',e.month,e.endMonth,e.id,null,null,e.policyId);}
   if(e.type==='medicalLoss'){if(e.excluded>e.amount)throw Error('排除額不可超過全額損失');define(e.lossId,'loss',e.kind,e.month,null,e.id);}
@@ -218,6 +229,7 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
  const ends=new Map<string,{month:number;eventId:string}>();
  function end(key:string,kind:Kind,e:LifeEvent,subtype?:string){const d=get(key,kind);if(subtype&&d.subtype!==subtype)throw Error('終止目標種類不符');if(d.policyId!==null&&e.type==='expenseEnd')throw Error('連結保費跟隨保障期間，請終止保障');if(e.month<=d.start||e.month>=d.end)throw Error('目標尚未生效或已終止，不可同月啟閉');if(ends.has(key))throw Error('同一目標有重複／衝突終止');ends.set(key,{month:e.month,eventId:e.id});}
  for(const e of events){
+  if(e.type==='recurringEnd')end(e.planId,'cycle',e);
   if(e.type==='policyEnd')end(e.policyId,'policy',e);
   if(e.type==='memberEnd')end(e.memberId,'member',e);
   if(e.type==='incomeEnd')end(e.incomeId,'income',e);
@@ -265,9 +277,16 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   const member=get(d.memberId,'member');
   if(d.start<member.start||until>effectiveEnd(d.memberId))throw Error('成員期間未涵蓋仍有效的收入／費用，請明確處理引用');
  }
+ const cycles=new Map<string,{event:RecurringPlan;schedule:ResolvedCycle}>();
+ for(const e of events)if(e.type==='recurringExpense'||e.type==='recurringInvestment'){
+  const schedule=resolveCycleSchedule(e.schedule,H,ends.get(e.planId)?.month??null);
+  if(e.type==='recurringInvestment'){target(e.assetId,'asset',e.month,'investment');if(schedule.lastMonth!==null)target(e.assetId,'asset',schedule.lastMonth,'investment');}
+  else if(e.memberId!==null){target(e.memberId,'member',e.month);if(schedule.lastMonth!==null)target(e.memberId,'member',schedule.lastMonth);}
+  cycles.set(e.planId,{event:e,schedule});
+ }
  const transport=validateTransportState(profile,events,{definitions,ends,effectiveEnd,target});
  const assumptions=validateAssumptions(profile,events,{definitions,effectiveEnd});
- return {definitions,ends,effectiveEnd,transport,assumptions};
+ return {definitions,ends,effectiveEnd,transport,assumptions,cycles};
 }
 export function validateScenario(input:unknown):Scenario{
  const s=ScenarioSchema.parse(input),H=(90-s.profile.age)*12;

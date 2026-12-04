@@ -1,4 +1,5 @@
-import {isAssumption} from './investment';
+import {cycleOccurrenceIndex,resolveCycleSchedule} from './cycle-schedule';
+import {isAssumption,investmentMovement} from './investment';
 import {validateSaleSettlements} from './transport';
 import {validateScenario,resolveState,eventPhase,eventOncePriority,isCareerEvent,isTransportEvent,MAX_MONEY,type Scenario,type LifeEvent,type Schedule} from './model';
 
@@ -25,7 +26,9 @@ export interface PolicySnapshot{name:string;active:boolean;startMonth:number;end
 export interface LossSnapshot{name:string;kind:'medical'|'accident';month:number;gross:number;excluded:number;policyId:string|null;approvalReason:'covered'|'uninsured'|'excluded-kind';approved:number;paid:number;outstanding:number;originEventId:string;lastPaymentEventId:string|null}
 export interface InsuranceSnapshot{policies:Record<string,PolicySnapshot>;losses:Record<string,LossSnapshot>}
 export interface AssumptionSnapshot{type:'investmentReturn'|'expenseInflation'|'assetGrowth';targets:string[];monthlyRatePpm:number;startMonth:number;endMonth:number;active:boolean;endedByEventId:string|null}
+export interface RecurringSnapshot{name:string;type:'recurringExpense'|'recurringInvestment';originEventId:string;createdMonth:number;firstMonth:number;intervalMonths:number;endMonth:number|null;effectiveEnd:number;active:boolean;nextMonth:number|null;postedCount:number;monthAmount:number;monthFee:number;paidAmount:number;paidFee:number;endedByEventId:string|null}
 export interface Snapshot{
+ recurringPlans:Record<string,RecurringSnapshot>;
  assumptions:Record<string,AssumptionSnapshot>;
  insurance:InsuranceSnapshot;career:CareerSnapshot;month:number;cash:number;assets:number;debt:number;netWorth:number;income:number;expenses:number;payment:number;interest:number;cashFlow:number;gap:boolean;employed:boolean;ownsHome:boolean;
  items:{incomes:Record<string,ItemSnapshot>;expenses:Record<string,ItemSnapshot>;assets:Record<string,ItemSnapshot>;liabilities:Record<string,ItemSnapshot>};flows:CashFlow[];effects:Effect[];members:Record<string,MemberSnapshot>;familyPlans:Record<string,FamilyPlanSnapshot>;
@@ -60,6 +63,7 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
  const members=new Map<string,MemberSnapshot>();
  for(const m of p.members??[])members.set(m.id,{name:m.name,relation:m.relation,active:true,startMonth:0,endMonth:m.endMonth,originEventId:null,lastStateEventId:null});
  const plans=new Map<string,{event:Extract<LifeEvent,{type:'familyCostPlan'}>;paid:bigint}>();
+ const cycles=new Map<string,{event:import('./model').RecurringPlan;postedCount:number;paidAmount:bigint;paidFee:bigint;lastPostMonth:number}>();
  const policies=new Map<string,{event:Extract<LifeEvent,{type:'policyStart'}>;end:number|null;remaining:bigint;reserved:bigint;paidPremium:bigint;lastStateEventId:string}>();
  const losses=new Map<string,{event:Extract<LifeEvent,{type:'medicalLoss'}>;approved:bigint;paid:bigint;approvalReason:LossSnapshot['approvalReason'];lastPaymentEventId:string|null}>();
 
@@ -76,6 +80,7 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
    const current=events.filter(e=>e.month===month);
    // Phase 0: explicit lifecycle changes. Source periods are compiled without rewriting input.
    for(const e of current){
+    if(e.type==='recurringExpense'||e.type==='recurringInvestment')cycles.set(e.planId,{event:e,postedCount:0,paidAmount:0n,paidFee:0n,lastPostMonth:-1});
     if(e.type==='investmentStart')assets.push({id:e.assetId,value:0n,start:month,end:null,kind:'investment',...source(e.assetId),originEventId:e.id,lastStateEventId:e.id});
     if(e.type==='loanRateChange'){const loan=loans.find(x=>x.id===e.liabilityId);if(!loan||!loan.schedule||loan.value<=0n||loan.remaining<=0)throw Error('貸款已清償，不能變更利率');loan.schedule={...loan.schedule,annualRatePpm:e.annualRatePpm};loan.due=BigInt(loanPayment(safe(loan.value),e.annualRatePpm,loan.remaining));loan.lastStateEventId=e.id;}
     if(e.type==='policyStart'){policies.set(e.policyId,{event:e,end:e.endMonth,remaining:BigInt(e.cap),reserved:0n,paidPremium:0n,lastStateEventId:e.id});const x=e.premium;expenses.push({id:x.expenseId,value:BigInt(x.amount),start:e.month,end:e.endMonth,kind:'premium',policyId:e.policyId,sourceId:e.id,sourceKind:'event',originEventId:e.id,lastStateEventId:e.id});}
@@ -122,10 +127,11 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
    for(const loan of loans)accrued.set(loan.id,accrue(loan));
    // Phase 2: dependencies first; ready income/borrowing, sale, payoff/refinance, purchase, then expense.
    // Future plan costs retain their origin's sequence/month/array index.
-   type Operation={origin:LifeEvent;index:number;category:number;entityId:string;amount?:number;planId?:string};
+   type Operation={origin:LifeEvent;index:number;category:number;entityId:string;amount?:number;planId?:string;cyclePlanId?:string};
    const pending:Operation[]=[];
    for(const e of current){if(e.type==='investmentTransfer')pending.push({origin:e,index:-1,category:3,entityId:e.assetId});if(e.type==='medicalLoss'||e.type==='claimPayment')pending.push({origin:e,index:-1,category:4,entityId:e.type==='medicalLoss'?e.lossId:e.flowId});if(e.type==='buyHouse'||isTransportEvent(e)&&eventPhase(e)===2)pending.push({origin:e,index:-1,category:oncePriority(e),entityId:'assetId' in e?e.assetId:e.liabilityId});if(e.type==='oneOffCashflow')pending.push({origin:e,index:-1,category:e.direction==='income'?0:4,entityId:e.flowId,amount:e.amount});}
    for(const [planId,{event:e}]of plans)if(month<lifecycle.effectiveEnd(planId))e.oneOffs.forEach((x,index)=>{if(x.month===month)pending.push({origin:e,index,category:4,entityId:x.flowId,amount:x.amount,planId});});
+   for(const [planId,{event:e}]of cycles){const index=cycleOccurrenceIndex(lifecycle.cycles.get(planId)!.schedule,month);if(index!==null)pending.push({origin:e,index,category:e.type==='recurringInvestment'?3:4,entityId:e.type==='recurringInvestment'?e.assetId:e.flowId,amount:e.amount,cyclePlanId:planId});}
    const done=new Set<string>();
    // Non-phase2 origins have already been applied. Phase2 dependencies gate all own operations.
    const available=(op:Operation)=>op.origin.dependsOn.every(id=>{const dependency=events.find(e=>e.id===id)!;return dependency.month<month||eventPhase(dependency)===0||done.has(id);});
@@ -139,10 +145,9 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
     const ready=pending.filter(available).sort((a,b)=>a.category-b.category||a.origin.sequence-b.origin.sequence||a.origin.month-b.origin.month||a.index-b.index||a.origin.id.localeCompare(b.origin.id,'en'));
     if(!ready.length)throw Error('一次收支依賴無法執行');
     const op=ready[0];pending.splice(pending.indexOf(op),1);const e=op.origin;
-    if(e.type==='investmentTransfer'){
-     const asset=assets.find(x=>x.id===e.assetId)!,amount=BigInt(e.amount),eventSource={id:e.assetId,sourceId:e.id,sourceKind:'event' as const};
-     if(e.direction==='out'&&amount>asset.value)throw Error('贖回超過當時投資持有值');
-     const direction=e.direction==='in'?1n:-1n;asset.value+=direction*amount;safe(asset.value);asset.lastStateEventId=e.id;post(eventSource,'investmentTransfer',-direction*amount);fee(e.assetId,e.id,e.fee);
+    if(e.type==='investmentTransfer'||e.type==='recurringInvestment'){
+     const asset=assets.find(x=>x.id===e.assetId)!,eventSource={id:e.assetId,sourceId:e.id,sourceKind:'event' as const},movement=investmentMovement(asset.value,e.amount,e.type==='recurringInvestment'?'in':e.direction);
+     asset.value=movement.value;safe(asset.value);asset.lastStateEventId=e.id;post(eventSource,'investmentTransfer',movement.cash);fee(e.assetId,e.id,e.fee);
     }else if(e.type==='buyHouse'||e.type==='buyVehicle'){
     const eventSource={sourceId:e.id,sourceKind:'event' as const};
     if(e.loan){
@@ -182,8 +187,10 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
      const amount=BigInt(op.amount!),direction=op.category===0?1n:-1n;
      post({id:op.entityId,sourceId:e.id,sourceKind:'event'},direction===1n?'income':'expense',direction*amount);
      if(direction===1n)income+=amount;else expense+=amount;
+     if(e.type==='recurringExpense')fee(e.flowId,e.id,e.fee);
      if(op.planId){const plan=plans.get(op.planId)!;plan.paid+=amount;safe(plan.paid);}
     }
+    if(op.cyclePlanId&&(e.type==='recurringExpense'||e.type==='recurringInvestment')){const cycle=cycles.get(op.cyclePlanId)!;cycle.postedCount++;cycle.paidAmount+=BigInt(e.amount);cycle.paidFee+=BigInt(e.fee);cycle.lastPostMonth=month;safe(cycle.paidAmount);safe(cycle.paidFee);}
     if(!pending.some(x=>x.origin.id===e.id))done.add(e.id);
    }
    for(const item of incomes){
@@ -227,10 +234,14 @@ export function simulate(input:Scenario,horizon=(90-input.profile.age)*12):Snaps
    const monthCost=flows.filter(f=>costEntities.has(f.entityId)&&f.category==='expense').reduce((n,f)=>n-BigInt(f.amount),0n);
    return [id,{name:e.name,memberId:e.memberId,purpose:e.purpose,active,stageActive:active&&e.stages.some(x=>month>=x.startMonth&&month<lifecycle.effectiveEnd(x.expenseId)),originEventId:e.id,endedByEventId:ended&&month>=ended.month?ended.eventId:null,monthCost:safe(monthCost),paidCost:safe(paid)}];
   }));
+  const recurringPlans:Record<string,RecurringSnapshot>=Object.fromEntries([...cycles].map(([id,c])=>{
+   const e=c.event,ending=lifecycle.ends.get(id),ended=ending&&month>=ending.month?ending:null,visible=resolveCycleSchedule(e.schedule,(90-p.age)*12,ended?.month??null),nextIndex=Math.max(0,Math.floor((month-e.schedule.firstMonth)/e.schedule.intervalMonths)+1),next=e.schedule.firstMonth+nextIndex*e.schedule.intervalMonths;
+   return [id,{name:e.name,type:e.type,originEventId:e.id,createdMonth:e.month,firstMonth:e.schedule.firstMonth,intervalMonths:e.schedule.intervalMonths,endMonth:e.schedule.endMonth,effectiveEnd:visible.effectiveEnd,active:month<visible.effectiveEnd,nextMonth:next<visible.effectiveEnd?next:null,postedCount:c.postedCount,monthAmount:c.lastPostMonth===month?e.amount:0,monthFee:c.lastPostMonth===month?e.fee:0,paidAmount:safe(c.paidAmount),paidFee:safe(c.paidFee),endedByEventId:ended?.eventId??null}];
+  }));
   const assetTotal=assets.reduce((sum,item)=>sum+item.value,0n),debt=loans.reduce((sum,item)=>sum+item.value,0n);
   const insurance:InsuranceSnapshot={policies:Object.fromEntries([...policies].map(([id,p])=>{const e=p.event,item=expenses.find(x=>x.id===e.premium.expenseId)!,enabled=active(item,month);return [id,{name:e.name,active:enabled,startMonth:e.month,endMonth:p.end,coveredKinds:[...e.coveredKinds],deductible:e.deductible,shareBps:e.shareBps,cap:e.cap,remainingCap:safe(p.remaining),reserved:safe(p.reserved),premiumExpenseId:e.premium.expenseId,declaredPremium:e.premium.amount,monthlyPremium:enabled?safe(item.value):0,monthPremium:safe(expenseValues.get(item.id)??0n),paidPremium:safe(p.paidPremium),originEventId:e.id,lastStateEventId:p.lastStateEventId}];})),losses:Object.fromEntries([...losses].map(([id,l])=>[id,{name:l.event.name,kind:l.event.kind,month:l.event.month,gross:l.event.amount,excluded:l.event.excluded,policyId:l.event.policyId,approvalReason:l.approvalReason,approved:safe(l.approved),paid:safe(l.paid),outstanding:safe(l.approved-l.paid),originEventId:l.event.id,lastPaymentEventId:l.lastPaymentEventId}]))};
   const assumptions:Record<string,AssumptionSnapshot>=Object.fromEntries(events.filter(isAssumption).filter(e=>e.month<=month).map(e=>{const ending=lifecycle.assumptions.get(e.id),endMonth=Math.min(e.endMonth??((90-p.age)*12+1),ending?.month??Infinity);return [e.id,{type:e.type,targets:e.type==='expenseInflation'?[...e.expenseIds]:[e.assetId],monthlyRatePpm:e.monthlyRatePpm,startMonth:e.month,endMonth,active:month<endMonth,endedByEventId:ending&&month>=ending.month?ending.eventId:null}];}));
-  rows.push({assumptions,insurance,career:{...career},month,cash:safe(cash),assets:safe(assetTotal),debt:safe(debt),netWorth:safe(cash+assetTotal-debt),income:safe(income),expenses:safe(expense),payment:safe(payment),interest:safe(interest),cashFlow:safe(cash-opening),gap:cash<0n,employed:month===0?incomes.some(x=>active(x,month)&&x.kind==='salary'&&x.value>0n):incomes.some(x=>x.kind==='salary'&&(incomeValues.get(x.id)??0n)>0n),ownsHome:assets.some(x=>x.kind==='property'&&active(x,month)),items:{incomes:snapshots(incomes,'income'),expenses:snapshots(expenses,'expense'),assets:snapshots(assets,'asset'),liabilities:snapshots(loans,'liability')},flows,effects,members:memberSnapshot,familyPlans});
+  rows.push({recurringPlans,assumptions,insurance,career:{...career},month,cash:safe(cash),assets:safe(assetTotal),debt:safe(debt),netWorth:safe(cash+assetTotal-debt),income:safe(income),expenses:safe(expense),payment:safe(payment),interest:safe(interest),cashFlow:safe(cash-opening),gap:cash<0n,employed:month===0?incomes.some(x=>active(x,month)&&x.kind==='salary'&&x.value>0n):incomes.some(x=>x.kind==='salary'&&(incomeValues.get(x.id)??0n)>0n),ownsHome:assets.some(x=>x.kind==='property'&&active(x,month)),items:{incomes:snapshots(incomes,'income'),expenses:snapshots(expenses,'expense'),assets:snapshots(assets,'asset'),liabilities:snapshots(loans,'liability')},flows,effects,members:memberSnapshot,familyPlans});
  }
  return rows;
 }

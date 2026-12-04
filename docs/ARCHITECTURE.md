@@ -5,7 +5,7 @@
 建立分項Profile → Scenario／事件 → 原子Scenario Manager → 純財務引擎 → 月度Snapshot → 共用播放器／時間軸／Scene Mapper／回顧與比較。React管理工作與介面，財務domain不依賴React、DOM、Dexie或視覺模組。只在劇本改變時重算；播放讀取月份快照。
 
 ## 介面
-- `model.ts`：Profile、Scenario、LifeEvent strict schemas；三十四類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
+- `model.ts`：Profile、Scenario、LifeEvent strict schemas；三十八類strict事件，均由同一simulate計算、家庭成員／計畫與穩定實體ID。`engine.ts`：simulate、loanPayment、orderEvents及Snapshot。
 - `project.ts`：Project `{format:'life-studio',scenarios}`，parseProject／importProject／exportProject。整體2MB、樹關係、每個current/history全期間數值均驗證。
 - `scenarios.ts`：forkScenario、changeState／Events／Profile，接完整Project及`{scenarioId,revision}`。引用重指定在一次候選提交；只產生一個歷史，失敗／no-op不增加歷史。
 - `event-preview.ts`：createEventEditSession／createStateEditSession。保存完整來源簽章；確認核對整個工作，cancel後不可確認；不寫DB。
@@ -25,7 +25,7 @@ fork複製全部排程／外觀，parentId與forkMonth保留；子方案不讀�
 家庭、交通、退休、醫療與投資核心已加入同一模型與運算；後續能力繼續擴充同一模型與事件handler，不建立另一套工作室或引擎分派。新規則先定義算例、同月順序及引用／期間驗證，再交產品垂直流程。公式變更必須明示文件與算例差異，不以改expected掩蓋錯誤。現階段不維護舊存檔相容層。
 
 ## 家庭核心
-Profile可帶members，沒有設定時不推測；EventSchema是唯一三十四事件union（含家庭及交通／負債）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
+Profile可帶members，沒有設定時不推測；EventSchema是唯一三十八事件union（含原35類及三類週期事件）。FinancialEvent是原四類財務卡的型別子集，不選擇另一模型或引擎。resolveState共用定義／引用／有效期間檢查，eventPhase與一次收支ready排序決定財務順序。成員／計畫結束在當月才改快照狀態，保留分支之前的快照不變。
 
 getReferences／referenceKey列出明確引用；changeStateWithReferences一次修改定義及被選引用，重用完整Project／全期間／history驗證，不提交中間狀態。createStateEditSession另提供familyMonths、changedFamilyMonths與firstFamilyChangedMonth，金額為0的家庭變更亦可預覽。
 
@@ -109,6 +109,6 @@ presentation/event-arrival從完整orderEvents排序及當月Snapshot建立深�
 
 新卡拖放盤共用eventCatalog，編輯時間軸以目前手勢token及Scenario物件身份辨識來源，切換／變更後舊手勢失效。timeline-drop只換算與驗證目標月；page.add以current=目標月-1重用原工廠，仍進入原編輯器及完整候選session。鍵盤選卡／年齡月份走同一路徑，不直接提交事件。收合盤不建立內部表單，避免影響既有時間定位與鍵盤；焦點進入新卡參數時暫停播放。
 
-## #92契約與日期底座（尚未接生產事件）
+## #92週期核心與日期排程（UI待續）
 
-[週期契約](RECURRING_CONTRACT.md)定義三類卡牌、原始重複參數、引用／實際到期有效期、容量與同月階段。cycle-schedule只驗原始日期並產生有界月份／原次序索引：單月查詢O(1)，列表至多864筆，不展開events或寫金流。C01–C08仍為contract-reference-only，財務expected尚待生產adapter驗證；strict EventSchema及simulate仍為原35類，不能匯入新週期事件或宣稱產品可用。後續在同一核心接線，既有參數與金流不因底座改變。
+[週期契約](RECURRING_CONTRACT.md)定義三類卡牌、原始重複參數、引用／實際到期有效期、容量與同月階段。cycle-schedule只驗原始日期並產生有界月份／原次序索引：單月查詢O(1)，列表至多864筆，不展開events或寫金流。三類strict週期事件與cycle／flow定義、建立依賴、實際最後到期的來源期間及明確終止已接resolveState與simulate。C01–C08全部由生產adapter跑原expected；快照recurringPlans只列已建立／已過帳及當月已生效終止，完整未來排程另由cycles投影。investmentMovement共用單次與定期本金轉換，fee沿用同一engine處理，舊35類結果保持。三張表單、週期軌道及到期演出仍待續，不宣稱完整產品可用。

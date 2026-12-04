@@ -6,6 +6,8 @@ import {simulate} from '@/domain/engine';
 export interface MemoirEntry {id:string;kind:'start'|'event'|'branch'|'gap'|'end';month:number;title:string;description:string;origin:string;locked:boolean;future:boolean;snapshot:Snapshot;order:number}
 const money=(n:number)=>new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:2}).format(n/100);
 function describe(event:LifeEvent,scenario:Scenario){const investmentName=(id:string)=>investmentOptions(scenario).names.get(id)??id;const name=(id:string,kind:'member'|'income'|'expense')=>sourceOptions(scenario,kind).find(x=>x.id===id)?.name??id;switch(event.type){
+ case 'recurringExpense':case 'recurringInvestment':return {title:event.type==='recurringExpense'?'週期支出計畫':'定期投入計畫',description:`${event.name}：首次第 ${event.schedule.firstMonth} 月，每 ${event.schedule.intervalMonths} 月一次，每次 ${money(event.amount)}、費用 ${money(event.fee)}；結束月 ${event.schedule.endMonth??'模型終點之後'} 不含，未來不提前入帳。`};
+ case 'recurringEnd':return {title:'週期計畫終止',description:`計畫 ${event.planId} 從第 ${event.month} 月停止未來到期，不退還已付。`};
  case 'investmentStart':return {title:'投資來源建立',description:`${event.name}：從零持有值建立，不自動投入本金。`};
  case 'investmentTransfer':return {title:'投資本金轉換',description:`${investmentName(event.assetId)}：${event.direction==='in'?'投入':'贖回'} ${money(event.amount)}，費用 ${money(event.fee)}；本金不當收入。`};
  case 'investmentReturn':case 'assetGrowth':case 'expenseInflation':return {title:'明確環境假設',description:`${event.type==='expenseInflation'?event.expenseIds.map(investmentName).join('、'):investmentName(event.assetId)}；月比例 ${event.monthlyRatePpm/10000}%，第 ${event.month} 月至 ${event.endMonth??'模型終點'}（結束月不含），依原始來源及明確終止計算。`};
