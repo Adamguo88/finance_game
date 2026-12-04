@@ -13,12 +13,12 @@
 
 | 畫面 | 預覽 | 狀態 |
 |---|---|---|
-| 遊戲入口：開始與繼續 | [查看設計](https://p.superdesign.dev/draft/b4fca53e-b8b1-4ba9-a7ab-55688a394514) | v2 · 待使用者審閱 |
-| 真實資料：基線與分項 | [查看設計](https://p.superdesign.dev/draft/b59a4532-163b-48fb-907d-fc6721ecbdd0) | v2 · 待使用者審閱 |
-| 建立模擬：來源與五步確認 | [查看設計](https://p.superdesign.dev/draft/2cc87a49-a7a9-48b7-a4ee-127e03f658a8) | v2 · 待使用者審閱 |
-| 人生歷程：時間與決策來源 | [查看設計](https://p.superdesign.dev/draft/a48ec3e3-d40f-42c9-901b-a4bb4559894d) | v2 · 待使用者審閱 |
-| 平行人生：兩種選擇比較 | [查看設計](https://p.superdesign.dev/draft/052e1126-3bf9-4aa3-a293-a522215f7b8c) | v2 · 待使用者審閱 |
-| 存檔與設定：保存及替換保護 | [查看設計](https://p.superdesign.dev/draft/19a3716a-d28b-43a4-b7a8-21645b0ad59e) | v2 · 待使用者審閱 |
+| 遊戲入口：開始與繼續 | [查看設計](https://p.superdesign.dev/draft/b4fca53e-b8b1-4ba9-a7ab-55688a394514) | v2 · 已依使用者授權接續實作 |
+| 真實資料：基線與分項 | [查看設計](https://p.superdesign.dev/draft/b59a4532-163b-48fb-907d-fc6721ecbdd0) | v2 · 已依使用者授權接續實作 |
+| 建立模擬：來源與五步確認 | [查看設計](https://p.superdesign.dev/draft/2cc87a49-a7a9-48b7-a4ee-127e03f658a8) | v2 · 已依使用者授權接續實作 |
+| 人生歷程：時間與決策來源 | [查看設計](https://p.superdesign.dev/draft/a48ec3e3-d40f-42c9-901b-a4bb4559894d) | v2 · 已依使用者授權接續實作 |
+| 平行人生：兩種選擇比較 | [查看設計](https://p.superdesign.dev/draft/052e1126-3bf9-4aa3-a293-a522215f7b8c) | v2 · 已依使用者授權接續實作 |
+| 存檔與設定：保存及替換保護 | [查看設計](https://p.superdesign.dev/draft/19a3716a-d28b-43a4-b7a8-21645b0ad59e) | v2 · 已依使用者授權接續實作 |
 
 可從首頁點開跨頁連結。這些是互相連結的設計示例，不連接正式資料，跨頁不承諾保留原型輸入。五步目前設計到確認頁及切步／保留草稿示例，還不是所有分項與複雜貸款的完整新表單；人生分支預覽也不是生產命令執行。
 
