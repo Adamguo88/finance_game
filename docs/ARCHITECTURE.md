@@ -1,4 +1,13 @@
 # 單一核心架構
+
+## 2026-12-04 改版架構決策
+
+保留Next.js靜態輸出／React／TypeScript、Dexie／IndexedDB、Zod、Pixi／SVG與BigInt精算；不為原chat建議的Vite、Tailwind、Motion、decimal.js或React Router換框架／重寫公式。Zustand雖已列依賴，Studio目前以React state管理，不將安裝套件誤述為已採用架構；新增依賴或移除既有依賴須由實作需求及使用檢查決定，本次不改package或lockfile。
+
+現有Scenario.profile與history不等於獨立真實資料基線。R02須先定義來源識別、複製邊界、基線修訂與保存／匯入契約；模擬建立後持有獨立輸入，不自動追隨來源更新。若需schema變更須另立契約，不在文件任務中改DB或恢復舊格式相容。
+
+R03在既有event-preview／scenarios之上抽共用應用命令與白名單handler，UI與Pixi不執行財務公式；確認更新工作，明確保存才寫DB。R04的撤銷須套用完整候選、核對revision、引用與<=forkMonth鎖定，成功留下新revision及可追溯歷史；失敗／no-op不新增。多屋與自訂卡牌先定ID／排程／效果白名單、容量與固定算例，再擴充同一模型。詳見[產品對照](PRODUCT_ALIGNMENT.md)及[改版路線](ROADMAP.md)。
+
 更新：2026-12-03。實作入口僅一組型別、計算與工作室，歷史多版本及遷移設計已取消。
 
 ## 資料流

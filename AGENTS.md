@@ -1,4 +1,5 @@
 # Life Studio 開發規範
+- 卡牌改版依docs/PRODUCT_ALIGNMENT.md的2026-12-04章節、PC_UX.md新目標及ROADMAP的R01–R05；區分現況與待實作，不重做已交付事件群、不把文件更新當UI完成。
 - 先讀 docs/PRD.md、ARCHITECTURE.md、ROADMAP.md、NEXT_PHASE.md、PC_SCOPE.md，按完整產品能力與真實驗收開發。使用者2026-11-30確認的新架構優先於歷史版本／遷移規格。
 - 現行議題及後續議題、PR、commit 的標題／說明使用繁體中文；Actions 的 workflow、run、job、step 與輸入說明使用繁體中文顯示。程式識別字、命令與第三方輸出保持原樣，不改寫歷史提交或既有執行紀錄。
 - 直接在main開發，不新建Git功能分支、不逐項開PR。小commit、批次交付；不強制push，不覆蓋其他人變更。產品內的人生分支保留。
