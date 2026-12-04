@@ -15,3 +15,13 @@ it('有限動畫使用共享時間，完成或取消不殘留 RAF；過期轉場
  const first=id,cb=callbacks.get(first)!;callbacks.delete(first);cb(start+100);expect(draw).toHaveBeenLastCalledWith(.5);cancel();cancel();expect(settle).toHaveBeenCalledTimes(1);expect(callbacks.size).toBe(0);
  const late=vi.fn();transition({token:2,start:0,duration:1,animate:true,kind:'month'},draw,late);expect(late).toHaveBeenCalledTimes(1);
 });
+
+import {isArrivalStep} from '../src/presentation/motion';
+it('自動到達先停鐘仍能提示；手動回看、跳月、危機與切方案不補音效',()=>{
+ const paused={...frame,month:1,playing:false};
+ expect(isArrivalStep(frame,paused,[1])).toBe(true);
+ expect(isArrivalStep(frame,paused,[])).toBe(false);
+ expect(isArrivalStep({...frame,playing:false},paused,[1])).toBe(false);
+ expect(isArrivalStep(frame,{...paused,month:2},[2])).toBe(false);
+ expect(isArrivalStep(frame,{...paused,scope:'other'},[1])).toBe(false);
+});
