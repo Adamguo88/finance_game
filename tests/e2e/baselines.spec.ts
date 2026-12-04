@@ -1,8 +1,9 @@
+import {acceptImportedWorkspace} from './import-workspace';
 import {test,expect,type Page,type Locator} from '@playwright/test';
 import {itemizedFixture} from '../fixtures/itemized';
 const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
 async function open(page:Page){const p=itemizedFixture();await page.goto(entry);await upload(page,p);return p;}
-async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'baseline.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});}
+async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'baseline.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});await acceptImportedWorkspace(page);}
 async function backup(page:Page){const pending=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();const stream=await(await pending).createReadStream();if(!stream)throw Error('download');const chunks=[];for await(const c of stream)chunks.push(c);return JSON.parse(Buffer.concat(chunks).toString());}
 async function overview(page:Page){await page.getByRole('button',{name:'財務基線',exact:true}).click();return page.getByRole('dialog',{name:'真實財務基線',exact:true});}
 async function emptyBaseline(page:Page){const o=await overview(page);await o.getByRole('button',{name:'建立空白基線',exact:true}).click();const d=page.getByRole('dialog',{name:'建立財務基線',exact:true});await expect(d.getByLabel('初始年齡',{exact:true})).toHaveValue('');await expect(d.getByLabel('初始現金（元）',{exact:true})).toHaveValue('');return d;}

@@ -1,5 +1,12 @@
 # 單一核心架構
 
+## 共用決策區與整體介面替換（2026-12-04）
+
+EditorDock只提供收合／展開的呈現容器；8個既有群組Editor涵蓋38類，保留read表單、完整候選、session簽章、單次confirm及取消／no-op歷史語意。不是新增財務引擎或通用金額表單，不改domain、schema、DB版本或同月順序。進入卡牌不強制切編輯模式；操作中保留世界與手牌可見，卡牌與基線編輯沿原焦點圈限避免切來源污染草稿。真實資料總覽為非modal工作區，牌桌內容inert、頂部導覽與保存可用；進入建立／編輯或忙碌期間才封鎖其他操作。角色／場景及JSON／DB仍使用同一Project。
+
+StorageWorkspace呼叫原保存／讀取／匯入／匯出命令；讀取及匯入改經共用requestOpen替換保護，確認才換工作，取消／失敗保留工作。本機單槽規則不變。來源規則與完整UI狀態見[替換契約](UX_IMPLEMENTATION_CONTRACT.md)。
+
+
 ## R02 來源與隔離契約
 
 已依[BASELINE_CONTRACT](BASELINE_CONTRACT.md)新增可選Project.baselines與Scenario.baselineSource。baseline-model定義原始輸入／歷史及來源修訂；baselines提供全Project簽章封存的建立／修訂／獨立模擬命令。所有修訂由既有simulate驗證，沒有新公式或第二引擎。profile／外觀深拷貝、事件空白、模擬修訂獨立；fork沿用來源並保留既有鎖定。

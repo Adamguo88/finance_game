@@ -1,9 +1,10 @@
+import {acceptImportedWorkspace} from './import-workspace';
 import {test,expect,type Page,type Download} from '@playwright/test';
 import {itemizedFixture} from '../fixtures/itemized';
 const entryPath=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
 async function read(download:Download){const stream=await download.createReadStream();if(!stream)throw Error('download');const chunks=[];for await(const chunk of stream)chunks.push(chunk);return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 async function backup(page:Page){const pending=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();return read(await pending);}
-async function upload(page:Page,data:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'synthetic-events.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});}
+async function upload(page:Page,data:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'synthetic-events.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await acceptImportedWorkspace(page);}
 async function editMode(page:Page){await page.getByRole('button',{name:'編輯',exact:true}).click();}
 async function add(page:Page,name:string){await page.getByRole('button',{name,exact:true}).click();return page.getByRole('dialog',{name:'設定分項事件',exact:true});}
 test('chosen income preview, cancel, apply, branch comparison and separate save preserve source history',async({page})=>{

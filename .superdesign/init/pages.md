@@ -1,0 +1,423 @@
+# Complete local import dependencies
+
+## src/app/page.tsx
+- src/app/page.tsx
+  - src/app/components/BaselineWorkspace.tsx
+    - src/domain/project.ts
+      - src/domain/model.ts
+        - src/domain/cycle-schedule.ts
+        - src/domain/investment.ts
+          - src/domain/model.ts (already traced)
+        - src/domain/transport.ts
+          - src/domain/model.ts (already traced)
+        - src/domain/avatar-metadata.ts
+        - src/domain/project.ts (already traced)
+        - src/domain/engine.ts
+          - src/domain/cycle-schedule.ts (already traced)
+          - src/domain/investment.ts (already traced)
+          - src/domain/transport.ts (already traced)
+          - src/domain/model.ts (already traced)
+      - src/domain/baseline-model.ts
+        - src/domain/model.ts (already traced)
+        - src/domain/avatar-metadata.ts (already traced)
+        - src/domain/engine.ts (already traced)
+      - src/domain/engine.ts (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/baseline-model.ts (already traced)
+    - src/domain/baselines.ts
+      - src/domain/model.ts (already traced)
+      - src/domain/avatar-metadata.ts (already traced)
+      - src/domain/project.ts (already traced)
+      - src/domain/baseline-model.ts (already traced)
+      - src/domain/engine.ts (already traced)
+    - src/app/components/ProfileEditor.tsx
+      - src/domain/project.ts (already traced)
+      - src/domain/model.ts (already traced)
+      - src/domain/baselines.ts (already traced)
+      - src/domain/avatar-metadata.ts (already traced)
+      - src/app/components/AvatarSettings.tsx
+        - src/domain/avatar-metadata.ts (already traced)
+        - src/scene/models.tsx
+        - src/scene/model-catalog.ts
+      - src/domain/event-preview.ts
+        - src/domain/project.ts (already traced)
+        - src/domain/scenarios.ts
+          - src/domain/item-references.ts
+            - src/domain/model.ts (already traced)
+          - src/domain/avatar-metadata.ts (already traced)
+          - src/domain/model.ts (already traced)
+          - src/domain/project.ts (already traced)
+        - src/domain/engine.ts (already traced)
+        - src/domain/model.ts (already traced)
+        - src/domain/cycle-schedule.ts (already traced)
+      - src/domain/item-references.ts (already traced)
+      - src/app/components/FinancialForms.tsx
+        - src/app/event-form.ts
+          - src/domain/model.ts (already traced)
+          - src/app/input-money.ts
+        - src/domain/model.ts (already traced)
+      - src/app/profile-form.ts
+        - src/domain/model.ts (already traced)
+        - src/domain/model.ts (already traced)
+        - src/app/input-money.ts (already traced)
+        - src/app/event-form.ts (already traced)
+      - src/app/event-form.ts (already traced)
+      - src/app/money.ts
+      - src/app/messages.ts
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/StrategyDeck.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/events/catalog.ts
+      - src/app/recurring-form.ts
+        - src/domain/model.ts (already traced)
+        - src/app/family-event-form.ts
+          - src/domain/model.ts (already traced)
+          - src/app/event-form.ts (already traced)
+          - src/app/input-money.ts (already traced)
+        - src/app/source-names.ts
+          - src/domain/model.ts (already traced)
+        - src/app/investment-form.ts
+          - src/domain/model.ts (already traced)
+          - src/domain/investment.ts (already traced)
+          - src/app/family-event-form.ts (already traced)
+          - src/app/transport-form.ts
+            - src/domain/model.ts (already traced)
+            - src/domain/transport.ts (already traced)
+            - src/app/family-event-form.ts (already traced)
+            - src/app/event-form.ts (already traced)
+            - src/app/input-money.ts (already traced)
+          - src/app/event-form.ts (already traced)
+          - src/app/input-money.ts (already traced)
+        - src/app/event-form.ts (already traced)
+        - src/app/input-money.ts (already traced)
+      - src/app/investment-form.ts (already traced)
+      - src/domain/model.ts (already traced)
+      - src/app/insurance-form.ts
+        - src/domain/model.ts (already traced)
+        - src/app/family-event-form.ts (already traced)
+        - src/app/event-form.ts (already traced)
+        - src/app/input-money.ts (already traced)
+      - src/app/career-form.ts
+        - src/domain/model.ts (already traced)
+        - src/app/family-event-form.ts (already traced)
+        - src/app/event-form.ts (already traced)
+        - src/app/input-money.ts (already traced)
+      - src/app/transport-form.ts (already traced)
+      - src/app/family-plan-form.ts
+        - src/domain/model.ts (already traced)
+        - src/app/family-event-form.ts (already traced)
+        - src/app/event-form.ts (already traced)
+        - src/app/input-money.ts (already traced)
+      - src/app/family-event-form.ts (already traced)
+      - src/app/event-form.ts (already traced)
+    - src/scene/models.tsx (already traced)
+    - src/scene/model-catalog.ts (already traced)
+    - src/domain/avatar-metadata.ts (already traced)
+  - src/app/source-names.ts (already traced)
+  - src/app/components/RecurringEventEditor.tsx
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/recurring-form.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/components/MonthInput.tsx
+      - src/app/age-month.ts
+    - src/app/components/RecurringImpactPreview.tsx
+      - src/domain/event-preview.ts (already traced)
+      - src/app/money.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/RecurringWorkspace.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/recurring-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/recurring-form.ts (already traced)
+  - src/app/timeline-drop.ts
+    - src/domain/model.ts (already traced)
+  - src/app/components/EventArrival.tsx
+    - src/presentation/event-arrival.ts
+      - src/domain/engine.ts (already traced)
+      - src/domain/model.ts (already traced)
+      - src/presentation/motion.ts
+    - src/domain/model.ts (already traced)
+    - src/app/source-names.ts (already traced)
+    - src/app/components/EventScene.tsx
+      - src/domain/model.ts (already traced)
+      - src/domain/engine.ts (already traced)
+      - src/presentation/event-scene.ts
+        - src/domain/model.ts (already traced)
+        - src/domain/engine.ts (already traced)
+        - src/scene/LifeWorld.tsx
+          - src/domain/avatar-metadata.ts (already traced)
+          - src/scene/model-catalog.ts (already traced)
+          - src/scene/use-world-renderer.ts
+            - src/scene/renderer-slots.ts
+            - src/presentation/motion.ts (already traced)
+            - src/scene/pixi-world.ts
+              - src/presentation/motion.ts (already traced)
+              - src/scene/model-catalog.ts (already traced)
+              - src/scene/models.tsx (already traced)
+          - src/presentation/motion.ts (already traced)
+          - src/domain/model.ts (already traced)
+          - src/scene/mapper.ts
+            - src/domain/model.ts (already traced)
+          - src/scene/models.tsx (already traced)
+      - src/scene/LifeWorld.tsx (already traced)
+      - src/app/money.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/presentation/event-arrival.ts (already traced)
+  - src/domain/model.ts (already traced)
+  - src/domain/project.ts (already traced)
+  - src/domain/engine.ts (already traced)
+  - src/domain/scenarios.ts (already traced)
+  - src/storage/project.ts
+    - src/domain/project.ts (already traced)
+    - src/domain/project.ts (already traced)
+  - src/scene/LifeWorld.tsx (already traced)
+  - src/presentation/use-presentation.ts
+    - src/domain/model.ts (already traced)
+    - src/presentation/audio.ts
+    - src/presentation/event-arrival.ts (already traced)
+    - src/presentation/motion.ts (already traced)
+  - src/app/setup-draft.ts
+    - src/domain/model.ts (already traced)
+    - src/domain/avatar-metadata.ts (already traced)
+    - src/app/input-money.ts (already traced)
+    - src/app/event-form.ts (already traced)
+  - src/app/components/Journey.tsx
+    - src/domain/model.ts (already traced)
+    - src/domain/engine.ts (already traced)
+    - src/domain/baselines.ts (already traced)
+    - src/domain/setup.ts
+      - src/domain/model.ts (already traced)
+      - src/domain/avatar-metadata.ts (already traced)
+      - src/domain/project.ts (already traced)
+    - src/domain/avatar-metadata.ts (already traced)
+    - src/app/components/AvatarSettings.tsx (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/setup-draft.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/InvestmentEventEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/investment-form.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/components/InvestmentImpactPreview.tsx
+      - src/domain/event-preview.ts (already traced)
+      - src/app/money.ts (already traced)
+      - src/app/investment-form.ts (already traced)
+      - src/app/event-form.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/InvestmentWorkspace.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/investment-form.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/investment-form.ts (already traced)
+  - src/domain/model.ts (already traced)
+  - src/app/components/InsuranceEventEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/insurance-form.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/components/InsuranceImpactPreview.tsx
+      - src/domain/event-preview.ts (already traced)
+      - src/app/insurance-form.ts (already traced)
+      - src/app/money.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/InsuranceWorkspace.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/insurance-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/insurance-form.ts (already traced)
+  - src/domain/model.ts (already traced)
+  - src/app/components/CareerEventEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/career-form.ts (already traced)
+    - src/app/components/CareerImpactPreview.tsx
+      - src/domain/event-preview.ts (already traced)
+      - src/app/career-form.ts (already traced)
+      - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/CareerWorkspace.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/career-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/career-form.ts (already traced)
+  - src/domain/model.ts (already traced)
+  - src/app/components/TransportEventEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/transport-form.ts (already traced)
+    - src/app/components/TransportImpactPreview.tsx
+      - src/domain/event-preview.ts (already traced)
+      - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/GarageWorkspace.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/transport-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/transport-form.ts (already traced)
+  - src/domain/model.ts (already traced)
+  - src/app/components/FamilyPlanEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/family-plan-form.ts (already traced)
+    - src/app/components/FamilyImpactPreview.tsx
+      - src/domain/event-preview.ts (already traced)
+      - src/domain/event-preview.ts (already traced)
+      - src/app/money.ts (already traced)
+      - src/app/family-entry.ts
+        - src/domain/model.ts (already traced)
+        - src/domain/item-references.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/family-plan-form.ts (already traced)
+  - src/app/components/FamilyEventEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/family-entry.ts (already traced)
+    - src/app/components/FamilyImpactPreview.tsx (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/family-event-form.ts (already traced)
+  - src/app/events/catalog.ts (already traced)
+  - src/app/components/FamilyWorkspace.tsx
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/family-entry.ts (already traced)
+    - src/app/components/FamilyImpactPreview.tsx (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/ProfileEditor.tsx (already traced)
+  - src/app/components/EventEditor.tsx
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/project.ts (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/event-preview.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/EventLibrary.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/events/catalog.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/components/EventTimeline.tsx
+    - src/app/components/ScheduleTracks.tsx
+      - src/domain/model.ts (already traced)
+      - src/app/components/schedule-tracks.ts
+        - src/domain/model.ts (already traced)
+        - src/domain/cycle-schedule.ts (already traced)
+      - src/app/components/timeline-layout.ts
+        - src/domain/model.ts (already traced)
+      - src/app/money.ts (already traced)
+    - src/app/recurring-form.ts (already traced)
+    - src/app/components/NewCardPalette.tsx
+      - src/domain/model.ts (already traced)
+      - src/app/events/catalog.ts (already traced)
+      - src/app/components/MonthInput.tsx (already traced)
+      - src/app/timeline-drop.ts (already traced)
+    - src/app/timeline-drop.ts (already traced)
+    - src/app/events/catalog.ts (already traced)
+    - src/app/age-month.ts (already traced)
+    - src/app/components/MonthInput.tsx (already traced)
+    - src/domain/model.ts (already traced)
+    - src/app/money.ts (already traced)
+    - src/domain/model.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/components/timeline-layout.ts (already traced)
+    - src/domain/model.ts (already traced)
+  - src/app/components/WorldInspector.tsx
+    - src/scene/mapper.ts (already traced)
+    - src/domain/model.ts (already traced)
+    - src/scene/LifeWorld.tsx (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/components/GapDecision.tsx
+    - src/app/components/RecurringEventEditor.tsx (already traced)
+    - src/app/recurring-form.ts (already traced)
+    - src/domain/model.ts (already traced)
+    - src/domain/scenarios.ts (already traced)
+    - src/domain/gap-decision.ts
+      - src/domain/project.ts (already traced)
+      - src/domain/scenarios.ts (already traced)
+      - src/domain/engine.ts (already traced)
+      - src/domain/model.ts (already traced)
+    - src/app/event-form.ts (already traced)
+    - src/app/transport-form.ts (already traced)
+    - src/app/family-event-form.ts (already traced)
+    - src/app/family-plan-form.ts (already traced)
+    - src/app/components/FamilyPlanEditor.tsx (already traced)
+    - src/app/components/CareerEventEditor.tsx (already traced)
+    - src/app/components/InsuranceEventEditor.tsx (already traced)
+    - src/app/components/InvestmentEventEditor.tsx (already traced)
+    - src/app/components/EventEditor.tsx (already traced)
+    - src/app/components/TransportEventEditor.tsx (already traced)
+    - src/app/components/FamilyEventEditor.tsx (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/money.ts (already traced)
+    - src/app/messages.ts (already traced)
+  - src/domain/gap-decision.ts (already traced)
+  - src/app/components/CashGapChoices.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/gap-plan.ts
+      - src/domain/model.ts (already traced)
+      - src/domain/engine.ts (already traced)
+      - src/domain/scenarios.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+    - src/app/messages.ts (already traced)
+  - src/app/components/LifeMemoir.tsx
+    - src/domain/model.ts (already traced)
+    - src/app/memoir.ts
+      - src/app/investment-form.ts (already traced)
+      - src/domain/model.ts (already traced)
+      - src/app/family-event-form.ts (already traced)
+      - src/app/family-entry.ts (already traced)
+      - src/domain/engine.ts (already traced)
+    - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/components/AvatarSettings.tsx (already traced)
+  - src/domain/avatar-metadata.ts (already traced)
+  - src/app/components/FinancialForms.tsx (already traced)
+  - src/app/event-form.ts (already traced)
+  - src/app/gap-plan.ts (already traced)
+  - src/app/money.ts (already traced)
+  - src/app/messages.ts (already traced)
+## src/app/scene-gallery/page.tsx
+- src/app/scene-gallery/page.tsx
+  - src/scene/model-catalog.ts (already traced)
+  - src/scene/models.tsx (already traced)
+
+Global dependencies: src/app/layout.tsx, src/app/globals.css, src/app/strategy-board.css.
+Pure domain/storage modules are discovery context only; do not bulk upload.

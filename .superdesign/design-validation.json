@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-04",
+  "artifact": "design prototypes only",
+  "viewports": [
+    [
+      1280,
+      800
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      1920,
+      1080
+    ]
+  ],
+  "pages": [
+    "welcome",
+    "baseline",
+    "setup",
+    "history",
+    "parallel",
+    "storage-settings"
+  ],
+  "layout_checks": 18,
+  "horizontal_overflow": "none",
+  "local_interactions": [
+    "resume-toggle",
+    "baseline-category-empty",
+    "preview-invalidated",
+    "escape-opener-focus",
+    "setup-draft-retained",
+    "history-filter",
+    "fixed-month0-month1-comparison",
+    "replacement-cancel"
+  ],
+  "visual_review": "six1440pxscreenshots inspected; remote font/render not verified",
+  "production_tests": "not rerun; no production source changes",
+  "backend_generation": "insufficient_credits, no pages generated; used no-generation HTML import",
+  "remote_readback": "all six pages plus board verified",
+  "remaining": [
+    "user review",
+    "all38cards complexforms",
+    "completeerrorcapacitystaleaccessibilitystates",
+    "productionimplementationandvalidation"
+  ]
+}

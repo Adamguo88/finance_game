@@ -1,8 +1,9 @@
+import {acceptImportedWorkspace} from './import-workspace';
 import {test,expect,type Page} from '@playwright/test';
 import {itemizedFixture} from '../fixtures/itemized';
 const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
 function fixture(){const p=itemizedFixture(),s=p.scenarios[0];s.profile.cash=10000;s.profile.incomes=[];s.profile.liabilities=[];s.profile.expenses=[{id:'living',name:'生活',kind:'living',amount:3000,startMonth:0,endMonth:null}];s.profile.assets=[{id:'asset',name:'可出售資產',kind:'other',openingValue:30000,startMonth:0,endMonth:null}];return p;}
-async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});}
+async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});await acceptImportedWorkspace(page);}
 async function backup(page:Page){const waiting=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();const d=await waiting,stream=await d.createReadStream();if(!stream)throw Error('download');const chunks=[];for await(const c of stream)chunks.push(c);return JSON.parse(Buffer.concat(chunks).toString());}
 async function plan(page:Page){await page.getByRole('button',{name:'檢視缺口選擇'}).click();await page.getByRole('button',{name:'設定可執行危機方案'}).click();return page.getByRole('dialog',{name:'可執行危機方案'});}
 async function adjust(page:Page,amount:string){await page.getByRole('button',{name:'設定支出調整',exact:true}).click();const d=page.getByRole('dialog',{name:'設定分項事件'});await d.getByLabel('支出項目',{exact:true}).selectOption('living');await d.getByLabel('此支出的新月額（元）',{exact:true}).fill(amount);await d.getByRole('button',{name:'預覽完整期間影響'}).click();await d.getByRole('button',{name:'確認套用事件變更'}).click();}

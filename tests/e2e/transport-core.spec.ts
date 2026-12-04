@@ -1,3 +1,4 @@
+import {acceptImportedWorkspace} from './import-workspace';
 import {test,expect,type Download,type Page} from '@playwright/test';
 import {transportScenario,vehicle,sale,borrowing,refinancing} from '../fixtures/transport';
 import {parseProject} from '../../src/domain/project';
@@ -5,7 +6,7 @@ import {forkScenario,changeEvents} from '../../src/domain/scenarios';
 const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
 async function read(d:Download){const s=await d.createReadStream();if(!s)throw Error('download');const a=[];for await(const c of s)a.push(c);return JSON.parse(Buffer.concat(a).toString('utf8'));}
 async function backup(page:Page){const d=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();return read(await d);}
-async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'transport.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});}
+async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'transport.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});await acceptImportedWorkspace(page);}
 test('six transport handlers replay production inputs and preserve separate IndexedDB save; invalid monetary candidate never overwrites',async({page})=>{
  const s=transportScenario();await page.goto(entry);const events=[vehicle(),sale(),borrowing(),refinancing(),{id:'payoff',type:'loanPayoff',month:2,sequence:0,dependsOn:[],liabilityId:'car-loan',fee:0},{id:'prepay',type:'loanPrepay',month:2,sequence:0,dependsOn:[],liabilityId:'car-loan',principal:100,fee:0,mode:'recast'}];
  for(const e of events){const p={format:'life-studio',scenarios:[{...s,events:[e]}]};await upload(page,p);await expect(page.getByRole('status')).toContainText('已開啟人生');expect(await backup(page)).toEqual(p);await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.getByLabel('人生時間軸',{exact:true}).fill('2');await page.getByRole('button',{name:'人生回憶錄',exact:true}).click();await expect(page.getByRole('dialog',{name:'人生回憶錄'})).not.toContainText('尚未支援計算');await page.keyboard.press('Escape');}
