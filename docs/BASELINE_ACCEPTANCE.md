@@ -1,6 +1,6 @@
 # R02 基線驗收矩陣
 
-契約：[BASELINE_CONTRACT](BASELINE_CONTRACT.md)。更新：2026-12-04。遠端SHA／部署見[VALIDATION](VALIDATION.md)，未取得證據不標成功。
+契約：[BASELINE_CONTRACT](BASELINE_CONTRACT.md)。更新：2026-12-04。本地671單元／40相關E2E及typecheck／build通過；7713b3e的同SHA遠端驗證與部署47283822231成功，詳見[VALIDATION](VALIDATION.md)。
 
 | 能力 | 生產路徑／驗證 |
 |---|---|

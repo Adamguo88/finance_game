@@ -2,7 +2,7 @@
 
 ## 最新交付：R02（2026-12-04）
 
-R02基線契約與實作、本地671單元／40相關E2E、typecheck與正式build完成，正在核對遠端發布；以[驗證紀錄](VALIDATION.md)最新段及[基線矩陣](BASELINE_ACCEPTANCE.md)為準。下文「R02尚未開始」為歷史交接，不能重做已交付R01或週期／長約。R03尚未開始，本批停止於R02。
+R02基線契約與實作、本地671單元／40相關E2E、typecheck與正式build完成；7713b3e的發布47283822231已核對同SHA遠端驗證及部署成功；以[驗證紀錄](VALIDATION.md)最新段及[基線矩陣](BASELINE_ACCEPTANCE.md)為準。下文「R02尚未開始」為歷史交接，不能重做已交付R01或週期／長約。依使用者要求，部署完成後暫停。R03尚未開始，本批停止於R02。
 
 規格閱讀順序：本文件→[ROADMAP](ROADMAP.md)→[PRD](PRD.md)→[ARCHITECTURE](ARCHITECTURE.md)→[VALIDATION](VALIDATION.md)→[PRODUCT_ALIGNMENT](PRODUCT_ALIGNMENT.md)→[PC_UX](PC_UX.md)／[PC_SCOPE](PC_SCOPE.md)。R02詳細資料規則另見[BASELINE_CONTRACT](BASELINE_CONTRACT.md)。
 
