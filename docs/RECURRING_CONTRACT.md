@@ -2,7 +2,7 @@
 
 ## 範圍與階段
 
-最小產品為recurringExpense（週期支出）、recurringInvestment（定期投資投入）及recurringEnd（明確終止）。不藉重複單次卡／每月expense或時間軸裝飾宣告週期完成。不新增另一模型、版本分派、後端或隨機值。三類strict事件、引用及simulate已接入本機生產核心並通過C01–C08 adapter；三張真實表單、週期軌道及完整聯合操作仍待續，不代表產品完成。
+最小產品為recurringExpense（週期支出）、recurringInvestment（定期投資投入）及recurringEnd（明確終止）。不藉重複單次卡／每月expense或時間軸裝飾宣告週期完成。不新增另一模型、版本分派、後端或隨機值。三類strict事件、引用及simulate已接入本機生產核心並通過C01–C08 adapter；三張真實表單、逐月預覽、來源總覽、到期回看及危機候選已接；週期／長約軌道與完整聯合操作仍待續，不代表產品完成。
 
 原始參數及固定算例見[週期參考](fixtures/recurring-reference.json)。日期排程 helper 是同一核心將使用的純工具；財務expected已由recurring-core生產adapter逐項驗證，原expected沒有修改；狀態標記只改為核心已驗證／UI待續。原35類事件的金額、順序及既定expected保持不變。
 
@@ -65,3 +65,11 @@ manager仍一次驗完整候選、current與全部history、引用及simulate。
 ## 已接生產核心的快照規則
 
 Snapshot.recurringPlans只列當月已建立的計畫，含已執行次數、當月本金／費用、累計本金／費用與來源ID。expense的paidAmount不含paidFee；investment的paidAmount是累計投入，不是市值或收入。當月狀態與nextMonth依本月已生效的終止決定，未來終止卡不洩漏成過去快照的已終止狀態；完整未來取消軌道仍由原始事件與resolveState.cycles的有效日期投影。這讓父子終止前的完整快照保持一致，未來到期的真實過帳仍由完整已驗證排程決定。
+
+## 已接操作層的候選與回看
+
+三卡共用完整候選session，欄位修改即清除舊預覽。新計畫可以明選同月終止舊計畫；終止卡採同月第一個可用sequence，整份候選只提交一次history。危機內確認只更新危機草稿，仍須外層完整預覽與確認；取消任一層不寫原資料。沒有預設金額、間隔、首次月份或投資來源。
+
+預覽讀sealed before／after快照及resolveState.cycles，顯示原始／有效終點、取消次數、當月與累計本金／費用、九項財務、來源原索引與全期間差異。來源名稱只從財務定義建立，事件ID另查原卡，避免兩種命名空間碰撞或計畫名稱蓋掉投資資產。
+
+到期月份回看依真實快照過帳判定，不改原卡month、不建立重複事件。建立與首次同月只一張；未到首次月明示尚未到期，真正到期顯示本月與原次序。卡牌列表沿原始來源排序，實際金流仍按快照原序，兩者不冒稱相同。驗收與尚缺軌道見[週期PC矩陣](RECURRING_PC_ACCEPTANCE.md)。

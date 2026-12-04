@@ -1,4 +1,5 @@
 'use client';
+import {isRecurringEvent} from '../recurring-form';
 import {NewCardPalette} from './NewCardPalette';
 import {NEW_CARD_MIME,newCardDropMonth} from '../timeline-drop';
 import {unavailableReason,type EventType} from '../events/catalog';
@@ -12,7 +13,7 @@ import {isFamilyCard} from '../family-event-form';
 import {eventTitle} from './FinancialForms';
 import {monthWidth,tickStep,rulerMonths,packEvents,packPlanSchedule,TIMELINE_LABEL as LABEL,TIMELINE_CARD as CARD,TIMELINE_ROW as ROW,type TimelineScale} from './timeline-layout';
 import {isInvestmentEvent} from '@/domain/model';
-const tracks=[['buyHouse','住宅'],['unemployment','職涯'],['rentChange','租金'],['expenseChange','支出預算'],['incomeChange','薪資'],['family','家庭'],['education','教育'],['transport','交通／貸款'],['career','退休／再就業'],['insurance','醫療／保障'],['investment','投資／環境']] as const;
+const tracks=[['recurring','週期／長約'],['buyHouse','住宅'],['unemployment','職涯'],['rentChange','租金'],['expenseChange','支出預算'],['incomeChange','薪資'],['family','家庭'],['education','教育'],['transport','交通／貸款'],['career','退休／再就業'],['insurance','醫療／保障'],['investment','投資／環境']] as const;
 export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,onOpen,onSeek,onAdd}:{scenario:Scenario;month:number;editable:boolean;seekLimit?:number;onStart:()=>boolean;onMove:(id:string,month:number)=>void;onOpen:(event:LifeEvent)=>void;onSeek:(month:number)=>void;onAdd?:(type:EventType,month:number)=>void}){
  const newDrag=useRef<{type:EventType;scenario:Scenario;token:string}|null>(null);
  const [dropError,setDropError]=useState('');
@@ -49,7 +50,7 @@ export function EventTimeline({scenario,month,editable,seekLimit,onStart,onMove,
     <div className="trackRuler" aria-hidden="true">{rulerMonths(horizon,step).map(at=><span key={at} style={{left:LABEL+at*CELL}}>{scale==='month'?`第 ${at} 月`:`${monthToAge(scenario.profile.age,at).years} 歲`}</span>)}</div>
     <div className="trackPlayhead" style={{left:LABEL+month*CELL}} aria-hidden="true"/>
     {tracks.map(([type,title])=>{
-     const {cards,rows}=packEvents(scenario.events.filter(e=>type==='investment'?isInvestmentEvent(e):type==='insurance'?isInsuranceEvent(e):type==='career'?isCareerEvent(e):type==='transport'?isTransportEvent(e):type==='family'?isFamilyCard(e):type==='education'?e.type==='familyCostPlan'||e.type==='familyPlanEnd':e.type===type),CELL,horizon,preview);
+     const {cards,rows}=packEvents(scenario.events.filter(e=>type==='recurring'?isRecurringEvent(e):type==='investment'?isInvestmentEvent(e):type==='insurance'?isInsuranceEvent(e):type==='career'?isCareerEvent(e):type==='transport'?isTransportEvent(e):type==='family'?isFamilyCard(e):type==='education'?e.type==='familyCostPlan'||e.type==='familyPlanEnd':e.type===type),CELL,horizon,preview);
      return <div key={type} className="trackLane" style={{height:rows*ROW+8,backgroundImage:`repeating-linear-gradient(90deg,transparent 0,transparent ${step*CELL-1}px,#dfe5da ${step*CELL-1}px,#dfe5da ${step*CELL}px)`}}>
       <strong className="trackLabel">{title}</strong>
       {scenario.forkMonth!==null&&<div className="trackLocked" aria-hidden="true" style={{left:LABEL,width:(scenario.forkMonth+1)*CELL}}/>}

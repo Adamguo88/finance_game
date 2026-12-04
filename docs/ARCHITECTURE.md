@@ -109,6 +109,11 @@ presentation/event-arrival從完整orderEvents排序及當月Snapshot建立深�
 
 新卡拖放盤共用eventCatalog，編輯時間軸以目前手勢token及Scenario物件身份辨識來源，切換／變更後舊手勢失效。timeline-drop只換算與驗證目標月；page.add以current=目標月-1重用原工廠，仍進入原編輯器及完整候選session。鍵盤選卡／年齡月份走同一路徑，不直接提交事件。收合盤不建立內部表單，避免影響既有時間定位與鍵盤；焦點進入新卡參數時暫停播放。
 
-## #92週期核心與日期排程（UI待續）
+## #92週期核心與日期排程
 
-[週期契約](RECURRING_CONTRACT.md)定義三類卡牌、原始重複參數、引用／實際到期有效期、容量與同月階段。cycle-schedule只驗原始日期並產生有界月份／原次序索引：單月查詢O(1)，列表至多864筆，不展開events或寫金流。三類strict週期事件與cycle／flow定義、建立依賴、實際最後到期的來源期間及明確終止已接resolveState與simulate。C01–C08全部由生產adapter跑原expected；快照recurringPlans只列已建立／已過帳及當月已生效終止，完整未來排程另由cycles投影。investmentMovement共用單次與定期本金轉換，fee沿用同一engine處理，舊35類結果保持。三張表單、週期軌道及到期演出仍待續，不宣稱完整產品可用。
+[週期契約](RECURRING_CONTRACT.md)定義三類卡牌、原始重複參數、引用／實際到期有效期、容量與同月階段。cycle-schedule只驗原始日期並產生有界月份／原次序索引：單月查詢O(1)，列表至多864筆，不展開events或寫金流。三類strict週期事件與cycle／flow定義、建立依賴、實際最後到期的來源期間及明確終止已接resolveState與simulate。C01–C08全部由生產adapter跑原expected；快照recurringPlans只列已建立／已過帳及當月已生效終止，完整未來排程另由cycles投影。investmentMovement共用單次與定期本金轉換，fee沿用同一engine處理，舊35類結果保持。三張表單、逐月預覽、來源總覽與到期回看已接；可視月份週期／長約軌道及聯合驗收仍待續，不宣稱完整產品完成。
+
+
+週期操作層由recurring-form解析明確參數／組合候選，RecurringEventEditor使用原event-preview session；getRecurringImpact及recurringSchedules返回隔離的快照與排程投影，不另算財務。RecurringWorkspace只讀當月recurringPlans，未來終止另外標記。危機共用同一表單且只套入外層候選；最終提交仍由完整危機session驗證。source-names只建立財務定義名稱，來源事件名稱獨立查詢。
+
+event-arrival與event-scene只在當月快照確認真實到期時接受建立月不同的原卡，顯示postedCount為原次序；建立＋首次同月去重。原始事件資料不改寫，回看不增history。38類目錄、拖入與鍵盤入口共用編輯分派。

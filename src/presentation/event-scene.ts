@@ -5,13 +5,16 @@ export const sceneAreas:Record<WorldArea,{label:string;x:number;y:number}>={home
 const eventAreas={recurringExpense:'finance',recurringInvestment:'investment',recurringEnd:'finance',expenseChange:'finance',incomeChange:'work',unemployment:'work',rentChange:'home',buyHouse:'home',memberStart:'family',memberRelationChange:'family',memberEnd:'family',oneOffCashflow:'finance',incomeStart:'work',incomeEnd:'work',expenseStart:'finance',expenseEnd:'finance',familyCostPlan:'education',familyPlanEnd:'education',buyVehicle:'garage',sellAsset:'finance',borrow:'finance',loanPayoff:'finance',loanPrepay:'finance',refinance:'finance',retirement:'park',reemployment:'work',policyStart:'medical',policyEnd:'medical',medicalLoss:'medical',claimPayment:'medical',investmentStart:'investment',investmentTransfer:'investment',investmentReturn:'investment',expenseInflation:'investment',loanRateChange:'investment',assetRevalue:'investment',assetGrowth:'investment',assumptionEnd:'investment'} satisfies Record<LifeEvent['type'],WorldArea>;
 /** Classification and source projection only; never infer a card's independent financial effect. */
 export function eventScene(event:LifeEvent,snapshot:Snapshot){
- if(event.month!==snapshot.month)throw Error('卡牌與演出快照月份不一致');
+ const plan=event.type==='recurringExpense'||event.type==='recurringInvestment'?snapshot.recurringPlans[event.planId]:undefined,occurrenceNumber=plan&&plan.originEventId===event.id&&plan.monthAmount>0&&event.month<=snapshot.month?plan.postedCount:null;
+ if(event.month!==snapshot.month&&occurrenceNumber===null)throw Error('卡牌與演出快照月份不一致');
  let area:WorldArea=eventAreas[event.type];
+ if(event.type==='recurringExpense'&&event.memberId!==null)area='family';
+ if(event.type==='recurringEnd')area=snapshot.recurringPlans[event.planId]?.type==='recurringInvestment'?'investment':'finance';
  if(event.type==='oneOffCashflow'){if(event.purpose==='education')area='education';else if(event.memberId!==null||['wedding','birth','dependent'].includes(event.purpose))area='family';}
  if(event.type==='incomeStart'&&event.memberId!==null)area='family';
  if(event.type==='expenseStart')area=event.expense.kind==='rent'?'home':event.memberId!==null?'family':'finance';
  if(event.type==='expenseEnd'||event.type==='expenseChange')area=snapshot.items.expenses[event.expenseId]?.kind==='rent'?'home':'finance';
  if(event.type==='sellAsset')area=snapshot.items.assets[event.assetId]?.kind==='vehicle'?'garage':snapshot.items.assets[event.assetId]?.kind==='property'?'home':'finance';
  const flows=snapshot.flows.flatMap((flow,index)=>flow.sourceKind==='event'&&flow.sourceId===event.id?[{...flow,index}]:[]);
- return {area,...sceneAreas[area],flows};
+ return {area,...sceneAreas[area],flows,occurrenceNumber};
 }

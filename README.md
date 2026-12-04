@@ -21,3 +21,5 @@ npm run dev
 [產品規格](docs/PRD.md) · [架構與公式](docs/ARCHITECTURE.md) · [開發路線](docs/ROADMAP.md) · [下一批](docs/NEXT_PHASE.md) · [PC驗收矩陣](docs/PC_SCOPE.md) · [實測證據](docs/VALIDATION.md) · [開發規範](AGENTS.md)
 
 [正式網站](https://adamguo88.github.io/finance_game/) · [GitHub議題](https://github.com/Adamguo88/finance_game/issues)。歷史版本、PR與驗證記錄由Git歷史查閱；新的發布結果以VALIDATION為準。
+
+週期功能進度與未完成項目見[週期PC驗收矩陣](docs/RECURRING_PC_ACCEPTANCE.md)。

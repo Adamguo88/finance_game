@@ -1,3 +1,4 @@
+import {recurringEventTypes} from '../recurring-form';
 import {investmentEventTypes} from '../investment-form';
 import type {FinancialEvent,Scenario} from '@/domain/model';
 import {insuranceEventTypes} from '../insurance-form';
@@ -6,8 +7,9 @@ import {transportEventTypes} from '../transport-form';
 import {planEventTypes} from '../family-plan-form';
 import {familyEventTypes,type FamilyEventType} from '../family-event-form';
 import {eventNames} from '../event-form';
-export type EventType=typeof investmentEventTypes[number]|typeof insuranceEventTypes[number]|typeof careerEventTypes[number]|FinancialEvent['type']|FamilyEventType|typeof planEventTypes[number]|typeof transportEventTypes[number];
+export type EventType=typeof recurringEventTypes[number]|typeof investmentEventTypes[number]|typeof insuranceEventTypes[number]|typeof careerEventTypes[number]|FinancialEvent['type']|FamilyEventType|typeof planEventTypes[number]|typeof transportEventTypes[number];
 export const eventCatalog=[
+ ...recurringEventTypes.map(type=>({type,name:eventNames[type],category:'週期',description:'明確設定週期支出、定期投入或終止，不展開單次卡與不自動借款。',parameters:'建立月、首次月、間隔、排除終點、每次金額／費用與明確來源。',effect:'只在真正到期執行；已付不退款，投入本金不是收入。',keywords:'週期 定期 旅遊 支出 投資 間隔 終止 替代 長約'})),
  {type:'expenseChange',name:'調整指定支出',category:'家庭',description:'明確調整指定支出的月額，保留來源與其他費用。',parameters:'月份、支出來源、新月額。',effect:'從生效月覆寫預算，不改職涯狀態。',keywords:'危機 支出 預算'},
  {type:'buyHouse',name:'建立自己的家',category:'住宅',description:'指定購屋月份、自備款與貸款，觀察現金與房貸負擔。',parameters:'房價、自備款、年利率、期數；指定停租項目與持有費。',effect:'購屋當月支付自備款與費用，依設定月份開始還款，房價維持固定。',keywords:'買房 住宅 房貸 貸款'},
  {type:'unemployment',name:'職涯暫停',category:'職涯',description:'自行安排工作中斷或休息期間，設定期間收入。',parameters:'開始月份、持續月數、每月替代收入。',effect:'指定期間改用替代收入，結束後恢復正常薪資。',keywords:'失業 休息 收入中斷'},
