@@ -760,3 +760,7 @@ body:has(.strategyBoard) {
 .strategyBoard .libraryFilters button[aria-pressed=true] {
   color:#18242b;
 }
+.baselineSource { overflow-wrap:anywhere;font-size:11px;color:var(--muted); }
+.baselinePanel select { max-width:100%; }
+.baselineOptIn { display:flex;align-items:center;gap:8px; }
+.baselineOptIn input[type=checkbox] { width:auto; }

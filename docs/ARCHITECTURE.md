@@ -1,5 +1,12 @@
 # 單一核心架構
 
+## R02 來源與隔離契約
+
+已依[BASELINE_CONTRACT](BASELINE_CONTRACT.md)新增可選Project.baselines與Scenario.baselineSource。baseline-model定義原始輸入／歷史及來源修訂；baselines提供全Project簽章封存的建立／修訂／獨立模擬命令。所有修訂由既有simulate驗證，沒有新公式或第二引擎。profile／外觀深拷貝、事件空白、模擬修訂獨立；fork沿用來源並保留既有鎖定。
+
+來源保留完整歷史，只代表建立依據；修改模擬、基線或父子任一方都不傳播。Project parser檢查來源存在、修訂連續、父子來源一致、全部歷史的金融有效性及容量。Dexie current記錄與DB版本不變，JSON／IndexedDB使用相同parser。無baselines的現行資料原樣保留，舊schemaVersion等格式仍拒絕；不新增遷移。最新契約取代下文R02待定的歷史描述。
+
+
 ## 2026-12-04 改版架構決策
 
 保留Next.js靜態輸出／React／TypeScript、Dexie／IndexedDB、Zod、Pixi／SVG與BigInt精算；不為原chat建議的Vite、Tailwind、Motion、decimal.js或React Router換框架／重寫公式。Zustand雖已列依賴，Studio目前以React state管理，不將安裝套件誤述為已採用架構；新增依賴或移除既有依賴須由實作需求及使用檢查決定，本次不改package或lockfile。

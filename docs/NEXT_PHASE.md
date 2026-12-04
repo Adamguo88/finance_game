@@ -1,5 +1,21 @@
 # 接續執行佇列
 
+## 最新交付：R02（2026-12-04）
+
+R02基線契約與實作、本地671單元／40相關E2E、typecheck與正式build完成，正在核對遠端發布；以[驗證紀錄](VALIDATION.md)最新段及[基線矩陣](BASELINE_ACCEPTANCE.md)為準。下文「R02尚未開始」為歷史交接，不能重做已交付R01或週期／長約。R03尚未開始，本批停止於R02。
+
+規格閱讀順序：本文件→[ROADMAP](ROADMAP.md)→[PRD](PRD.md)→[ARCHITECTURE](ARCHITECTURE.md)→[VALIDATION](VALIDATION.md)→[PRODUCT_ALIGNMENT](PRODUCT_ALIGNMENT.md)→[PC_UX](PC_UX.md)／[PC_SCOPE](PC_SCOPE.md)。R02詳細資料規則另見[BASELINE_CONTRACT](BASELINE_CONTRACT.md)。
+
+### 下次目標設定prompt（R03，尚未啟動）
+
+```text
+接續開發 finance_game，只實作 ROADMAP 的 R03「體驗內完整出牌與共用命令」。先讀 AGENTS.md、docs/NEXT_PHASE.md、ROADMAP.md、PRD.md、ARCHITECTURE.md、VALIDATION.md、PRODUCT_ALIGNMENT.md、PC_UX.md、PC_SCOPE.md及CI.md。核對工作樹、遠端main、實作與同SHA發布證據，保留未提交修改，不重做R01策略牌桌、R02基線隔離或週期／長約。
+先補齊R03操作契約：38類卡牌的共用選牌、合法性判斷、參數、全期間預覽、取消、確認與明確保存；體驗內保持世界、月份與來源可讀，無須切編輯模式才能完整出牌。按需拆白名單handler，UI／Pixi不得執行財務公式，沿用既有event-preview及Scenario Manager，不新增另一引擎。
+保留R02來源標記與基線／模擬／父子隔離、原始輸入、history／revision及<=forkMonth鎖定。過期預覽、取消、失敗、no-op不改工作；連點只提交一次，動畫取消不影響財務。先定固定數值及邊界，再做實作與三桌面真實操作／鍵盤焦點／JSON與IndexedDB往返驗收。
+完成必要單元、typecheck、正式basePath build及相關E2E，依CI.md發布，核對同一提交的遠端驗證與部署。同步產品、架構、路線、佇列及證據；本地、遠端、真人、硬體分開記錄，不以自動測試宣告全PC完成。完成後整理R04交接，停止於R03，不自行開始R04–R05。
+```
+
+
 ## 週期／長約整合實作批次（2026-12-04，Asia/Taipei）
 
 依本chat現行開發目標，已接可視月份週期標記、原始／有效／取消範圍、密集分組與50筆分頁、原卡／快照定位，以及保障／貸款與既有家庭長約。停鐘後的自動到達音效已修正，同張週期卡不同到期月可提示、手動回看不補播。財務公式、原始事件、history與JSON格式未改。

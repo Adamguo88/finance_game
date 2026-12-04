@@ -1,5 +1,16 @@
 # 現行驗證與發布證據
 
+## R02 基線與獨立模擬：本地完成，待遠端發布（2026-12-04）
+
+先訂[基線契約](BASELINE_CONTRACT.md)，新增基線原始輸入／連續歷史、來源修訂與深複製模擬命令，沿用單一simulate。完整操作與測項見[基線矩陣](BASELINE_ACCEPTANCE.md)。沒有更改公式、四捨五入、同月順序、DB版本或舊格式拒絕規則。
+
+- 本地完整39檔671單元通過；typecheck及正式`NEXT_PUBLIC_BASE_PATH=/finance_game npm run build`通過。最後變更為共用對話框Escape監聽及替換工作文案，之後再次正式build與typecheck。
+- 最終同份out以3121靜態服務／系統Chromium執行40項相關E2E全部通過（2.2分鐘）：基線6、profile4、策略牌桌5、ux91的10項及workspace15。三桌面1280×800／1440×900／1920×1080均走固定金額、基線修訂、模擬A／B／子分支隔離、JSON與IndexedDB重新載入；舊390px響應式回歸亦保留。
+- 首輪基線測試的包裹label選擇器無法定位種類，改為實際combobox角色；後續發現末頁翻頁按鈕停用後失焦，Escape無法到達對話框。改由document只處理最上層modal後，上述最終40項通過，沒有放寬金額／隔離斷言。初期單元錯誤訊息預期「安全範圍」而實際先拒絕「初始分項合計超過金額上限」，僅校正訊息斷言，固定金額expected未改。
+- 已檢視最終三桌面`test-results/baseline-workspace-*.png`；無全頁水平溢出，既有卡名在固定播放列上方斷言通過。側欄可獨立捲動，來源可由基線入口回看。
+- 遠端完整測試與部署尚待本批同SHA發布核對。真人完整操作／理解、螢幕閱讀器、多瀏覽器／作業系統及硬體效能未驗收，不能宣告全PC完成。本批不修改既有GitHub議題狀態，R03未開始。
+
+
 ## R01 策略牌桌：本地驗證與發布完成（2026-12-04，Asia/Taipei）
 
 新增CharacterStatus／StrategyDeck與獨立strategy-board.css，頂部HUD、角色、38類手牌與選牌詳情及桌面固定播放控制接既有工作室。參數／完整預覽沿原Editor與原子提交；沒有修改模型、財務公式、DB或JSON格式。範圍與未完成項見[策略牌桌矩陣](STRATEGY_BOARD_ACCEPTANCE.md)。
