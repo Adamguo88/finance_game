@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import {itemizedFixture} from '../fixtures/itemized';
+const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
+test('決策前分支、改名及子樹刪除均需明確操作',async({page})=>{
+ const project=itemizedFixture();
+ project.scenarios[0].events=[{id:'raise',type:'incomeChange',month:2,sequence:0,dependsOn:[],incomeId:'salary',amount:6000000}];
+ await page.goto(entry);
+ await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'r04.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+ await page.getByRole('button',{name:'編輯',exact:true}).click();
+ await page.getByRole('button',{name:'從決策前分支'}).click();
+ await expect(page.getByRole('button',{name:'平行人生',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('region',{name:'人生分支管理'})).toContainText('決策前分支');
+ const branch=page.getByRole('region',{name:'人生分支管理'});
+ await branch.getByRole('button',{name:'改名'}).last().click();
+ await branch.getByLabel('人生名稱').fill('另一條路');
+ await branch.getByRole('button',{name:'確認改名'}).click();
+ await expect(branch).toContainText('另一條路');
+ await branch.getByRole('button',{name:'刪除預覽'}).last().click();
+ await expect(branch.getByLabel('刪除人生預覽')).toContainText('另一條路');
+ await branch.getByRole('button',{name:'取消',exact:true}).click();
+ await expect(branch).toContainText('另一條路');
+ await branch.getByRole('button',{name:'刪除預覽'}).last().click();
+ await branch.getByRole('button',{name:'確認刪除所列人生'}).click();
+ await expect(branch).not.toContainText('另一條路');
+});

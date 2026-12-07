@@ -1,0 +1,13 @@
+'use client';
+import {useState} from 'react';
+import type {Project} from '@/domain/project';
+import {deleteScenarioTree,descendantIds,renameScenario} from '@/domain/branch-management';
+
+export function BranchWorkspace({project,active,onSwitch,onApply}:{project:Project;active:string;onSwitch:(id:string)=>void;onApply:(project:Project,activeId:string,message:string)=>void}){
+ const [renaming,setRenaming]=useState<string|null>(null),[name,setName]=useState(''),[deleting,setDeleting]=useState<string|null>(null),[error,setError]=useState('');
+ const byId=new Map(project.scenarios.map(item=>[item.id,item]));
+ const affected=deleting?descendantIds(project,deleting):[];
+ function rename(id:string){try{const item=byId.get(id)!;const next=renameScenario(project,{scenarioId:id,revision:item.revision},name);onApply(next,active,'人生名稱已更新，尚未儲存。');setRenaming(null);setError('');}catch(cause){setError(cause instanceof Error?cause.message:String(cause));}}
+ function remove(){if(!deleting)return;try{const item=byId.get(deleting)!;const next=deleteScenarioTree(project,{scenarioId:deleting,revision:item.revision});onApply(next,affected.includes(active)?next.scenarios[0].id:active,'已刪除所列人生與子分支，尚未儲存。');setDeleting(null);setError('');}catch(cause){setError(cause instanceof Error?cause.message:String(cause));}}
+ return <section className="scenarioLineage" aria-label="人生分支管理"><h3>人生分支</h3>{error&&<p role="alert">{error}</p>}<ol>{project.scenarios.map(item=>{let depth=0,parent=item.parentId;while(parent&&depth<20){depth++;parent=byId.get(parent)?.parentId??null;}return <li key={item.id} style={{marginLeft:Math.min(depth,4)*12}}><strong>{item.name}</strong><span>{item.parentId?`${byId.get(item.parentId)?.name??'來源人生'} · 第 ${item.forkMonth} 月分支`:'獨立起始人生'}</span><div className="actions"><button aria-current={item.id===active?'true':undefined} onClick={()=>onSwitch(item.id)}>切換至此人生</button><button onClick={()=>{setRenaming(item.id);setName(item.name);setDeleting(null);}}>改名</button><button disabled={project.scenarios.length===1} onClick={()=>{setDeleting(item.id);setRenaming(null);}}>刪除預覽</button></div></li>;})}</ol>{renaming&&<form onSubmit={event=>{event.preventDefault();rename(renaming);}}><label>人生名稱<input value={name} maxLength={80} required onChange={event=>setName(event.target.value)}/></label><button type="submit">確認改名</button><button type="button" onClick={()=>setRenaming(null)}>取消</button></form>}{deleting&&<section aria-label="刪除人生預覽"><h4>將刪除 {affected.length} 個人生</h4><ul>{affected.map(id=><li key={id}>{byId.get(id)?.name}</li>)}</ul><p>整個專案仍須按儲存才會寫入本機。</p><button onClick={remove}>確認刪除所列人生</button><button onClick={()=>setDeleting(null)}>取消</button></section>}</section>;
+}
