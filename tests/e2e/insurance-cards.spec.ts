@@ -1,27 +1,132 @@
-import {test,expect,type Page,type Download} from '@playwright/test';
-import {insuranceScenario,policy,loss,endPolicy} from '../fixtures/insurance';
-import type {Scenario} from '../../src/domain/model';
+import {test,expect} from '@playwright/test';
+import {open,opener,events,finances,overview,choose,fill,confirm,history,policy,loss} from './helpers/insurance-ui';
 import {eventNames} from '../../src/app/event-form';
 import {insuranceEventTypes} from '../../src/app/insurance-form';
-const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
-async function read(d:Download){const s=await d.createReadStream();if(!s)throw Error('download');const a=[];for await(const c of s)a.push(c);return JSON.parse(Buffer.concat(a).toString('utf8'));}
-async function backup(page:Page){const d=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();return read(await d);}
-async function open(page:Page,s=insuranceScenario()){await page.goto(entry);await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'insurance.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'life-studio',scenarios:[s]}))});}
-async function choose(page:Page,type:typeof insuranceEventTypes[number]){await page.getByRole('button',{name:'醫療與保障',exact:true}).click();await page.getByRole('button',{name:type==='policyStart'?'新增保障與保費':type==='policyEnd'?'規劃結束此保障':type==='medicalLoss'?'安排明確損失':'規劃此損失給付',exact:true}).click();return page.getByRole('dialog',{name:'設定醫療與保障',exact:true});}
-async function fill(d:ReturnType<Page['getByRole']>,type:typeof insuranceEventTypes[number]){if(type!=='policyEnd')await d.getByLabel('事件名稱',{exact:true}).fill(type==='policyStart'?'明確保障':type==='medicalLoss'?'明確損失':'明確給付');if(type==='policyStart'){await d.getByRole('checkbox',{name:'醫療',exact:true}).check();await d.getByLabel('每筆損失免賠額（元）',{exact:true}).fill('10000');await d.getByLabel('分攤率（%）',{exact:true}).fill('80');await d.getByLabel('全期間總額度（元）',{exact:true}).fill('50000');await d.getByLabel('保費名稱',{exact:true}).fill('明確保費');await d.getByLabel('明確每月保費（元）',{exact:true}).fill('1000');}if(type==='medicalLoss'){await d.getByLabel('指定保障',{exact:true}).selectOption('policy:policy');await d.getByLabel('損失類型',{exact:true}).selectOption('medical');await d.getByLabel('全額損失（元）',{exact:true}).fill('100000');await d.getByLabel('明確排除額（元）',{exact:true}).fill('20000');}if(type==='claimPayment')await d.getByLabel('本次實際給付（元）',{exact:true}).fill('50000');}
-async function confirm(d:ReturnType<Page['getByRole']>){await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();await d.getByRole('button',{name:'確認套用醫療保障變更'}).click();}
-for(const type of insuranceEventTypes)test(`insurance ${type} real card preview, no-op and removal retain stable identity`,async({page})=>{
- const s=insuranceScenario();if(type!=='policyStart')s.events=[policy()];if(type==='claimPayment')s.events.push(loss());await open(page,s);if(type!=='policyStart')await page.getByLabel('人生時間軸',{exact:true}).fill('1');let d=await choose(page,type);await fill(d,type);await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();await expect(d.getByRole('region',{name:'醫療與保障影響預覽'})).toContainText('逐筆保障比較');await d.getByRole('button',{name:'確認套用醫療保障變更'}).click();const next=await backup(page),n=next.scenarios[0];expect(n.history).toHaveLength(1);expect(n.events.at(-1).type).toBe(type);await page.getByRole('button',{name:'編輯',exact:true}).click();await expect(page.getByRole('button',{name:new RegExp('^時間軸：'+eventNames[type])})).toBeAttached();const events=page.getByRole('region',{name:'人生事件',exact:true});await events.getByRole('button',{name:'編輯此事件'}).last().click();d=page.getByRole('dialog',{name:'設定醫療與保障',exact:true});await confirm(d);expect(await backup(page)).toEqual(next);if(type==='policyStart'){await page.getByRole('button',{name:/^時間軸：開始保障與保費/}).focus();await page.keyboard.press('ArrowRight');await expect(d.getByLabel('發生月份',{exact:true})).toHaveValue('2');await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();await page.keyboard.press('Escape');expect(await backup(page)).toEqual(next);}await events.getByRole('button',{name:'移除此事件'}).last().click();d=page.getByRole('dialog',{name:'移除醫療保障事件',exact:true});await d.getByRole('button',{name:'預覽移除醫療保障事件'}).click();await d.getByRole('button',{name:'確認套用醫療保障變更'}).click();const after=await backup(page);expect(after.scenarios[0].events).toEqual(s.events);expect(after.scenarios[0].history).toHaveLength(2);
+for(const type of insuranceEventTypes)test(`保障卡 ${type} 預覽、未修改確認與移除不破壞原排程`,async({page})=>{
+ await open(page);let prior=0;
+ if(type!=='policyStart'){await policy(page);prior++;await page.getByLabel('人生時間軸',{exact:true}).fill('1');}
+ if(type==='claimPayment'){await loss(page);prior++;await page.getByLabel('人生時間軸',{exact:true}).fill('2');}
+ let d=await choose(page,type);await fill(d,type);await confirm(d);
+ await history(page,prior+1);
+ await expect(events(page).locator('ol>li')).toHaveCount(prior+1);
+ await expect(page.getByRole('button',{name:new RegExp('^時間軸：'+eventNames[type])})).toBeAttached();
+ await page.getByLabel('人生時間軸',{exact:true}).fill('0');
+ await events(page).getByRole('button',{name:'編輯此事件'}).last().click();
+ d=page.getByRole('dialog',{name:'設定醫療與保障',exact:true});
+ const month=await d.getByLabel('發生月份',{exact:true}).inputValue();
+ const form=await d.locator('form').evaluate(form=>Array.from(new FormData(form as HTMLFormElement).entries()));
+ await confirm(d);await history(page,prior+1);
+ await events(page).getByRole('button',{name:'編輯此事件'}).last().click();
+ expect(await d.locator('form').evaluate(form=>Array.from(new FormData(form as HTMLFormElement).entries()))).toEqual(form);
+ await page.keyboard.press('Escape');
+ if(type==='policyStart'){
+  const card=page.getByRole('button',{name:/^時間軸：開始保障與保費/});
+  await card.focus();await page.keyboard.press('ArrowRight');
+  await expect(d.getByLabel('發生月份',{exact:true})).toHaveValue('2');
+  await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();
+  await page.keyboard.press('Escape');await history(page,prior+1);
+  await events(page).getByRole('button',{name:'編輯此事件'}).last().click();
+  await expect(d.getByLabel('發生月份',{exact:true})).toHaveValue(month);
+  await page.keyboard.press('Escape');
+ }
+ await events(page).getByRole('button',{name:'移除此事件'}).last().click();
+ d=page.getByRole('dialog',{name:'移除醫療保障事件',exact:true});
+ await d.getByRole('button',{name:'預覽移除醫療保障事件'}).click();
+ await d.getByRole('button',{name:'確認套用醫療保障變更'}).click();
+ await expect(events(page).locator('ol>li')).toHaveCount(prior);
+ await history(page,prior+2);
+ await page.getByLabel('人生時間軸',{exact:true}).fill(type==='claimPayment'?'3':'2');
+ const panel=await overview(page);
+ if(type==='policyStart')await expect(panel).toContainText('尚無已生效');
+ if(type==='policyEnd')await expect(panel.getByRole('region',{name:'逐筆保障'})).toContainText('有效');
+ if(type==='medicalLoss')await expect(panel).toContainText('尚無已發生的損失');
+ if(type==='claimPayment')await expect(panel).toContainText('已收 $0.00 · 待收 $50,000.00');
 });
-test('same-month coverage requires explicit ancestry; malformed edits cancel preview without overwriting saved work',async({page})=>{
- const s=insuranceScenario();s.events=[policy()];await open(page,s);await page.getByRole('button',{name:'儲存',exact:true}).click();const before=await backup(page),d=await choose(page,'medicalLoss');await fill(d,'medicalLoss');await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();await expect(d.getByRole('alert')).toContainText('依賴');await d.getByText('同月順序與事件關聯',{exact:true}).click();await d.getByRole('checkbox',{name:'第1月 · 開始保障與保費',exact:true}).check();await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();await expect(d.getByRole('button',{name:'確認套用醫療保障變更'})).toBeVisible();await d.getByLabel('全額損失（元）',{exact:true}).fill('1e5');await expect(d.getByRole('button',{name:'確認套用醫療保障變更'})).toHaveCount(0);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'醫療與保障',exact:true})).toBeFocused();expect(await backup(page)).toEqual(before);await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');
+
+test('同月保障須明選先執行關聯，錯誤數字使預覽失效，取消保留本局與焦點',async({page})=>{
+ await open(page);await policy(page);const before=await finances(page).innerText();
+ const d=await choose(page,'medicalLoss');await fill(d,'medicalLoss');
+ await d.getByText('同月順序與事件關聯',{exact:true}).click();
+ await d.getByLabel('同月順序',{exact:true}).fill('1');
+ await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();
+ await expect(d.getByRole('alert')).toContainText('依賴');
+ await d.getByRole('checkbox',{name:'第1月 · 開始保障與保費',exact:true}).check();
+ await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();
+ await expect(d.getByRole('button',{name:'確認套用醫療保障變更'})).toBeVisible();
+ await d.getByLabel('全額損失（元）',{exact:true}).fill('1e5');
+ await expect(d.getByRole('button',{name:'確認套用醫療保障變更'})).toHaveCount(0);
+ await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();
+ await expect(d.getByRole('alert')).toBeVisible();
+ await page.keyboard.press('Escape');await expect(opener(page)).toBeFocused();
+ expect(await finances(page).innerText()).toBe(before);
+ await expect(events(page).locator('ol>li')).toHaveCount(1);await history(page,1);
 });
-test('expired coverage retains unpaid approval and permits only explicit partial receipts, source jumps and separate save',async({page})=>{
- const s=insuranceScenario();s.events=[policy(),loss(),endPolicy()];await open(page,s);await page.getByLabel('人生時間軸',{exact:true}).fill('2');let d=await choose(page,'claimPayment');await fill(d,'claimPayment');await d.getByLabel('本次實際給付（元）',{exact:true}).fill('50000.01');await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();await expect(d.getByRole('alert')).toBeVisible();await d.getByLabel('本次實際給付（元）',{exact:true}).fill('20000');await confirm(d);await page.getByLabel('人生時間軸',{exact:true}).fill('3');await page.getByRole('button',{name:'醫療與保障',exact:true}).click();const overview=page.getByRole('dialog',{name:'醫療與保障總覽'});await expect(overview).toContainText('已結束');await expect(overview).toContainText('已收 $20,000.00 · 待收 $30,000.00');await expect(overview.getByRole('button',{name:'規劃結束此保障'})).toBeDisabled();await overview.getByRole('button',{name:'查看最後給付來源'}).click();await expect(page.getByLabel('人生時間軸',{exact:true})).toHaveValue('3');const p=await backup(page);await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(p);
+test('保障結束仍可分期收取核定款，超領拒絕且來源定位正確',async({page})=>{
+ await open(page);await policy(page);
+ let d=await choose(page,'medicalLoss');await fill(d,'medicalLoss');
+ await d.getByText('同月順序與事件關聯',{exact:true}).click();
+ await d.getByLabel('同月順序',{exact:true}).fill('1');
+ await d.getByRole('checkbox',{name:'第1月 · 開始保障與保費',exact:true}).check();
+ await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ d=await choose(page,'policyEnd');
+ await d.getByText('同月順序與事件關聯',{exact:true}).click();
+ await d.getByLabel('同月順序',{exact:true}).fill('1');
+ await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ d=await choose(page,'claimPayment');await fill(d,'claimPayment');
+ await d.getByLabel('本次實際給付（元）',{exact:true}).fill('50000.01');
+ await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();
+ await expect(d.getByRole('alert')).toBeVisible();
+ await d.getByLabel('本次實際給付（元）',{exact:true}).fill('20000');await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('3');
+ const panel=await overview(page);
+ await expect(panel).toContainText('已結束');
+ await expect(panel).toContainText('已收 $20,000.00 · 待收 $30,000.00');
+ await expect(panel.getByRole('button',{name:'規劃結束此保障'})).toBeDisabled();
+ await panel.getByRole('button',{name:'查看最後給付來源'}).click();
+ await expect(page.getByLabel('人生時間軸',{exact:true})).toHaveValue('3');
+ await expect(finances(page)).toContainText('可動用現金-$81,000.00');
+ await history(page,4);
 });
-test('medical world entry shares the snapshot overview and end-of-projection scheduling is disabled',async({page})=>{
- await open(page);await page.getByRole('button',{name:/^醫療與保障區：/}).click();await expect(page.getByRole('dialog',{name:'醫療與保障總覽'})).toContainText('尚無已生效');await page.keyboard.press('Escape');await page.getByLabel('人生時間軸',{exact:true}).fill('12');await page.getByRole('button',{name:'醫療與保障',exact:true}).click();await expect(page.getByRole('button',{name:'新增保障與保費',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'安排明確損失',exact:true})).toBeDisabled();await page.keyboard.press('Escape');expect((await backup(page)).scenarios[0].events).toEqual([]);
+test('醫療世界入口讀目前快照，人生終點禁止新增且不產生修改',async({page})=>{
+ await open(page);await page.getByRole('button',{name:/^醫療與保障區：/}).click();
+ await expect(page.getByRole('dialog',{name:'醫療與保障總覽'})).toContainText('尚無已生效');
+ await page.keyboard.press('Escape');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('12');
+ const panel=await overview(page);
+ await expect(panel.getByRole('button',{name:'新增保障與保費',exact:true})).toBeDisabled();
+ await expect(panel.getByRole('button',{name:'安排明確損失',exact:true})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await expect(events(page).locator('ol>li')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'撤銷修改',exact:true})).toBeDisabled();
 });
-test('uninsured loss is an explicit choice distinct from an opaque policy ID named none',async({page})=>{
- await open(page);let d=await choose(page,'medicalLoss');await d.getByLabel('事件名稱',{exact:true}).fill('明確未保損失');await d.getByLabel('指定保障',{exact:true}).selectOption('none');await d.getByLabel('損失類型',{exact:true}).selectOption('accident');await d.getByLabel('全額損失（元）',{exact:true}).fill('1000');await d.getByLabel('明確排除額（元）',{exact:true}).fill('0');await confirm(d);expect((await backup(page)).scenarios[0].events[0].policyId).toBeNull();await page.getByLabel('人生時間軸',{exact:true}).fill('1');await page.getByRole('button',{name:'醫療與保障',exact:true}).click();await expect(page.getByRole('dialog',{name:'醫療與保障總覽'})).toContainText('明確無保障');await expect(page.getByRole('button',{name:'規劃此損失給付'})).toBeDisabled();await page.keyboard.press('Escape');const s=insuranceScenario();s.events=[{...policy(),policyId:'none'}];await open(page,s);await page.getByLabel('人生時間軸',{exact:true}).fill('1');d=await choose(page,'medicalLoss');await d.getByLabel('事件名稱',{exact:true}).fill('指定真實保障ID');await d.getByLabel('指定保障',{exact:true}).selectOption('policy:none');await d.getByLabel('損失類型',{exact:true}).selectOption('medical');await d.getByLabel('全額損失（元）',{exact:true}).fill('1000');await d.getByLabel('明確排除額（元）',{exact:true}).fill('0');await confirm(d);expect((await backup(page)).scenarios[0].events[1].policyId).toBe('none');
+test('明確無保障的損失全額扣款且不能領取理賠',async({page})=>{
+ await open(page);const d=await choose(page,'medicalLoss');
+ await d.getByLabel('事件名稱',{exact:true}).fill('明確未保損失');
+ await d.getByLabel('指定保障',{exact:true}).selectOption({label:'明確無保障'});
+ await d.getByLabel('損失類型',{exact:true}).selectOption('accident');
+ await d.getByLabel('全額損失（元）',{exact:true}).fill('1000');
+ await d.getByLabel('明確排除額（元）',{exact:true}).fill('0');await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ await expect(finances(page)).toContainText('可動用現金-$1,000.00');
+ const panel=await overview(page);await expect(panel).toContainText('明確無保障');
+ await expect(panel.getByRole('button',{name:'規劃此損失給付'})).toBeDisabled();
+});
+test('名稱為none的真實保障與明確無保障選項分開，選擇保障仍可核定',async({page})=>{
+ await open(page);let d=await choose(page,'policyStart');await fill(d,'policyStart');
+ await d.getByLabel('事件名稱',{exact:true}).fill('none');await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ d=await choose(page,'medicalLoss');
+ await d.getByLabel('事件名稱',{exact:true}).fill('指定真實保障');
+ const target=d.getByLabel('指定保障',{exact:true});
+ await target.selectOption({label:'none · 第1月起'});
+ expect(await target.inputValue()).toMatch(/^policy:.+/);
+ await d.getByLabel('損失類型',{exact:true}).selectOption('medical');
+ await d.getByLabel('全額損失（元）',{exact:true}).fill('100000');
+ await d.getByLabel('明確排除額（元）',{exact:true}).fill('20000');await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ const panel=await overview(page);
+ await expect(panel).toContainText('保障：none');await expect(panel).toContainText('核定 $50,000.00');
+ await expect(panel.getByRole('button',{name:'規劃此損失給付'})).toBeEnabled();
 });

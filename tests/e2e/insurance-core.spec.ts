@@ -1,17 +1,78 @@
-import {test,expect,type Page,type Download} from '@playwright/test';
-import {insuranceScenario,policy,loss,claim} from '../fixtures/insurance';
-import {parseProject} from '../../src/domain/project';
-import {forkScenario,changeEvents} from '../../src/domain/scenarios';
-const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
-async function read(d:Download){const s=await d.createReadStream();if(!s)throw Error('download');const a=[];for await(const c of s)a.push(c);return JSON.parse(Buffer.concat(a).toString('utf8'));}
-async function backup(page:Page){const d=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();return read(await d);}
-async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'medical-core.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});}
-test('production insurance replay posts full loss then actual claim, preserves source names and separate IndexedDB history',async({page})=>{
- const s=insuranceScenario();s.events=[policy(),loss(),claim()];const p=parseProject({format:'life-studio',scenarios:[s]}),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(entry);await upload(page,p);await page.getByLabel('人生時間軸',{exact:true}).fill('1');const finance=page.getByRole('complementary',{name:'目前人生財務'});await expect(finance).toContainText('本月支出 $101,000.00');await expect(finance).toContainText('-$101,000.00');await finance.getByText('查看本月資金來源',{exact:true}).click();await expect(finance).toContainText('明確醫療損失');await expect(finance).toContainText('明確保費');await page.getByLabel('人生時間軸',{exact:true}).fill('2');await expect(finance).toContainText('-$52,000.00');await expect(finance).toContainText('本月收入 $50,000.00');await expect(finance).toContainText('明確給付');await expect(finance).toContainText('理賠');await page.getByLabel('人生時間軸',{exact:true}).fill('1');await expect(finance).toContainText('-$101,000.00');await page.getByRole('button',{name:'人生回憶錄',exact:true}).click();await expect(page.getByRole('dialog',{name:'人生回憶錄'})).toContainText('保障與保費開始');await expect(page.getByRole('dialog',{name:'人生回憶錄'})).toContainText('明確醫療損失');await page.keyboard.press('Escape');expect(await backup(page)).toEqual(p);await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(p);expect(errors).toEqual([]);
+import {test,expect} from '@playwright/test';
+import {open,events,finances,overview,choose,fill,confirm,history,policy,sameMonthLoss} from './helpers/insurance-ui';
+
+test('全額損失先扣款、實際給付才入帳，來源、回溯與回憶錄一致',async({page})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await open(page);await policy(page);await sameMonthLoss(page);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ const claim=await choose(page,'claimPayment');await fill(claim,'claimPayment');await confirm(claim);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ await expect(finances(page)).toContainText('本月支出 $101,000.00');
+ await expect(finances(page)).toContainText('可動用現金-$101,000.00');
+ const details=page.getByRole('complementary',{name:'目前人生財務'});
+ await details.getByText('查看本月資金來源',{exact:true}).click();
+ await expect(details).toContainText('明確損失');await expect(details).toContainText('明確保費');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ await expect(finances(page)).toContainText('可動用現金-$52,000.00');
+ await expect(finances(page)).toContainText('本月收入 $50,000.00');
+ await expect(details).toContainText('明確給付');await expect(details).toContainText('理賠');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ await expect(finances(page)).toContainText('可動用現金-$101,000.00');
+ await page.getByRole('button',{name:'人生回憶錄',exact:true}).click();
+ const memoir=page.getByRole('dialog',{name:'人生回憶錄'});
+ await expect(memoir).toContainText('保障與保費開始');await expect(memoir).toContainText('明確損失');
+ await page.keyboard.press('Escape');await history(page,3);
+ await page.reload();await expect(page.getByRole('button',{name:'返回目前人生',exact:true})).toHaveCount(0);
+ expect(errors).toEqual([]);
 });
-test('a future claim branch keeps unreceived approval out of its parent cash and preserves locked loss data',async({page})=>{
- const s=insuranceScenario();s.events=[policy(),loss()];const root=parseProject({format:'life-studio',scenarios:[s]}),fork=forkScenario(root,{scenarioId:s.id,revision:1},'child','明確延後給付',1),p=changeEvents(fork,{scenarioId:'child',revision:1},[...s.events,claim()]);await page.goto(entry);await upload(page,p);await page.getByRole('combobox',{name:'目前人生',exact:true}).selectOption('child');await page.getByLabel('人生時間軸',{exact:true}).fill('2');await page.getByRole('button',{name:'平行人生',exact:true}).click();const compare=page.getByRole('region',{name:'平行人生比較'});await expect(compare).toContainText('-$102,000.00');await expect(compare).toContainText('-$52,000.00');expect((await backup(page)).scenarios[0]).toEqual(s);await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(p);
+
+test('未收核定款不當作原人生現金，分支給付保留已走損失鎖定與父子隔離',async({page})=>{
+ await open(page);await policy(page);await sameMonthLoss(page);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ await page.getByRole('button',{name:'從第 1 月建立分支',exact:true}).click();
+ const d=await choose(page,'claimPayment');await fill(d,'claimPayment');await confirm(d);
+ await history(page,1);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ await page.getByRole('button',{name:'平行人生',exact:true}).click();
+ const comparison=page.getByRole('region',{name:'平行人生比較'});
+ await expect(comparison).toContainText('-$102,000.00');await expect(comparison).toContainText('-$52,000.00');
+ await page.getByRole('button',{name:'編輯',exact:true}).click();
+ await expect(events(page).getByRole('button',{name:'編輯此事件'}).nth(0)).toBeDisabled();
+ await expect(events(page).getByRole('button',{name:'編輯此事件'}).nth(1)).toBeDisabled();
+ await expect(events(page).getByRole('button',{name:'移除此事件'}).nth(1)).toBeDisabled();
+ await page.getByLabel('目前人生',{exact:true}).selectOption({index:0});
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ await expect(finances(page)).toContainText('可動用現金-$102,000.00');
+ const parent=await overview(page);
+ await expect(parent).toContainText('已收 $0.00 · 待收 $50,000.00');
+ await page.keyboard.press('Escape');
+ await expect(events(page).locator('ol>li')).toHaveCount(2);await history(page,2);
 });
-test('overpayments, duplicate collections, missing coverage and invalid history cannot overwrite saved work',async({page})=>{
- const s=insuranceScenario();s.events=[policy(),loss(),claim()];const p=parseProject({format:'life-studio',scenarios:[s]});await page.goto(entry);await upload(page,p);await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');for(const invalid of [{...s,events:[policy(),loss(),{...claim(),amount:5000001}]},{...s,events:[...s.events,{...claim(),id:'again',flowId:'another',month:3}]},{...s,events:[loss()]},{...s,revision:2,history:[{revision:1,profile:s.profile,events:[claim()]}]}]){await upload(page,{format:'life-studio',scenarios:[invalid]});await expect(page.getByRole('status')).toContainText('匯入失敗');expect(await backup(page)).toEqual(p);}await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(p);
+
+test('超領、已領完再收及刪除被引用保障均受保護，無效操作不改金額或歷史',async({page})=>{
+ await open(page);await policy(page);await sameMonthLoss(page);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ let d=await choose(page,'claimPayment');await fill(d,'claimPayment');await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ const before=await finances(page).innerText();
+ const panel=await overview(page);
+ await expect(panel).toContainText('已收 $50,000.00 · 待收 $0.00');
+ await expect(panel.getByRole('button',{name:'規劃此損失給付'})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('0');
+ await events(page).getByRole('button',{name:'編輯此事件'}).last().click();
+ d=page.getByRole('dialog',{name:'設定醫療與保障',exact:true});
+ await d.getByLabel('本次實際給付（元）',{exact:true}).fill('50000.01');
+ await d.getByRole('button',{name:'預覽完整醫療保障影響'}).click();
+ await expect(d.getByRole('alert')).toBeVisible();
+ await expect(d.getByRole('button',{name:'確認套用醫療保障變更'})).toHaveCount(0);
+ await page.keyboard.press('Escape');await history(page,3);
+ await events(page).getByRole('button',{name:'移除此事件'}).first().click();
+ d=page.getByRole('dialog',{name:'移除醫療保障事件',exact:true});
+ await d.getByRole('button',{name:'預覽移除醫療保障事件'}).click();
+ await expect(d.getByRole('alert')).toBeVisible();
+ await page.keyboard.press('Escape');await history(page,3);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ expect(await finances(page).innerText()).toBe(before);
+ await expect(events(page).locator('ol>li')).toHaveCount(3);
 });
