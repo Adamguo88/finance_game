@@ -26,12 +26,13 @@
 
 - investment-cards與investment-core：八類投資／環境事件完整期間九項比較、未修改確認、移除與來源保持、同月新來源依賴、方向變更使預覽失效、超額贖回拒絕、鍵盤移月取消、零比例及明確終止、終點禁用。核心以真實出牌驗期初持有值報酬、本金不列收入、費用、非現金重估、終止後不重估與回溯；保存往返改驗重整結束。初始資產、支出與可變貸款均透過初始分項表單建立。
 
+- recurring-cards與recurring-core：三桌面週期支出預覽取消／確認／未修改確認、原始與有效次數、來源、定期投入與終止、分支替代預算同次停止舊計畫且一次歷史、到期回看原卡不增事件、危機候選取消／完整確認、到期與非到期入帳、費用分列及父子隔離。間隔0／非法歷史檔案覆寫責任隨匯入取消，strict排程與history候選仍由recurring-core單元保護。
+
 ## 仍待遷移
 
 以下仍在完整Playwright testDir內，沒有略過或由CI排除；它們依賴已取消的檔案／保存產品流程，因此全套發布閘門尚未通過。
 
-- 專屬卡牌逐型新增／修改／刪除／無效輸入：recurring-cards。
-- 既有fixture重播與來源／回溯：family-core、retirement-core、recurring-core。
+- 既有fixture重播與來源／回溯：family-core、retirement-core。
 - 建局／起始資料／草稿／鍵盤與世界入口：profile、family-entry、ux91、workspace。
 - 共用事件操作、教育與週期排程／時間軸、到月演出、缺口：events、family-plans、recurring-tracks、new-card-drop、event-arrival、gap-decision。
 

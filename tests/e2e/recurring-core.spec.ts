@@ -1,9 +1,31 @@
-import {test,expect,type Page} from '@playwright/test';
-import {recurringProject,expenseCycle} from '../fixtures/recurring';
-import {forkScenario,changeEvents} from '../../src/domain/scenarios';
-const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
-async function upload(page:Page,p:unknown){await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'recurring-core.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});}
-async function backup(page:Page){const pending=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();const stream=await(await pending).createReadStream();if(!stream)throw Error('download');const chunks=[];for await(const c of stream)chunks.push(c);return JSON.parse(Buffer.concat(chunks).toString());}
-test('週期生產JSON重播只在到期過帳，回溯、來源與明確保存還原一致',async({page})=>{const p=recurringProject();await page.goto(entry);await upload(page,p);const finance=page.getByRole('complementary',{name:'目前人生財務'});await page.getByLabel('人生時間軸',{exact:true}).fill('1');await expect(finance).toContainText('本月支出 $0.00');await page.getByLabel('人生時間軸',{exact:true}).fill('2');await expect(finance).toContainText('$898.00');await expect(finance).toContainText('本月支出 $102.00');await finance.getByText('查看本月資金來源',{exact:true}).click();await expect(finance).toContainText('明確旅遊預算');await expect(finance).toContainText('-$100.00');await expect(finance).toContainText('-$2.00');await page.getByLabel('人生時間軸',{exact:true}).fill('5');await expect(finance).toContainText('$796.00');await page.getByLabel('人生時間軸',{exact:true}).fill('2');await expect(finance).toContainText('$898.00');await page.getByRole('button',{name:'人生回憶錄',exact:true}).click();await expect(page.getByRole('dialog',{name:'人生回憶錄'})).toContainText('明確旅遊預算');await page.keyboard.press('Escape');expect(await backup(page)).toEqual(p);await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(p);});
-test('週期未來終止的父子比較與非法current／history匯入不破壞工作',async({page})=>{const root=recurringProject(),fork=forkScenario(root,{scenarioId:'root',revision:1},'child','終止週期',2),p=changeEvents(fork,{scenarioId:'child',revision:1},[expenseCycle(),{id:'end',type:'recurringEnd',month:5,sequence:0,dependsOn:[],planId:'travel-plan'}]);await page.goto(entry);await upload(page,p);await page.getByLabel('人生時間軸',{exact:true}).fill('5');await page.getByRole('button',{name:'平行人生',exact:true}).click();const compare=page.getByRole('region',{name:'平行人生比較'});await expect(compare).toContainText('$796.00');await expect(compare).toContainText('$898.00');expect((await backup(page)).scenarios[0]).toEqual(root.scenarios[0]);const badEvent={...expenseCycle(),schedule:{firstMonth:2,intervalMonths:0,endMonth:12}};for(const invalid of [{...root,scenarios:[{...root.scenarios[0],events:[badEvent]}]},{...root,scenarios:[{...root.scenarios[0],revision:2,history:[{revision:1,profile:root.scenarios[0].profile,events:[badEvent]}]}]}]){await upload(page,invalid);await expect(page.locator('footer').getByRole('status')).toContainText('匯入失敗');expect(await backup(page)).toEqual(p);}});
-test('定期投入本金不當收入，每次費用獨立且非到期月不多扣',async({page})=>{const p=recurringProject(),s=p.scenarios[0];s.profile.assets=[{id:'fund',name:'明確投資來源',kind:'investment',openingValue:10000,startMonth:0,endMonth:null}];s.events=[{id:'invest-cycle',type:'recurringInvestment',month:1,sequence:0,dependsOn:[],planId:'invest-plan',name:'定期投入',assetId:'fund',amount:10000,fee:100,schedule:{firstMonth:1,intervalMonths:2,endMonth:7}}];await page.goto(entry);await upload(page,p);await page.getByLabel('人生時間軸',{exact:true}).fill('1');const finance=page.getByRole('complementary',{name:'目前人生財務'});await expect(finance).toContainText('$899.00');await expect(finance).toContainText('本月收入 $0.00');await expect(finance).toContainText('本月支出 $1.00');await page.getByLabel('人生時間軸',{exact:true}).fill('2');await expect(finance).toContainText('$899.00');await expect(finance).toContainText('本月支出 $0.00');await page.getByLabel('人生時間軸',{exact:true}).fill('5');await expect(finance).toContainText('$697.00');await expect(finance).toContainText('$400.00');expect(await backup(page)).toEqual(p);});
+import {test,expect} from '@playwright/test';
+import {open,overview,fill,apply,history,finances} from './helpers/recurring-ui';
+test('週期只在到期過帳，費用分列，回溯、來源與回憶錄一致',async({page})=>{
+ await open(page,{cycle:true});const timeline=page.getByLabel('人生時間軸',{exact:true});
+ await timeline.fill('1');await expect(finances(page)).toContainText('本月支出 $0.00');
+ await timeline.fill('2');await expect(finances(page)).toContainText('$898.00');await expect(finances(page)).toContainText('本月支出 $102.00');
+ const details=page.getByRole('complementary',{name:'目前人生財務'});await details.getByText('查看本月資金來源',{exact:true}).click();
+ await expect(details).toContainText('明確旅遊預算');await expect(details).toContainText('-$100.00');await expect(details).toContainText('-$2.00');
+ await timeline.fill('5');await expect(finances(page)).toContainText('$796.00');await timeline.fill('2');await expect(finances(page)).toContainText('$898.00');
+ await page.getByRole('button',{name:'人生回憶錄',exact:true}).click();await expect(page.getByRole('dialog',{name:'人生回憶錄'})).toContainText('明確旅遊預算');
+ await page.keyboard.press('Escape');await history(page,2);await page.reload();await expect(page.getByRole('button',{name:'返回目前人生',exact:true})).toHaveCount(0);
+});
+test('分支終止月份不扣款，保留原人生未來排程與歷史',async({page})=>{
+ await open(page,{cycle:true});await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ await page.getByRole('button',{name:'從第 2 月建立分支',exact:true}).click();const panel=await overview(page);
+ await panel.getByRole('button',{name:'規劃終止：明確旅遊預算',exact:true}).click();const d=page.getByRole('dialog',{name:'設定週期計畫'});
+ await d.getByLabel('發生月份',{exact:true}).fill('5');await apply(d);await history(page,1);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('5');const comparison=page.getByRole('region',{name:'平行人生比較'});
+ await expect(comparison).toContainText('$796.00');await expect(comparison).toContainText('$898.00');
+ await page.getByLabel('目前人生',{exact:true}).selectOption({index:0});await page.getByLabel('人生時間軸',{exact:true}).fill('5');
+ await expect(finances(page)).toContainText('$796.00');await history(page,2);
+});
+test('定期投入本金不當收入，每次費用獨立，非到期月不扣款',async({page})=>{
+ await open(page,{investment:true});await page.locator('header').getByRole('button',{name:'投資與環境',exact:true}).click();
+ await page.getByRole('dialog',{name:'投資與環境總覽'}).getByRole('button',{name:'規劃定期投入',exact:true}).click();
+ const d=page.getByRole('dialog',{name:'設定週期計畫'});await fill(d,{name:'定期投入',fee:'1',first:'1',interval:'2',end:'7'});await apply(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');await expect(finances(page)).toContainText('$899.00');
+ await expect(finances(page)).toContainText('本月收入 $0.00');await expect(finances(page)).toContainText('本月支出 $1.00');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');await expect(finances(page)).toContainText('$899.00');await expect(finances(page)).toContainText('本月支出 $0.00');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('5');await expect(finances(page)).toContainText('$697.00');await expect(finances(page)).toContainText('資產$400.00');await history(page,2);
+});

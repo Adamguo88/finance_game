@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-驗證：`npm test`、`npm run typecheck`、`npm run build`。一次性遊戲E2E：`npx playwright test tests/e2e/session-*.spec.ts tests/e2e/*-joint.spec.ts tests/e2e/family-cards.spec.ts tests/e2e/career-cards.spec.ts tests/e2e/insurance-cards.spec.ts tests/e2e/insurance-core.spec.ts tests/e2e/transport-cards.spec.ts tests/e2e/transport-core.spec.ts tests/e2e/investment-cards.spec.ts tests/e2e/investment-core.spec.ts`；[遷移責任表](docs/SESSION_E2E_MIGRATION.md)列出已遷移的五組聯合流程與尚待改寫的舊E2E，不能宣稱完整發布閘門已通過。
+驗證：`npm test`、`npm run typecheck`、`npm run build`。一次性遊戲E2E：`npx playwright test "session-.*|.*-joint|.*-cards|insurance-core|transport-core|investment-core|recurring-core"`；[遷移責任表](docs/SESSION_E2E_MIGRATION.md)列出已遷移的五組聯合流程與尚待改寫的舊E2E，不能宣稱完整發布閘門已通過。
 
 ## 文件
 

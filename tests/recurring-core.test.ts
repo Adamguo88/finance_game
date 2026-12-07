@@ -25,3 +25,12 @@ it('週期flow不是持續expense，不能被通膨或預算調整誤扣',()=>{c
 it('100張原始週期各864次仍保留100事件，不展開或裁剪原始資料',()=>{const p=empty(),s=p.scenarios[0];s.profile.age=18;s.profile.cash=0;s.events=Array.from({length:100},(_,i)=>({...expense(),id:`e${i}`,planId:`p${i}`,flowId:`f${i}`,sequence:i,amount:1,fee:0,schedule:{firstMonth:1,intervalMonths:1,endMonth:null}}));const last=simulate(s).at(-1)!;expect(last.cash).toBe(-86400);expect(last.flows).toHaveLength(100);expect(Object.values(last.recurringPlans).every(x=>x.postedCount===864)).toBe(true);expect(s.events).toHaveLength(100);expect(()=>ScenarioSchema.parse({...s,events:[...s.events,{...expense(),id:'extra'}]})).toThrow();},30000);
 it('多份投入的中間餘額溢出拒絕，不以最終淨值掩蓋或改輸入',()=>{const p=empty(),s=p.scenarios[0];s.profile.age=18;s.profile.cash=0;s.profile.assets=[{id:'fund',name:'投資',kind:'investment',openingValue:0,startMonth:0,endMonth:null}];s.events=Array.from({length:11},(_,i)=>({id:`e${i}`,type:'recurringInvestment',planId:`p${i}`,name:'投入',assetId:'fund',month:1,sequence:i,dependsOn:[],amount:1000000000000,fee:0,schedule:{firstMonth:1,intervalMonths:1,endMonth:null}}));const before=structuredClone(s);expect(()=>simulate(s)).toThrow('安全');expect(s).toEqual(before);},30000);
 it('刪除原週期時，保留終止卡必須明確重指定另一份計畫',()=>{const p=empty(),s=p.scenarios[0],other={...expense(),id:'other-event',planId:'other-plan',flowId:'other-flow',sequence:1};s.events=[expense(),other,{id:'end',type:'recurringEnd',planId:'cycle-plan',month:5,sequence:0,dependsOn:[]}];const ref=getReferences(s.profile,s.events).find(r=>r.targetKind==='cycle')!,events=s.events.filter(e=>e.id!=='cycle-event');expect(()=>changeEvents(p,{scenarioId:'root',revision:1},events)).toThrow();const next=changeStateWithReferences(p,{scenarioId:'root',revision:1},{events},{[referenceKey(ref)]:'other-plan'});expect(next.scenarios[0].history).toHaveLength(1);expect(next.scenarios[0].events.find(e=>e.id==='end')).toMatchObject({planId:'other-plan'});});
+it.each(['目前排程','修改歷史'] as const)('%s中的零間隔拒絕，不變更候選輸入',location=>{
+ const p=empty(),s=p.scenarios[0],invalid={...expense(),schedule:{firstMonth:2,intervalMonths:0,endMonth:12}};
+ s.events=[expense()];
+ if(location==='目前排程')s.events=[invalid];
+ else{s.revision=2;s.history=[{revision:1,profile:structuredClone(s.profile),events:[invalid]}];}
+ const before=structuredClone(p);
+ expect(()=>parseProject(p)).toThrow();
+ expect(p).toEqual(before);
+});
