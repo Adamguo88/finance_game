@@ -2,10 +2,10 @@ import {type Page,type Locator} from '@playwright/test';
 import {open as blank} from './insurance-ui';
 import {profileEditor,applyProfile} from './transport-ui';
 export {history,events,finances} from './transport-ui';
-export async function open(page:Page,{cash='1000',investment=false,cycle=false}={}){
+export async function open(page:Page,{cash='1000',investment=false,cycle=false,age=89}={}){
  await blank(page);
- if(cash!=='0'||investment){
-  const d=await profileEditor(page);await d.getByLabel('初始現金（元）',{exact:true}).fill(cash);
+ if(cash!=='0'||investment||age!==89){
+  const d=await profileEditor(page);await d.getByLabel('初始現金（元）',{exact:true}).fill(cash);await d.getByLabel('初始年齡',{exact:true}).fill(String(age));
   if(investment){
    await d.getByRole('button',{name:'新增持有資產',exact:true}).click();
    const asset=d.getByRole('group',{name:'持有資產 1',exact:true});
