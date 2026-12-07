@@ -5,15 +5,13 @@ import {StudioAudio} from './audio';
 import type {EventArrival} from './event-arrival';
 import {isArrivalStep,isForwardStep,type MotionCue,type PlaybackFrame} from './motion';
 export function usePresentation(frame:PlaybackFrame,scenarios:Scenario[],stopPlayback:(playing:boolean)=>void,resetKey:number,arrivals:readonly EventArrival[]){
- const [manualReduced,setReduced]=useState(false),[systemReduced,setSystemReduced]=useState(false),[muted,setMuted]=useState(true),[volume,setVolume]=useState(.2),[ready,setReady]=useState(false),[audioError,setAudioError]=useState(false);
+ const [manualReduced,setReduced]=useState(false),[systemReduced,setSystemReduced]=useState(false),[muted,setMuted]=useState(true),[volume,setVolume]=useState(.2),[audioError,setAudioError]=useState(false);
  const [cue,setCue]=useState<MotionCue>({token:0,start:0,duration:0,animate:false,kind:'month'});
  const audio=useRef<StudioAudio|null>(null),previous=useRef<PlaybackFrame|null>(null),seen=useRef(new Set<string>()),seenSession=useRef(resetKey);
  useEffect(()=>{
   const media=matchMedia('(prefers-reduced-motion: reduce)'),changed=()=>setSystemReduced(media.matches);changed();media.addEventListener('change',changed);
-  try{const stored=JSON.parse(localStorage.getItem('life-studio-presentation')??'null');if(stored){setReduced(stored.reduced===true);setMuted(stored.muted!==false);if([0,.1,.2,.4].includes(stored.volume))setVolume(stored.volume);}}catch{}
-  setReady(true);return()=>{media.removeEventListener('change',changed);audio.current?.close();audio.current=null;};
+  return()=>{media.removeEventListener('change',changed);audio.current?.close();audio.current=null;};
  },[]);
- useEffect(()=>{if(ready)try{localStorage.setItem('life-studio-presentation',JSON.stringify({reduced:manualReduced,muted,volume}));}catch{}},[ready,manualReduced,muted,volume]);
  useEffect(()=>{const hidden=()=>{if(document.hidden){audio.current?.suspend();stopPlayback(false);}};document.addEventListener('visibilitychange',hidden);return()=>document.removeEventListener('visibilitychange',hidden);},[stopPlayback]);
  const reduced=manualReduced||systemReduced;
  useEffect(()=>{

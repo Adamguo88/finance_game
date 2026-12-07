@@ -1,32 +1,26 @@
 # Life Studio
 
-## 2026-12-04 改版狀態
+一次性人生卡牌遊戲。從財務起點出發，自主選牌、設定參數、預覽與確認，推進時間看見後果，並在本局建立平行人生比較不同選擇。
 
-已比對[設計前端卡牌架構](chatgpt-conversation://6b121987-1fb4-83ec-a5dd-1d766c60ed94)：核心架構大致符合，UI／UX仍有差異。保留Next.js、單一財務引擎及既有事件，改版目標為深色策略牌桌、體驗內出牌、獨立真實基線與模擬、撤銷及完整分支管理。目前介面仍是米白／綠色工作室，新目標尚未實作。
+**本局進度只存在目前頁面記憶體；重新整理或關閉即結束。沒有存檔、讀檔、匯入匯出或備份。** 同頁返回首頁可繼續本局，重開前須確認結束目前人生。舊瀏覽器資料不讀取、不刪除。
 
-見[最新差異對照](docs/PRODUCT_ALIGNMENT.md)、[UI／UX改版目標](docs/PC_UX.md)及[改版任務R01–R05](docs/ROADMAP.md)。38類目錄含週期三卡，週期核心／表單已接，軌道與整批發布仍待續；已完成能力與正式站發布狀態分開記錄。
+[現行開發目標](docs/SESSION_GAME_GOAL.md)：策略牌桌與體驗內出牌 → 本局起始基線／獨立模擬 → 撤銷與完整分支 → 自訂目標與長期比較 → 多屋／白名單自訂卡牌 → PC與行動端驗收。已接深色HUD、角色、手牌與右側詳情／參數預覽；本局起點可獨立修訂，從最新起點預覽建立另一條人生，舊人生保持原條件並標示來源版本。不代表後續撤銷、完整分支與目標能力完成。
 
-人生，沒有唯一的劇本。從真實的收入、支出、資產與負債出發，自行安排卡牌，體驗與比較另一種未來。
-
-## 使用與架構
-一個工作室、單一財務模型、編輯／體驗／平行人生共用世界與月份。純前端Next.js＋TypeScript、2D／2.5D世界、IndexedDB與JSON備份。金額為新臺幣分，不隨機觸發事件、不自動借款。PC優先。
-
-新建直接建立多筆分項資料；住宅／收入／租金、家庭教育、交通／負債、退休／再就業、醫療保障卡牌已接共用工作室。投資與環境八卡、專屬總覽、完整預覽與三桌面聯合流程已接同一工作室，發布狀態見驗證紀錄；其餘功能與全 PC 驗收見開發路線。
-
-新資料庫life-studio-current；舊life-studio資料庫不修改。新版不支援舊JSON，請重新建立人生。沒有舊版入口或升級精靈。
+純前端Next.js靜態輸出＋TypeScript，PixiJS／SVG生活場景，38類既有事件，整數TWD分與BigInt精算。單一財務引擎，無後端、登入、隨機事件或外部財務服務。金額、修改歷史與分支只在本局保留。
 
 ## 開發
-Node.js24。
+
+Node.js 24。
+
 ```sh
 npm ci
 npm run dev
 ```
-日常直接main開發，相關測試隨修改執行；每批完成集中驗證與同步。main push不跑CI，不逐項開PR。手動發布由單一workflow完整驗證、建置並部署同份產物，詳見[CI](docs/CI.md)。
 
-## 規格入口
-[原討論與現況對照](docs/PRODUCT_ALIGNMENT.md) · [文件索引](docs/README.md) ·
-[產品規格](docs/PRD.md) · [架構與公式](docs/ARCHITECTURE.md) · [開發路線](docs/ROADMAP.md) · [下一批](docs/NEXT_PHASE.md) · [PC驗收矩陣](docs/PC_SCOPE.md) · [實測證據](docs/VALIDATION.md) · [開發規範](AGENTS.md)
+驗證：`npm test`、`npm run typecheck`、`npm run build`。一次性遊戲E2E：`npx playwright test tests/e2e/session-game.spec.ts`；舊E2E以匯入／匯出建立測資的部分仍需改寫，不能宣稱完整發布閘門已通過。
 
-[正式網站](https://adamguo88.github.io/finance_game/) · [GitHub議題](https://github.com/Adamguo88/finance_game/issues)。歷史版本、PR與驗證記錄由Git歷史查閱；新的發布結果以VALIDATION為準。
+## 文件
 
-週期功能進度與未完成項目見[週期PC驗收矩陣](docs/RECURRING_PC_ACCEPTANCE.md)。
+[開發目標](docs/SESSION_GAME_GOAL.md) · [產品規格](docs/PRD.md) · [架構](docs/ARCHITECTURE.md) · [路線](docs/ROADMAP.md) · [PC範圍](docs/PC_SCOPE.md) · [驗證](docs/VALIDATION.md) · [開發規範](AGENTS.md)
+
+[正式網站](https://adamguo88.github.io/finance_game/)與本地改版進度分開記錄；本批尚未發布。
