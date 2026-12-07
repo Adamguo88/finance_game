@@ -1,26 +1,180 @@
-import {test,expect,type Page,type Download} from '@playwright/test';
-import {retirementScenario,retire} from '../fixtures/retirement';
-import type {Scenario} from '../../src/domain/model';
+import {test,expect,type Page} from '@playwright/test';
 const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
-async function read(d:Download){const s=await d.createReadStream();if(!s)throw Error('download');const a=[];for await(const c of s)a.push(c);return JSON.parse(Buffer.concat(a).toString('utf8'));}
-async function backup(page:Page){const d=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();return read(await d);}
-async function open(page:Page,s:Scenario=retirementScenario()){await page.goto(entry);await page.getByLabel(/^(首頁)?匯入人生存檔$/).setInputFiles({name:'career.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'life-studio',scenarios:[s]}))});}
+const finance=(page:Page)=>page.getByRole('region',{name:'本局財務資源'});
+const events=(page:Page)=>page.getByRole('region',{name:'人生事件',exact:true});
+async function history(page:Page,count:number){
+ await page.getByRole('button',{name:'人生分支',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'人生分支管理'}).getByText(`查看完整修改紀錄（${count} 筆）`,{exact:true})).toBeVisible();
+ await page.keyboard.press('Escape');
+}
+async function open(page:Page){
+ await page.goto(entry);
+ await page.getByRole('button',{name:'開始我的人生旅程',exact:true}).click();
+ await page.getByRole('button',{name:'填入範例資料',exact:true}).click();
+ await page.getByLabel('初始年齡',{exact:true}).fill('89');
+ await page.getByRole('button',{name:'下一步',exact:true}).click();
+ await page.getByRole('button',{name:'新增收入',exact:true}).click();
+ const side=page.getByRole('group',{name:'收入 2',exact:true});
+ await side.getByLabel('名稱',{exact:true}).fill('兼職');
+ await side.getByRole('combobox').selectOption('side');
+ await side.getByLabel('收入金額（元）',{exact:true}).fill('10000');
+ await page.getByRole('button',{name:'下一步',exact:true}).click();
+ await page.getByText('展開支出明細',{exact:true}).click();
+ await page.getByRole('group',{name:'支出 2',exact:true}).getByLabel('支出金額（元）',{exact:true}).fill('10000');
+ await page.getByRole('button',{name:'下一步',exact:true}).click();
+ await page.getByLabel('可動用現金（元）',{exact:true}).fill('100000');
+ await page.getByRole('button',{name:'下一步',exact:true}).click();
+ await page.getByRole('button',{name:'建立這段人生',exact:true}).click();
+ await page.getByRole('button',{name:'編輯',exact:true}).click();
+}
 async function start(page:Page,type:'retirement'|'reemployment'='retirement'){await page.getByRole('button',{name:'退休與再就業',exact:true}).click();await page.getByRole('button',{name:type==='retirement'?'規劃退休':'規劃再就業',exact:true}).click();return page.getByRole('dialog',{name:'設定退休與再就業',exact:true});}
-async function fill(page:Page,type:'retirement'|'reemployment'='retirement'){const d=await start(page,type);await d.getByLabel('計畫名稱',{exact:true}).fill(type==='retirement'?'我的退休':'再次工作');await d.getByLabel('生效月份',{exact:true}).fill(type==='retirement'?'2':'4');if(type==='retirement')await d.getByRole('checkbox',{name:'薪資 · 第0月起',exact:true}).check();await d.getByRole('button',{name:'新增一筆收入'}).click();await d.getByLabel('收入名稱',{exact:true}).fill(type==='retirement'?'退休收入':'再就業薪資');await d.getByLabel('收入分類',{exact:true}).selectOption(type==='retirement'?'pension':'salary');await d.getByLabel('每月金額（元）',{exact:true}).fill(type==='retirement'?'20000':'40000');await d.getByRole('button',{name:'新增一筆預算'}).click();await d.getByLabel('指定支出',{exact:true}).selectOption('living');await d.getByLabel('新月額（元）',{exact:true}).fill(type==='retirement'?'25000':'30000');return d;}
+async function fill(page:Page,type:'retirement'|'reemployment'='retirement'){const d=await start(page,type);await d.getByLabel('計畫名稱',{exact:true}).fill(type==='retirement'?'我的退休':'再次工作');await d.getByLabel('生效月份',{exact:true}).fill(type==='retirement'?'2':'4');if(type==='retirement')await d.getByRole('checkbox',{name:'薪資 · 第0月起',exact:true}).check();await d.getByRole('button',{name:'新增一筆收入'}).click();await d.getByLabel('收入名稱',{exact:true}).fill(type==='retirement'?'退休收入':'再就業薪資');await d.getByLabel('收入分類',{exact:true}).selectOption(type==='retirement'?'pension':'salary');await d.getByLabel('每月金額（元）',{exact:true}).fill(type==='retirement'?'20000':'40000');await d.getByRole('button',{name:'新增一筆預算'}).click();await d.getByLabel('指定支出',{exact:true}).selectOption({label:'生活費 · 第0月起'});await d.getByLabel('新月額（元）',{exact:true}).fill(type==='retirement'?'25000':'30000');return d;}
 async function confirm(d:ReturnType<Page['getByRole']>){await d.getByRole('button',{name:'預覽完整退休影響'}).click();await d.getByRole('button',{name:'確認套用退休變更'}).click();}
-test('retirement card creates explicit sources, previews all amounts, preserves no-op and moves only through confirmation',async({page})=>{
- await open(page);let d=await fill(page);await d.getByRole('button',{name:'預覽完整退休影響'}).click();const v=d.getByRole('region',{name:'退休與再就業影響預覽'});await expect(v).toContainText('退休生活');await expect(v).toContainText('退休收入');await expect(v).toContainText('$115,000.00');await d.getByRole('button',{name:'確認套用退休變更'}).click();const next=await backup(page);expect(next.scenarios[0].history).toHaveLength(1);const e=next.scenarios[0].events[0];expect(e).toMatchObject({type:'retirement',month:2,stopIncomeIds:['salary'],startIncomes:[{name:'退休收入',amount:2000000}],budgetChanges:[{expenseId:'living',amount:2500000}]});await page.getByLabel('人生時間軸',{exact:true}).fill('2');await page.getByRole('button',{name:'編輯',exact:true}).click();await page.getByRole('region',{name:'人生事件',exact:true}).getByRole('button',{name:'編輯此事件'}).click();d=page.getByRole('dialog',{name:'設定退休與再就業'});await confirm(d);expect(await backup(page)).toEqual(next);await page.getByRole('button',{name:/^時間軸：安排退休/}).focus();await page.keyboard.press('ArrowRight');await expect(d.getByLabel('生效月份',{exact:true})).toHaveValue('3');await d.getByRole('button',{name:'預覽完整退休影響'}).click();await page.keyboard.press('Escape');expect(await backup(page)).toEqual(next);await page.getByRole('button',{name:/^時間軸：安排退休/}).focus();await page.keyboard.press('ArrowRight');await confirm(d);const moved=await backup(page);expect(moved.scenarios[0].events[0].startIncomes[0].id).toBe(e.startIncomes[0].id);expect(moved.scenarios[0].events[0].month).toBe(3);expect(moved.scenarios[0].history).toHaveLength(2);
+test('退休卡完整預覽、無修改確認與鍵盤移月，取消不增加歷史',async({page})=>{
+ await open(page);
+ let d=await fill(page);
+ await d.getByRole('button',{name:'預覽完整退休影響'}).click();
+ const preview=d.getByRole('region',{name:'退休與再就業影響預覽'});
+ await expect(preview).toContainText('退休生活');
+ await expect(preview).toContainText('退休收入');
+ await expect(preview).toContainText('$115,000.00');
+ const sourceName=await d.getByLabel('收入名稱',{exact:true}).getAttribute('name');
+ await d.getByRole('button',{name:'確認套用退休變更'}).click();
+ await history(page,1);
+ await expect(events(page).locator('ol>li')).toHaveCount(1);
+ await events(page).getByRole('button',{name:'編輯此事件'}).click();
+ d=page.getByRole('dialog',{name:'設定退休與再就業'});
+ await expect(d.getByRole('checkbox',{name:'薪資 · 第0月起',exact:true})).toBeChecked();
+ await expect(d.getByLabel('每月金額（元）',{exact:true})).toHaveValue('20000.00');
+ await expect(d.getByLabel('新月額（元）',{exact:true})).toHaveValue('25000.00');
+ await confirm(d);
+ await history(page,1);
+ const card=page.getByRole('button',{name:/^時間軸：安排退休/});
+ await card.focus();await page.keyboard.press('ArrowRight');
+ await expect(d.getByLabel('生效月份',{exact:true})).toHaveValue('3');
+ await d.getByRole('button',{name:'預覽完整退休影響'}).click();
+ await page.keyboard.press('Escape');
+ await history(page,1);
+ await card.focus();await page.keyboard.press('ArrowRight');
+ await confirm(d);
+ await history(page,2);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ await expect(finance(page)).toContainText('本月收入 $60,000.00');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('3');
+ await expect(finance(page)).toContainText('本月收入 $30,000.00');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('0');
+ await events(page).getByRole('button',{name:'編輯此事件'}).click();
+ await expect(d.getByLabel('收入名稱',{exact:true})).toHaveAttribute('name',sourceName!);
+ await expect(d.getByLabel('生效月份',{exact:true})).toHaveValue('3');
 });
-test('reemployment preserves pension and side income, exposes source overview and cannot orphan a retirement prerequisite',async({page})=>{
- const s=retirementScenario();s.events=[retire()];await open(page,s);await page.getByLabel('人生時間軸',{exact:true}).fill('3');let d=await fill(page,'reemployment');await confirm(d);const p=await backup(page);await page.getByLabel('人生時間軸',{exact:true}).fill('4');await expect(page.getByRole('complementary',{name:'目前人生財務'})).toContainText('$140,000.00');await page.getByRole('button',{name:'退休與再就業',exact:true}).click();const overview=page.getByRole('dialog',{name:'退休與再就業總覽'});await expect(overview).toContainText('明示狀態：再就業');await expect(overview).toContainText('退休收入');await expect(overview).toContainText('再就業薪資');await overview.getByRole('button',{name:'查看再就業薪資來源',exact:true}).click();await expect(page.getByLabel('人生時間軸',{exact:true})).toHaveValue('4');for(const [width,height] of [[1280,800],[1440,900],[1920,1080]]){await page.setViewportSize({width,height});await page.getByRole('button',{name:'退休與再就業',exact:true}).click();await expect(overview).toContainText('再就業薪資');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);const box=await overview.boundingBox();expect(box!.width).toBeLessThanOrEqual(width);await overview.getByRole('heading',{name:'退休與再就業總覽',exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:`test-results/career-overview-${width}.png`});await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'退休與再就業',exact:true})).toBeFocused();}await page.getByRole('button',{name:'儲存',exact:true}).click();await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(p);await page.getByRole('button',{name:'編輯',exact:true}).click();const events=page.getByRole('region',{name:'人生事件',exact:true});await events.getByRole('button',{name:'編輯此事件'}).last().click();await confirm(page.getByRole('dialog',{name:'設定退休與再就業'}));expect(await backup(page)).toEqual(p);await events.getByRole('button',{name:'移除此事件'}).first().click();d=page.getByRole('dialog',{name:'移除退休事件'});await d.getByRole('button',{name:'預覽移除退休事件'}).click();await expect(d.getByRole('alert')).toBeVisible();await page.keyboard.press('Escape');expect(await backup(page)).toEqual(p);await events.getByRole('button',{name:'移除此事件'}).last().click();d=page.getByRole('dialog',{name:'移除退休事件'});await d.getByRole('button',{name:'預覽移除退休事件'}).click();await d.getByRole('button',{name:'確認套用退休變更'}).click();expect((await backup(page)).scenarios[0].events).toEqual(s.events);
+test('再就業保留退休與兼職收入，不能刪除仍被依賴的退休事件',async({page})=>{
+ await open(page);await confirm(await fill(page));
+ await page.getByLabel('人生時間軸',{exact:true}).fill('3');
+ await confirm(await fill(page,'reemployment'));
+ await page.getByLabel('人生時間軸',{exact:true}).fill('4');
+ await expect(finance(page)).toContainText('$140,000.00');
+ const overview=page.getByRole('dialog',{name:'退休與再就業總覽'});
+ for(const [width,height] of [[1280,800],[1440,900],[1920,1080]]){
+  await page.setViewportSize({width,height});
+  await page.getByRole('button',{name:'退休與再就業',exact:true}).click();
+  await expect(overview).toContainText('明示狀態：再就業');
+  await expect(overview).toContainText('退休收入');
+  await expect(overview).toContainText('再就業薪資');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect((await overview.boundingBox())!.width).toBeLessThanOrEqual(width);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button',{name:'退休與再就業',exact:true})).toBeFocused();
+ }
+ await page.getByRole('button',{name:'退休與再就業',exact:true}).click();
+ await overview.getByRole('button',{name:'查看再就業薪資來源',exact:true}).click();
+ await expect(page.getByLabel('人生時間軸',{exact:true})).toHaveValue('4');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('0');
+ await events(page).getByRole('button',{name:'編輯此事件'}).last().click();
+ await confirm(page.getByRole('dialog',{name:'設定退休與再就業'}));
+ await history(page,2);
+ await events(page).getByRole('button',{name:'移除此事件'}).first().click();
+ let d=page.getByRole('dialog',{name:'移除退休事件'});
+ await d.getByRole('button',{name:'預覽移除退休事件'}).click();
+ await expect(d.getByRole('alert')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await history(page,2);
+ await expect(events(page).locator('ol>li')).toHaveCount(2);
+ await events(page).getByRole('button',{name:'移除此事件'}).last().click();
+ d=page.getByRole('dialog',{name:'移除退休事件'});
+ await d.getByRole('button',{name:'預覽移除退休事件'}).click();
+ await d.getByRole('button',{name:'確認套用退休變更'}).click();
+ await expect(events(page).locator('ol>li')).toHaveCount(1);
+ await history(page,3);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('4');
+ await expect(finance(page)).toContainText('$105,000.00');
 });
-test('empty selections retain all money; field edits invalidate preview, invalid rows and cancel preserve saved work and focus',async({page})=>{
- await open(page);await page.getByRole('button',{name:'儲存',exact:true}).click();const before=await backup(page);let d=await start(page);await d.getByLabel('計畫名稱',{exact:true}).fill('只安排狀態');await d.getByRole('button',{name:'預覽完整退休影響'}).click();await expect(d.getByRole('region',{name:'退休與再就業影響預覽'})).toContainText('0個月金額不同');await expect(d.getByRole('region',{name:'退休與再就業影響預覽'})).toContainText('退休生活');await d.getByRole('button',{name:'新增一筆收入'}).click();await expect(d.getByRole('button',{name:'確認套用退休變更'})).toHaveCount(0);await d.getByRole('button',{name:'預覽完整退休影響'}).click();await expect(d.getByRole('alert')).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'退休與再就業',exact:true})).toBeFocused();expect(await backup(page)).toEqual(before);await expect(page.locator('.workspaceState')).toHaveText('已儲存至本機');await page.reload();await page.getByRole('button',{name:'讀取人生存檔',exact:true}).click();expect(await backup(page)).toEqual(before);
+test('只安排退休狀態不改金額，新增空白收入會使預覽失效，取消保留本局及焦點',async({page})=>{
+ await open(page);const before=await finance(page).innerText();
+ const d=await start(page);
+ await d.getByLabel('計畫名稱',{exact:true}).fill('只安排狀態');
+ await d.getByRole('button',{name:'預覽完整退休影響'}).click();
+ await expect(d.getByRole('region',{name:'退休與再就業影響預覽'})).toContainText('0個月金額不同');
+ await expect(d.getByRole('region',{name:'退休與再就業影響預覽'})).toContainText('退休生活');
+ await d.getByRole('button',{name:'新增一筆收入'}).click();
+ await expect(d.getByRole('button',{name:'確認套用退休變更'})).toHaveCount(0);
+ await d.getByRole('button',{name:'預覽完整退休影響'}).click();
+ await expect(d.getByRole('alert')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(page.getByRole('button',{name:'退休與再就業',exact:true})).toBeFocused();
+ expect(await finance(page).innerText()).toBe(before);
+ await expect(events(page).locator('ol>li')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'撤銷修改',exact:true})).toBeDisabled();
 });
-test('park and work open the same snapshot overview; projection end disables scheduling without changing work',async({page})=>{
- const s=retirementScenario();s.events=[retire()];await open(page,s);await page.getByLabel('人生時間軸',{exact:true}).fill('2');await page.getByRole('button',{name:/^休憩公園：/}).click();await expect(page.getByRole('dialog',{name:'退休與再就業總覽'})).toContainText('明示狀態：退休生活');await page.keyboard.press('Escape');await page.getByRole('button',{name:'工作區：退休生活',exact:true}).click();await page.getByRole('button',{name:'查看退休與再就業'}).click();await expect(page.getByRole('dialog',{name:'退休與再就業總覽'})).toContainText('$30,000.00');await page.keyboard.press('Escape');await page.getByLabel('人生時間軸',{exact:true}).fill('12');await page.getByRole('button',{name:'退休與再就業',exact:true}).click();await expect(page.getByRole('button',{name:'規劃退休',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'規劃再就業',exact:true})).toBeDisabled();await page.keyboard.press('Escape');expect((await backup(page)).scenarios[0]).toEqual(s);
+test('公園與工作區顯示同一退休快照，人生終點禁止新增排程',async({page})=>{
+ await open(page);await confirm(await fill(page));
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');
+ await page.getByRole('button',{name:/^休憩公園：/}).click();
+ await expect(page.getByRole('dialog',{name:'退休與再就業總覽'})).toContainText('明示狀態：退休生活');
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'工作區：退休生活',exact:true}).click();
+ await page.getByRole('button',{name:'查看退休與再就業'}).click();
+ await expect(page.getByRole('dialog',{name:'退休與再就業總覽'})).toContainText('$30,000.00');
+ await page.keyboard.press('Escape');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('12');
+ await page.getByRole('button',{name:'退休與再就業',exact:true}).click();
+ await expect(page.getByRole('button',{name:'規劃退休',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'規劃再就業',exact:true})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await history(page,1);
+ await expect(events(page).locator('ol>li')).toHaveCount(1);
 });
-
-test('multiple income and budget rows retain typed values and stable IDs when earlier rows are removed',async({page})=>{
- await open(page);const d=await fill(page);await d.getByRole('button',{name:'新增一筆收入'}).click();const second=d.getByRole('group',{name:'新收入 2',exact:true});await second.getByLabel('收入名稱',{exact:true}).fill('有期額外收入');await second.getByLabel('收入分類',{exact:true}).selectOption('side');await second.getByLabel('每月金額（元）',{exact:true}).fill('5000');await second.getByLabel('結束月份（留空至人生終點）',{exact:true}).fill('5');await d.getByRole('button',{name:'新增一筆預算'}).click();const budget=d.getByRole('group',{name:'預算 2',exact:true});await budget.getByLabel('指定支出',{exact:true}).selectOption('rent');await budget.getByLabel('新月額（元）',{exact:true}).fill('0');await d.getByRole('button',{name:'預覽完整退休影響'}).click();await expect(d.getByRole('region',{name:'退休與再就業影響預覽'})).toContainText('$130,000.00');const id=await second.getByLabel('收入名稱',{exact:true}).getAttribute('name');await d.getByRole('button',{name:'移除新收入 1',exact:true}).click();await expect(d.getByRole('button',{name:'確認套用退休變更'})).toHaveCount(0);await expect(d.getByLabel('收入名稱',{exact:true})).toHaveValue('有期額外收入');await confirm(d);const e=(await backup(page)).scenarios[0].events[0];expect(e.startIncomes).toHaveLength(1);expect('incomeName.'+e.startIncomes[0].id).toBe(id);expect(e.startIncomes[0]).toMatchObject({amount:500000,kind:'side',endMonth:5});expect(e.budgetChanges).toEqual([{expenseId:'living',amount:2500000},{expenseId:'rent',amount:0}]);
+test('多列收入與預算保留輸入，移除前列後來源識別保持且結束月生效',async({page})=>{
+ await open(page);let d=await fill(page);
+ await d.getByRole('button',{name:'新增一筆收入'}).click();
+ const second=d.getByRole('group',{name:'新收入 2',exact:true});
+ await second.getByLabel('收入名稱',{exact:true}).fill('有期額外收入');
+ await second.getByLabel('收入分類',{exact:true}).selectOption('side');
+ await second.getByLabel('每月金額（元）',{exact:true}).fill('5000');
+ await second.getByLabel('結束月份（留空至人生終點）',{exact:true}).fill('5');
+ await d.getByRole('button',{name:'新增一筆預算'}).click();
+ const budget=d.getByRole('group',{name:'預算 2',exact:true});
+ await budget.getByLabel('指定支出',{exact:true}).selectOption({label:'租金 · 第0月起'});
+ await budget.getByLabel('新月額（元）',{exact:true}).fill('0');
+ await d.getByRole('button',{name:'預覽完整退休影響'}).click();
+ await expect(d.getByRole('region',{name:'退休與再就業影響預覽'})).toContainText('$130,000.00');
+ const id=await second.getByLabel('收入名稱',{exact:true}).getAttribute('name');
+ await d.getByRole('button',{name:'移除新收入 1',exact:true}).click();
+ await expect(d.getByRole('button',{name:'確認套用退休變更'})).toHaveCount(0);
+ await expect(d.getByLabel('收入名稱',{exact:true})).toHaveValue('有期額外收入');
+ await confirm(d);
+ await history(page,1);
+ await events(page).getByRole('button',{name:'編輯此事件'}).click();
+ d=page.getByRole('dialog',{name:'設定退休與再就業'});
+ await expect(d.getByLabel('收入名稱',{exact:true})).toHaveCount(1);
+ await expect(d.getByLabel('收入名稱',{exact:true})).toHaveAttribute('name',id!);
+ await expect(d.getByLabel('每月金額（元）',{exact:true})).toHaveValue('5000.00');
+ await expect(d.getByLabel('收入分類',{exact:true})).toHaveValue('side');
+ await expect(d.getByLabel('結束月份（留空至人生終點）',{exact:true})).toHaveValue('5');
+ await expect(d.getByRole('group',{name:'預算 1',exact:true}).getByLabel('新月額（元）',{exact:true})).toHaveValue('25000.00');
+ await expect(d.getByRole('group',{name:'預算 2',exact:true}).getByLabel('新月額（元）',{exact:true})).toHaveValue('0.00');
+ await page.keyboard.press('Escape');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('4');
+ await expect(finance(page)).toContainText('本月收入 $15,000.00');
+ await page.getByLabel('人生時間軸',{exact:true}).fill('5');
+ await expect(finance(page)).toContainText('本月收入 $10,000.00');
 });
