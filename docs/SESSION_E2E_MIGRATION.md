@@ -28,12 +28,14 @@
 
 - recurring-cards與recurring-core：三桌面週期支出預覽取消／確認／未修改確認、原始與有效次數、來源、定期投入與終止、分支替代預算同次停止舊計畫且一次歷史、到期回看原卡不增事件、危機候選取消／完整確認、到期與非到期入帳、費用分列及父子隔離。間隔0／非法歷史檔案覆寫責任隨匯入取消，strict排程與history候選仍由recurring-core單元保護。
 
+- new-card-drop與event-arrival：三桌面原生拖放、取消與確認、鍵盤／年齡定位、分支鎖定、外部拖放拒絕、水平捲動與縮放、終點付款邊界及切換人生使舊手勢失效；同月逐卡回看、繼續／略過、焦點、缺口優先、終點、SVG與減少動畫、購車逐筆方向及純狀態無直接金流。測資以五步建局、家庭卡、購車及實際分支建立；唯讀改驗同月財務、事件數及歷史，沒有檔案往返。
+
 ## 仍待遷移
 
 以下仍在完整Playwright testDir內，沒有略過或由CI排除；它們依賴已取消的檔案／保存產品流程，因此全套發布閘門尚未通過。
 
 - 既有fixture重播與來源／回溯：family-core、retirement-core。
 - 建局／起始資料／草稿／鍵盤與世界入口：profile、family-entry、ux91、workspace。
-- 共用事件操作、教育與週期排程／時間軸、到月演出、缺口：events、family-plans、recurring-tracks、new-card-drop、event-arrival、gap-decision。
+- 共用事件操作、教育與週期排程／時間軸、到月演出、缺口：events、family-plans、recurring-tracks、gap-decision。
 
 遷移不能只刪除檔案或放寬數值。下一批先處理逐型表單與排程，再整理共用操作；純保存測試應明記取消原因後移除，仍有效的互動則補真實UI替代。完整長人生、跨瀏覽器、真人理解與硬體效能另列驗收，以上自動測試不替代它們。
