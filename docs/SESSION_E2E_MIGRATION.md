@@ -24,12 +24,14 @@
 
 - transport-cards與transport-core：六類交通卡逐型預覽、未修改確認、移除、回憶錄與來源保持；完整擔保結清、分支售車與一次付款、靜態本金、初始資產雙引用同次重指定及撤銷、終點限制、超額提前還本與recast回溯。原core的逐型匯入重播已併入六類真實出牌；分支快照、付款來源與原人生隔離併入售車情境，不再保留重複的保存往返。
 
+- investment-cards與investment-core：八類投資／環境事件完整期間九項比較、未修改確認、移除與來源保持、同月新來源依賴、方向變更使預覽失效、超額贖回拒絕、鍵盤移月取消、零比例及明確終止、終點禁用。核心以真實出牌驗期初持有值報酬、本金不列收入、費用、非現金重估、終止後不重估與回溯；保存往返改驗重整結束。初始資產、支出與可變貸款均透過初始分項表單建立。
+
 ## 仍待遷移
 
 以下仍在完整Playwright testDir內，沒有略過或由CI排除；它們依賴已取消的檔案／保存產品流程，因此全套發布閘門尚未通過。
 
-- 專屬卡牌逐型新增／修改／刪除／無效輸入：investment-cards、recurring-cards。
-- 既有fixture重播與來源／回溯：family-core、investment-core、retirement-core、recurring-core。
+- 專屬卡牌逐型新增／修改／刪除／無效輸入：recurring-cards。
+- 既有fixture重播與來源／回溯：family-core、retirement-core、recurring-core。
 - 建局／起始資料／草稿／鍵盤與世界入口：profile、family-entry、ux91、workspace。
 - 共用事件操作、教育與週期排程／時間軸、到月演出、缺口：events、family-plans、recurring-tracks、new-card-drop、event-arrival、gap-decision。
 

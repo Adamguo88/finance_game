@@ -1,20 +1,62 @@
-import {test,expect,type Page,type Download} from '@playwright/test';
-import {investmentFixture,investmentAsset,returnEvent} from '../fixtures/investment';
+import {test,expect} from '@playwright/test';
 import {investmentEventTypes} from '../../src/app/investment-form';
 import {eventNames} from '../../src/app/event-form';
-const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
-async function read(d:Download){const s=await d.createReadStream();if(!s)throw Error('download');const a=[];for await(const c of s)a.push(c);return JSON.parse(Buffer.concat(a).toString('utf8'));}
-async function backup(page:Page){const d=page.waitForEvent('download');await page.getByRole('button',{name:'匯出',exact:true}).click();return read(await d);}
-function fixture(){const p=investmentFixture(),s=p.scenarios[0];s.profile.cash=10000000;s.profile.assets=[structuredClone(investmentAsset),{...investmentAsset,id:'other',kind:'other',name:'其他資產'}];s.profile.expenses=[{id:'living',name:'生活費',kind:'living',amount:100000,startMonth:0,endMonth:null}];s.profile.liabilities=[{id:'loan',name:'可變貸款',kind:'amortizing',openingBalance:100000,startMonth:0,endMonth:null,securedAssetId:null,schedule:{annualRatePpm:0,rateMode:'variable',firstPaymentMonth:1,termMonths:12}}];return p;}
-async function choose(page:Page,type:typeof investmentEventTypes[number]){await page.getByRole('button',{name:'編輯',exact:true}).click();await page.getByRole('button',{name:'開啟人生事件庫',exact:true}).click();await page.getByRole('button',{name:'投資與環境',exact:true}).last().click();await page.getByRole('button',{name:'設定：'+eventNames[type],exact:true}).click();return page.getByRole('dialog',{name:'設定投資與環境',exact:true});}
-async function fill(d:ReturnType<Page['getByRole']>,type:typeof investmentEventTypes[number]){if(type==='investmentStart')await d.getByLabel('投資來源名稱',{exact:true}).fill('新的投資');if(['investmentReturn','investmentTransfer','assetRevalue','assetGrowth'].includes(type))await d.getByLabel('指定資產',{exact:true}).selectOption(type.startsWith('asset')?'other':'asset');if(type==='investmentTransfer'){await d.getByLabel('本金方向',{exact:true}).selectOption('in');await d.getByLabel('本金金額（元）',{exact:true}).fill('5000');await d.getByLabel('本次費用（元）',{exact:true}).fill('100');}if(['investmentReturn','expenseInflation','assetGrowth'].includes(type)){await d.getByLabel('每月比例（%）',{exact:true}).fill('1');await d.getByLabel('假設結束月份（留空至人生終點）',{exact:true}).fill('4');}if(type==='expenseInflation')await d.getByRole('checkbox',{name:'生活費 · 第0月起',exact:true}).check();if(type==='loanRateChange'){await d.getByLabel('指定可變貸款',{exact:true}).selectOption('loan');await d.getByLabel('名目年利率（%）',{exact:true}).fill('12');}if(type==='assetRevalue')await d.getByLabel('明確資產新價（元）',{exact:true}).fill('8000');if(type==='assumptionEnd')await d.getByLabel('指定原假設',{exact:true}).selectOption('return');}
-async function confirm(d:ReturnType<Page['getByRole']>){await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await d.getByRole('button',{name:'確認套用投資環境變更'}).click();}
+import {open,choose,fill,confirm,history,events,finances,overview} from './helpers/investment-ui';
 for(const type of investmentEventTypes)test(`投資八卡 ${type}：真實表單、完整預覽、無變更及移除`,async({page})=>{
- const p=fixture();if(type==='assumptionEnd')p.scenarios[0].events=[structuredClone(returnEvent)];await page.goto(entry);await page.getByLabel('首頁匯入人生存檔',{exact:true}).setInputFiles({name:'investment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});if(type==='assumptionEnd')await page.getByLabel('人生時間軸',{exact:true}).fill('1');let d=await choose(page,type);await fill(d,type);await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('region',{name:'投資與環境影響預覽'})).toContainText('完整期間第0–12月');await expect(d.getByRole('table',{name:/九項財務比較/}).getByRole('row')).toHaveCount(10);await d.getByRole('button',{name:'確認套用投資環境變更'}).click();const next=await backup(page),s=next.scenarios[0];expect(s.history).toHaveLength(1);expect(s.events.at(-1).type).toBe(type);await expect(page.getByRole('button',{name:new RegExp('^時間軸：'+eventNames[type])})).toBeAttached();const events=page.getByRole('region',{name:'人生事件',exact:true});await events.getByRole('button',{name:'編輯此事件',exact:true}).last().click();d=page.getByRole('dialog',{name:'設定投資與環境',exact:true});await confirm(d);expect(await backup(page)).toEqual(next);await events.getByRole('button',{name:'移除此事件',exact:true}).last().click();d=page.getByRole('dialog',{name:'移除投資環境事件',exact:true});await d.getByRole('button',{name:'預覽移除投資環境事件'}).click();await d.getByRole('button',{name:'確認套用投資環境變更'}).click();expect((await backup(page)).scenarios[0].events).toEqual(p.scenarios[0].events);
+ await open(page);let prior=0;
+ if(type==='assumptionEnd'){
+  const original=await choose(page,'investmentReturn');await fill(original,'investmentReturn');await confirm(original);
+  prior=1;await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ }
+ let d=await choose(page,type);await fill(d,type);
+ await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();
+ await expect(d.getByRole('region',{name:'投資與環境影響預覽'})).toContainText('完整期間第0–12月');
+ await expect(d.getByRole('table',{name:/九項財務比較/}).getByRole('row')).toHaveCount(10);
+ await d.getByRole('button',{name:'確認套用投資環境變更'}).click();await history(page,prior+2);
+ await expect(events(page).locator('ol>li')).toHaveCount(prior+1);
+ await expect(page.getByRole('button',{name:new RegExp('^時間軸：'+eventNames[type])})).toBeAttached();
+ await page.getByLabel('人生時間軸',{exact:true}).fill('0');
+ await events(page).getByRole('button',{name:'編輯此事件',exact:true}).last().click();
+ d=page.getByRole('dialog',{name:'設定投資與環境',exact:true});
+ const form=await d.locator('form').evaluate(el=>Array.from(new FormData(el as HTMLFormElement).entries()));
+ await confirm(d);await history(page,prior+2);
+ await events(page).getByRole('button',{name:'編輯此事件',exact:true}).last().click();
+ expect(await d.locator('form').evaluate(el=>Array.from(new FormData(el as HTMLFormElement).entries()))).toEqual(form);
+ await page.keyboard.press('Escape');
+ await events(page).getByRole('button',{name:'移除此事件',exact:true}).last().click();
+ d=page.getByRole('dialog',{name:'移除投資環境事件',exact:true});
+ await d.getByRole('button',{name:'預覽移除投資環境事件'}).click();
+ await d.getByRole('button',{name:'確認套用投資環境變更'}).click();
+ await expect(events(page).locator('ol>li')).toHaveCount(prior);await history(page,prior+3);
 });
-test('投資新來源同月依賴、取消與欄位變更失效預覽，鍵盤移月先預覽',async({page})=>{
- const p=fixture();p.scenarios[0].events=[{id:'start',type:'investmentStart',assetId:'new',name:'同月新投資',month:1,sequence:0,dependsOn:[]}];await page.goto(entry);await page.getByLabel('首頁匯入人生存檔').setInputFiles({name:'same.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});const before=await backup(page),d=await choose(page,'investmentTransfer');await fill(d,'investmentTransfer');await d.getByLabel('指定資產',{exact:true}).selectOption('new');await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('alert')).toContainText('依賴');await d.getByText('同月順序與事件關聯',{exact:true}).click();await d.getByRole('checkbox',{name:'第1月 · 建立投資來源',exact:true}).check();await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('button',{name:'確認套用投資環境變更'})).toBeVisible();await d.getByLabel('本金方向',{exact:true}).selectOption('out');await expect(d.getByRole('button',{name:'確認套用投資環境變更'})).toHaveCount(0);await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('alert')).toBeVisible();await page.keyboard.press('Escape');expect(await backup(page)).toEqual(before);await page.getByRole('button',{name:/^時間軸：建立投資來源/}).focus();await page.keyboard.press('ArrowRight');await expect(d.getByLabel('發生月份',{exact:true})).toHaveValue('2');await page.keyboard.press('Escape');expect(await backup(page)).toEqual(before);
+test('同月新投資須先執行來源，方向變更使預覽失效，取消與移月不改歷史',async({page})=>{
+ await open(page);let d=await choose(page,'investmentStart');
+ await d.getByLabel('投資來源名稱',{exact:true}).fill('同月新投資');await confirm(d);
+ const before=await finances(page).innerText();d=await choose(page,'investmentTransfer');await fill(d,'investmentTransfer');
+ await d.getByLabel('指定資產',{exact:true}).selectOption({label:'同月新投資 · 第1月起'});
+ await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('alert')).toContainText('依賴');
+ await d.getByText('同月順序與事件關聯',{exact:true}).click();
+ await d.getByRole('checkbox',{name:'第1月 · 建立投資來源',exact:true}).check();
+ await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('button',{name:'確認套用投資環境變更'})).toBeVisible();
+ await d.getByLabel('本金方向',{exact:true}).selectOption('out');await expect(d.getByRole('button',{name:'確認套用投資環境變更'})).toHaveCount(0);
+ await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();await expect(d.getByRole('alert')).toBeVisible();
+ await page.keyboard.press('Escape');expect(await finances(page).innerText()).toBe(before);await history(page,2);
+ const card=page.getByRole('button',{name:/^時間軸：建立投資來源/});await card.focus();await page.keyboard.press('ArrowRight');
+ await expect(d.getByLabel('發生月份',{exact:true})).toHaveValue('2');await d.getByRole('button',{name:'預覽完整投資環境影響'}).click();
+ await page.keyboard.press('Escape');await history(page,2);await card.focus();await page.keyboard.press('Enter');
+ await expect(d.getByLabel('發生月份',{exact:true})).toHaveValue('1');
 });
 test('投資世界入口、零比例假設、明確終止與期末禁用',async({page})=>{
- const p=fixture();p.scenarios[0].events=[{...returnEvent,monthlyRatePpm:0}];await page.goto(entry);await page.getByLabel('首頁匯入人生存檔').setInputFiles({name:'zero.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(p))});await page.getByLabel('人生時間軸',{exact:true}).fill('1');await page.getByRole('button',{name:/^投資與環境區：/}).click();const o=page.getByRole('dialog',{name:'投資與環境總覽'});await expect(o).toContainText('0.0000%／月');await expect(o).toContainText('合成投資');await o.getByRole('button',{name:'規劃未來終止此假設'}).click();const d=page.getByRole('dialog',{name:'設定投資與環境'});await confirm(d);await page.getByLabel('人生時間軸',{exact:true}).fill('2');await page.getByRole('button',{name:'投資與環境',exact:true}).click();await expect(o).toContainText('已結束');await expect(o).toContainText('明確終止');await expect(o.getByRole('button',{name:'規劃未來終止此假設'})).toBeDisabled();await page.keyboard.press('Escape');await page.getByLabel('人生時間軸',{exact:true}).fill('12');await page.getByRole('button',{name:'投資與環境',exact:true}).click();await expect(o.getByRole('button',{name:'建立投資來源',exact:true})).toBeDisabled();await expect(o.getByRole('button',{name:'設定此貸款利率'})).toBeDisabled();
+ await open(page);let d=await choose(page,'investmentReturn');await fill(d,'investmentReturn');
+ await d.getByLabel('每月比例（%）',{exact:true}).fill('0');await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('1');
+ await page.getByRole('button',{name:/^投資與環境區：/}).click();const panel=page.getByRole('dialog',{name:'投資與環境總覽'});
+ await expect(panel).toContainText('0.0000%／月');await expect(panel).toContainText('合成投資');
+ await panel.getByRole('button',{name:'規劃未來終止此假設'}).click();d=page.getByRole('dialog',{name:'設定投資與環境'});await confirm(d);
+ await page.getByLabel('人生時間軸',{exact:true}).fill('2');await overview(page);
+ await expect(panel).toContainText('已結束');await expect(panel).toContainText('明確終止');
+ await expect(panel.getByRole('button',{name:'規劃未來終止此假設'})).toBeDisabled();await page.keyboard.press('Escape');
+ await history(page,3);await page.getByLabel('人生時間軸',{exact:true}).fill('12');await overview(page);
+ await expect(panel.getByRole('button',{name:'建立投資來源',exact:true})).toBeDisabled();
+ await expect(panel.getByRole('button',{name:'設定此貸款利率'})).toBeDisabled();
 });
