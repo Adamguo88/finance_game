@@ -1,15 +1,16 @@
+import type {Goal,GoalHistory} from './goals';
 import {changeState,restoreScenarioRevision,duplicateScenario,type ScenarioBasis} from './scenarios';
 import {parseProject,type Project} from './project';
 import type {Scenario} from './model';
 export interface BaselineSource{baselineId:string;revision:number}
-export interface SessionGame{id:string;baseline:Project;project:Project;origins:Record<string,BaselineSource>;undoTargets:Record<string,number[]>}
+export interface SessionGame{id:string;goals:Goal[];goalRevision:number;goalHistory:GoalHistory[];baseline:Project;project:Project;origins:Record<string,BaselineSource>;undoTargets:Record<string,number[]>}
 export interface BaselineBasis{sessionId:string;baselineId:string;revision:number}
 export function baselineBasis(game:SessionGame):BaselineBasis{const s=game.baseline.scenarios[0];return {sessionId:game.id,baselineId:s.id,revision:s.revision};}
 function baseline(input:Project){const p=parseProject(input);if(p.scenarios.length!==1)throw Error('本局起點只能有一份資料');const s=p.scenarios[0];if(s.parentId!==null||s.events.length||s.history.some(h=>h.events.length))throw Error('本局起點不能包含人生事件或分支');return p;}
 function check(game:SessionGame,basis:BaselineBasis){const s=game.baseline.scenarios[0];if(game.id!==basis.sessionId||s.id!==basis.baselineId||s.revision!==basis.revision)throw Error('本局起點已變更，請重新開啟預覽');return s;}
 export function createSessionGame(input:Project,id:string):SessionGame{
  if(!id.trim())throw Error('本局識別不可空白');const p=baseline(input),s=p.scenarios[0];
- return {id,baseline:structuredClone(p),project:structuredClone(p),undoTargets:{[s.id]:[]},origins:{[s.id]:{baselineId:s.id,revision:s.revision}}};
+ return {id,goals:[],goalRevision:1,goalHistory:[],baseline:structuredClone(p),project:structuredClone(p),undoTargets:{[s.id]:[]},origins:{[s.id]:{baselineId:s.id,revision:s.revision}}};
 }
 export function reviseBaseline(game:SessionGame,basis:BaselineBasis,candidate:Project):SessionGame{
  const before=check(game,basis),next=baseline(candidate),s=next.scenarios[0];
