@@ -404,3 +404,10 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - 在完整瀏覽器測試結束後獨立量測，1項量測案例通過（9.77秒）。合法20人生、每人生100份每月1分週期支出、864月、零修改歷史，原始520108 bytes，低於2000000 bytes限制。每人生末月現金-86400分／100筆當月金流，雙人生比較全期相同，沒有展開原始卡牌。這不是填滿2MB的最壞事件組成。
 - Linux x64／Node24.22.3、AMD EPYC 9V74、CPU quota 2 cores、記憶體限制8 GiB。20人生完整parse／財務驗證5570.68ms；單人生模擬5次214.48–222.93ms，中位214.98ms；雙人生比較5次431.64–573.45ms，中位451.89ms；量測結束RSS約426MiB，非峰值。原始完整樣本與機器資訊保留於JSON。
 - 紀錄明示基底SHA及dirty=true（當時修正尚未提交），不是發布SHA證據。純Node耗時不等於瀏覽器互動延遲或FPS，不能宣稱100ms／60fps達標。下一步量測實際PC操作，再依瓶頸改善確認／比較路徑，保留單一精算引擎。
+
+## 2026-12-07 PC提示不遮擋回歸
+
+- 操作回饋從固定底部浮層移至導覽下方正常文件流，保留具名role=status；長文字可換行，不覆蓋比較或財務內容。已讀圖檢查1280比較明細。
+- 新增4項真實UI回歸，涵蓋1280／1440／1920／390尺寸：出牌完整預覽及確認、分支比較、回饋更新、同頁返回、矩形不相交及無水平溢出。
+- 正式basePath重新build、typecheck通過；session-notice、session-game及workspace同次27項E2E全部通過（1.9分鐘）。上一版f1f5409完整187項E2E及708項單元通過；本批未宣稱新增後191項已同次全跑。未修改精算或狀態邏輯，未推送／發布。
+- Firefox安裝於Playwright官方CDN及官方備援站均遇403 Domain forbidden，尚未執行Firefox／WebKit測試。環境目前restricted網路未允許這兩個下載host；將依環境變更規則請求最小白名單增補，保留既有host及package_managers preset。不是自動審核拒絕。完整PC、實際互動效能與Mobile目標仍進行中。
