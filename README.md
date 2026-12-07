@@ -17,10 +17,12 @@ npm ci
 npm run dev
 ```
 
-驗證：`npm test`、`npm run typecheck`、`npm run build`。一次性遊戲E2E：`npx playwright test "session-.*|.*-joint|.*-cards|.*-core|event-arrival|new-card-drop|family-plans|recurring-tracks|events|gap-decision|profile|family-entry"`；[遷移責任表](docs/SESSION_E2E_MIGRATION.md)列出已遷移的五組聯合流程與尚待改寫的舊E2E，不能宣稱完整發布閘門已通過。
+驗證：`npm test`、`npm run typecheck`、`npm run build`、`npm run test:e2e`。E2E已全面改為一次性遊戲的實際UI操作，不再需要檔案匯入或保存入口；[遷移責任表](docs/SESSION_E2E_MIGRATION.md)列出保留與取消的驗收責任。完整檢查結果與尚未驗收項見[驗證紀錄](docs/VALIDATION.md)。
 
 ## 文件
 
 [開發目標](docs/SESSION_GAME_GOAL.md) · [產品規格](docs/PRD.md) · [架構](docs/ARCHITECTURE.md) · [路線](docs/ROADMAP.md) · [PC範圍](docs/PC_SCOPE.md) · [驗證](docs/VALIDATION.md) · [開發規範](AGENTS.md)
 
 [正式網站](https://adamguo88.github.io/finance_game/)與本地改版進度分開記錄；本批尚未發布。
+
+手動領域負載量測：`npx vitest run --config scripts/performance.config.ts`（獨立於一般測試；結果不代表畫面互動延遲或 FPS）。
