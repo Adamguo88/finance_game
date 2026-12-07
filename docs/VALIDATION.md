@@ -411,3 +411,11 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - 新增4項真實UI回歸，涵蓋1280／1440／1920／390尺寸：出牌完整預覽及確認、分支比較、回饋更新、同頁返回、矩形不相交及無水平溢出。
 - 正式basePath重新build、typecheck通過；session-notice、session-game及workspace同次27項E2E全部通過（1.9分鐘）。上一版f1f5409完整187項E2E及708項單元通過；本批未宣稱新增後191項已同次全跑。未修改精算或狀態邏輯，未推送／發布。
 - Firefox安裝於Playwright官方CDN及官方備援站均遇403 Domain forbidden，尚未執行Firefox／WebKit測試。環境目前restricted網路未允許這兩個下載host；將依環境變更規則請求最小白名單增補，保留既有host及package_managers preset。不是自動審核拒絕。完整PC、實際互動效能與Mobile目標仍進行中。
+
+## 2026-12-07 PC真實UI互動量測
+
+- 新增獨立Playwright量測config／腳本，以可見五步建局、初始資料編輯及週期表單建立18–90歲864月、10張每月1元支出卡。原始10事件保持、不展開8640張卡；跳月逐項核對現金，分支顯示兩世界，無pageerror。沒有產品注入入口或持久化。
+- 正式basePath既有out、headless系統Chromium、1440×900、1 worker、無CPU限速設定，五個全新頁面同次5項通過（53.6秒），typecheck通過。首次試跑將事件清單斷言放在比較模式而失敗，已移至可見編輯模式；不改產品或財務expected。
+- 擷取操作DOM事件至第二個requestAnimationFrame的近似畫面更新機會；不含定位／自動捲動等待，不等於實際顯示延遲或FPS。各操作五個樣本及來源SHA／dirty狀態保留於docs/fixtures/session-browser-measurement-2026-12-07.json。
+- 預覽第10張卡中位261.60ms（244.20–405.70），確認175.60ms（164.50–378.90）；建立分支並比較中位539.00ms（501.50–586.70）。五種跳月操作中位27.60–81.30ms，個別最慢168.80ms；不能宣稱全部低於100ms。下一批優先追查預覽／確認及比較重算，保留單一引擎。
+- 純量測程式與文件，產品out未改，不重建同份產品；先前187項完整E2E／708項單元、後續提示27項回歸的證據仍分開列。跨瀏覽器下載白名單核准尚未完成，真人與實機驗收未完成。依使用者本輪指示，本批完成後先同步GitHub，再進行後續。
