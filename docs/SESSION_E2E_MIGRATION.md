@@ -22,12 +22,14 @@
 - insurance-cards與insurance-core：4類保障卡預覽／未修改確認／移除，保費及損失的現金重播，核定與實收分離、分期收款、分支隔離與鎖定、超領及刪除被引用保障拒絕、同月關聯、錯誤輸入、無保障選項及世界入口。共用helper只操作可見表單與控制項，不讀取隱藏store或注入狀態。
 - 特殊opaque保障ID `none` 的語義保留於insurance-form.test.ts，UI改驗名稱為none的保障與「明確無保障」選項分開；不讓玩家指定內部ID。缺少引用、重複收款與無效歷史等strict候選仍由insurance-core.test.ts拒絕。舊檔案匯入無效歷史及DB覆寫責任因取消持久化而取消，沒有刪除domain驗證。
 
+- transport-cards與transport-core：六類交通卡逐型預覽、未修改確認、移除、回憶錄與來源保持；完整擔保結清、分支售車與一次付款、靜態本金、初始資產雙引用同次重指定及撤銷、終點限制、超額提前還本與recast回溯。原core的逐型匯入重播已併入六類真實出牌；分支快照、付款來源與原人生隔離併入售車情境，不再保留重複的保存往返。
+
 ## 仍待遷移
 
 以下仍在完整Playwright testDir內，沒有略過或由CI排除；它們依賴已取消的檔案／保存產品流程，因此全套發布閘門尚未通過。
 
-- 專屬卡牌逐型新增／修改／刪除／無效輸入：investment-cards、transport-cards、recurring-cards。
-- 既有fixture重播與來源／回溯：family-core、investment-core、transport-core、retirement-core、recurring-core。
+- 專屬卡牌逐型新增／修改／刪除／無效輸入：investment-cards、recurring-cards。
+- 既有fixture重播與來源／回溯：family-core、investment-core、retirement-core、recurring-core。
 - 建局／起始資料／草稿／鍵盤與世界入口：profile、family-entry、ux91、workspace。
 - 共用事件操作、教育與週期排程／時間軸、到月演出、缺口：events、family-plans、recurring-tracks、new-card-drop、event-arrival、gap-decision。
 
