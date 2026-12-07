@@ -105,7 +105,7 @@ export type Member=z.infer<typeof MemberSchema>;
 export type FamilyPlan=Extract<LifeEvent,{type:'familyCostPlan'}>;
 export function isFinancialEvent(event:LifeEvent):event is FinancialEvent{return ['incomeChange','unemployment','rentChange','expenseChange','buyHouse'].includes(event.type);}
 const state={profile:ProfileSchema,events:z.array(EventSchema).max(100),presentation:AvatarPresentationSchema.optional()};
-export const ScenarioSchema=z.object({id,name,parentId:id.nullable(),forkMonth:z.number().int().min(0).max(863).nullable(),revision:version,...state,history:z.array(z.object({revision:version,...state}).strict()).max(1000)}).strict();
+export const ScenarioSchema=z.object({id,name,parentId:id.nullable(),forkMonth:z.number().int().min(0).max(863).nullable(),revision:version,...state,history:z.array(z.object({revision:version,name:name.optional(),...state}).strict()).max(1000)}).strict();
 export type Profile=z.infer<typeof ProfileSchema>;
 export type LifeEvent=z.infer<typeof EventSchema>;
 export type Scenario=z.infer<typeof ScenarioSchema>;
