@@ -14,6 +14,7 @@ export function LifeWorld({snapshot,onInspect,cue,appearance=defaultAvatar,age=2
  const rendering=useWorldRenderer({owned:snapshot.ownsHome,employed:snapshot.employed,mortgage:s.hasMortgage,gap:s.warning,avatar:avatarModelKey(appearance,age,!snapshot.employed)},cue);
  return <div className="lifeWorld" data-avatar={avatarModelKey(appearance,age,!snapshot.employed)} data-age={age} data-renderer={rendering.state} data-home={snapshot.ownsHome?'owned':'rented'} data-work={snapshot.employed?'active':'resting'}>
  {rendering.state==='loading'&&<span className="worldLoading">場景載入中 · 可先使用靜態世界</span>}
+ <span className="housingCount" aria-label="住宅持有數">持有 {Object.values(snapshot.items.assets).filter(a=>a.active&&a.kind==='property').length} 間住宅 · 群組示意</span>
  <div ref={rendering.host} className="worldCanvas" aria-hidden="true"/>
  <svg viewBox="0 0 1000 500" role="img" aria-label={`${s.home}，${s.work}${s.hasMortgage?'，房貸還款中':''}${s.warning?'，現金不足':''}`}>
  <defs><radialGradient id={sky}><stop stopColor="#e2ead5"/><stop offset="1" stopColor="#f4f3e8" stopOpacity="0"/></radialGradient></defs>

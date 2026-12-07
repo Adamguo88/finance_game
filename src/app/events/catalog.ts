@@ -21,6 +21,5 @@ export function unavailableReason(type:EventType,scenario:Scenario,currentMonth?
  if(currentMonth!==undefined&&currentMonth>=(90-scenario.profile.age)*12)return '已到人生終點，請回到較早月份。';
  if(type==='refinance'&&currentMonth!==undefined&&currentMonth>=(90-scenario.profile.age)*12-1)return '再融資需要下一付款月，請回到較早月份。';
  if(scenario.events.length>=100)return '此方案已達 100 個事件上限。';
- if(type==='buyHouse'&&scenario.events.some(event=>event.type==='buyHouse'))return '此方案已有購屋事件，請從事件清單編輯。';
  return null;
 }

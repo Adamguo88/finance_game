@@ -170,7 +170,7 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(total>BigInt(MAX_MONEY))throw Error('初始分項合計超過金額上限');
  }
  for(const m of profile.members??[]){if(m.startMonth!==0)throw Error('初始成員必須從月0開始');define(m.id,'member',m.relation,0,m.endMonth);}
- const eventMap=new Map<string,LifeEvent>(),slots=new Set<string>();let houses=0;
+ const eventMap=new Map<string,LifeEvent>(),slots=new Set<string>();
  for(const e of events){
   if(eventMap.has(e.id))throw Error('事件 ID 重複');eventMap.set(e.id,e);
   if(e.month>H)throw Error('事件超出人生終點');
@@ -197,7 +197,6 @@ export function resolveState(profile:Profile,events:LifeEvent[]){
   if(e.type==='borrow'){if(e.schedule.firstPaymentMonth<e.month||e.schedule.firstPaymentMonth>H)throw Error('貸款首付月份無效');define(e.liabilityId,'liability','amortizing',e.month,null,e.id);}
   if(e.type==='refinance'){if(e.newLoan.firstPaymentMonth<=e.month||e.newLoan.firstPaymentMonth>H)throw Error('再融資首付最早下月且不可超出人生終點');define(e.newLoan.liabilityId,'liability','amortizing',e.month,null,e.id);}
   if(e.type==='buyHouse'){
-   if(++houses>1)throw Error('目前模型最多一筆購屋事件');
    if(e.downPayment>e.price)throw Error('自備款不可超過價款');
    if((e.loan===null)!==(e.price===e.downPayment))throw Error('貸款與價款差額不一致');
    if(e.loan&&(e.loan.firstPaymentMonth<e.month||e.loan.firstPaymentMonth>H))throw Error('貸款首付月份無效');

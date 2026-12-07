@@ -1,16 +1,18 @@
+import type {CustomCard,CustomCardHistory,CustomPlay} from './custom-cards';
 import type {Goal,GoalHistory} from './goals';
 import {changeState,restoreScenarioRevision,duplicateScenario,type ScenarioBasis} from './scenarios';
 import {parseProject,type Project} from './project';
 import type {Scenario} from './model';
 export interface BaselineSource{baselineId:string;revision:number}
-export interface SessionGame{id:string;goals:Goal[];goalRevision:number;goalHistory:GoalHistory[];baseline:Project;project:Project;origins:Record<string,BaselineSource>;undoTargets:Record<string,number[]>}
+export interface SessionGame{id:string;customCards:CustomCard[];customCardRevision:number;customCardHistory:CustomCardHistory[];customPlays:Record<string,CustomPlay[]>;goals:Goal[];goalRevision:number;goalHistory:GoalHistory[];baseline:Project;project:Project;origins:Record<string,BaselineSource>;undoTargets:Record<string,number[]>}
+export function validateCustomPlayCapacity(plays:Record<string,CustomPlay[]>){if(new TextEncoder().encode(JSON.stringify(plays)).length>2000000)throw Error('自訂出牌來源紀錄超過2 MB');return plays;}
 export interface BaselineBasis{sessionId:string;baselineId:string;revision:number}
 export function baselineBasis(game:SessionGame):BaselineBasis{const s=game.baseline.scenarios[0];return {sessionId:game.id,baselineId:s.id,revision:s.revision};}
 function baseline(input:Project){const p=parseProject(input);if(p.scenarios.length!==1)throw Error('本局起點只能有一份資料');const s=p.scenarios[0];if(s.parentId!==null||s.events.length||s.history.some(h=>h.events.length))throw Error('本局起點不能包含人生事件或分支');return p;}
 function check(game:SessionGame,basis:BaselineBasis){const s=game.baseline.scenarios[0];if(game.id!==basis.sessionId||s.id!==basis.baselineId||s.revision!==basis.revision)throw Error('本局起點已變更，請重新開啟預覽');return s;}
 export function createSessionGame(input:Project,id:string):SessionGame{
  if(!id.trim())throw Error('本局識別不可空白');const p=baseline(input),s=p.scenarios[0];
- return {id,goals:[],goalRevision:1,goalHistory:[],baseline:structuredClone(p),project:structuredClone(p),undoTargets:{[s.id]:[]},origins:{[s.id]:{baselineId:s.id,revision:s.revision}}};
+ return {id,customCards:[],customCardRevision:1,customCardHistory:[],customPlays:{[s.id]:[]},goals:[],goalRevision:1,goalHistory:[],baseline:structuredClone(p),project:structuredClone(p),undoTargets:{[s.id]:[]},origins:{[s.id]:{baselineId:s.id,revision:s.revision}}};
 }
 export function reviseBaseline(game:SessionGame,basis:BaselineBasis,candidate:Project):SessionGame{
  const before=check(game,basis),next=baseline(candidate),s=next.scenarios[0];
@@ -24,13 +26,16 @@ export function createSimulation(game:SessionGame,basis:BaselineBasis,id:string,
  if(!name.trim()||name.trim().length>80)throw Error('人生名稱請輸入1–80字');
  const simulation:Scenario={...structuredClone(s),id,name:name.trim(),parentId:null,forkMonth:null,revision:1,events:[],history:[]};
  const project=parseProject({...game.project,scenarios:[...game.project.scenarios,simulation]});
- return {...game,project,origins:{...game.origins,[id]:{baselineId:s.id,revision:s.revision}},undoTargets:{...game.undoTargets,[id]:[]}};
+ return {...game,project,origins:{...game.origins,[id]:{baselineId:s.id,revision:s.revision}},undoTargets:{...game.undoTargets,[id]:[]},customPlays:{...game.customPlays,[id]:[]}};
 }
 export function replaceSimulationProject(game:SessionGame,input:Project):SessionGame{
  const project=parseProject(input);for(const s of project.scenarios)if(s.parentId===null&&!Object.hasOwn(game.origins,s.id))throw Error('人生缺少本局起點來源');
  const undoTargets:Record<string,number[]>=Object.create(null),origins:Record<string,BaselineSource>=Object.create(null);
  for(const s of project.scenarios){const before=game.project.scenarios.find(x=>x.id===s.id),targets=Object.hasOwn(game.undoTargets,s.id)?game.undoTargets[s.id]:[];undoTargets[s.id]=before&&s.revision>before.revision?[...targets,before.revision]:[...targets];if(s.parentId===null)origins[s.id]=structuredClone(game.origins[s.id]);}
- return {...game,project,origins,undoTargets};
+ const customPlays:Record<string,CustomPlay[]>=Object.create(null),byId=new Map(project.scenarios.map(s=>[s.id,s]));
+ function inherited(id:string):CustomPlay[]{if(Object.hasOwn(game.customPlays,id))return game.customPlays[id];const s=byId.get(id);return s?.parentId?inherited(s.parentId):[];}
+ for(const s of project.scenarios){const ids=new Set([...s.events,...s.history.flatMap(h=>h.events)].map(e=>e.id));customPlays[s.id]=structuredClone(inherited(s.id).filter(play=>play.events.some(e=>ids.has(e.id))));}
+ return {...game,project,origins,undoTargets,customPlays:validateCustomPlayCapacity(customPlays)};
 }
 export function simulationSource(game:SessionGame,id:string){
  const scenarios=new Map(game.project.scenarios.map(s=>[s.id,s]));let root=scenarios.get(id);if(!root)throw Error('找不到目前人生');
@@ -50,5 +55,6 @@ export function undoSimulation(game:SessionGame,basis:ScenarioBasis):SessionGame
 export function duplicateSimulation(game:SessionGame,basis:ScenarioBasis,id:string,name:string):SessionGame{
  const project=duplicateScenario(game.project,basis,id,name),s=project.scenarios.find(s=>s.id===id)!;
  const origins=s.parentId===null?{...game.origins,[id]:simulationSource(game,basis.scenarioId).source}:{...game.origins};
- return {...game,project,origins,undoTargets:{...game.undoTargets,[id]:[]}};
+ const eventIds=new Set(s.events.map(e=>e.id)),plays=Object.hasOwn(game.customPlays,basis.scenarioId)?game.customPlays[basis.scenarioId]:[];
+ return {...game,project,origins,undoTargets:{...game.undoTargets,[id]:[]},customPlays:validateCustomPlayCapacity({...game.customPlays,[id]:structuredClone(plays.filter(p=>p.events.some(e=>eventIds.has(e.id))))})};
 }

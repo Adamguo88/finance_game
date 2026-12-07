@@ -13,7 +13,6 @@ export function createEventDraft(type:FinancialEvent['type'],scenario:Scenario,c
  if(type==='incomeChange')return {...base,type,incomeId:'',amount:0};
  if(type==='unemployment')return {...base,type,incomeId:'',duration:1,replacementIncome:0};
  if(type==='rentChange'||type==='expenseChange')return {...base,type,expenseId:'',amount:0};
- if(scenario.events.some(e=>e.type==='buyHouse'))throw Error('此人生已有住宅購買事件，請編輯原事件');
  return {...base,type,assetId:id(),name:'住宅',price:0,downPayment:0,fee:0,loan:{liabilityId:id(),name:'房貸',annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:month,termMonths:12},holdingExpense:null,stopExpenseIds:[]};
 }
 /** Preserve original reference order on no-op reads; explicit new selections append in form order. */
