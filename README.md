@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-驗證：`npm test`、`npm run typecheck`、`npm run build`。一次性遊戲E2E：`npx playwright test tests/e2e/session-*.spec.ts`；舊E2E以匯入／匯出建立測資的部分仍需改寫，不能宣稱完整發布閘門已通過。
+驗證：`npm test`、`npm run typecheck`、`npm run build`。一次性遊戲E2E：`npx playwright test tests/e2e/session-*.spec.ts tests/e2e/*-joint.spec.ts`；[遷移責任表](docs/SESSION_E2E_MIGRATION.md)列出已遷移的五組聯合流程與尚待改寫的舊E2E，不能宣稱完整發布閘門已通過。
 
 ## 文件
 
