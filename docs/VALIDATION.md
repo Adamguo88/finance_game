@@ -514,3 +514,7 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - 分支九張過去卡鎖定，撤銷唯一未來修改後兩邊金額一致；父10筆歷史保持、子2筆歷史保留。重整後僅新範例、期初現金800000、無撤銷及共用0項目標。沒有存讀檔／隱藏注入。
 - 初次腳本停在保留的教育篩選，僅將測試明確切換到投資類別；未改產品或財務expected。最終型別檢查與同一既有正式out的1項本地E2E通過（23.1秒）。本批只有測試與文件，不重建產品或重跑未改動的708單元；未宣稱完整194項同次全跑。`--list`為194項／35檔，只是清單。
 - 新案例不取代原逐型、錯誤、三桌面與GPU責任，也不等於真人連播768月或實機效能驗收。正式部署仍是4e94754，後續此測試／證據提交與部署來源分開列。
+
+## 已核准網路增補的環境阻擋
+
+使用者已明確核准新增cdn.playwright.dev、playwright.download.prss.microsoft.com、adamguo88.github.io，其他授權及restricted模式保留。工具套用受到已發布來源設定的網路上限阻擋，回覆「The published configuration does not allow this network access.」；當前觀測仍只有既有兩個自訂host與package_managers preset。需來源設定編輯者在此chat桌面Cloud設定加入已核准網域，再核對實際enforced設定重試。未取得Firefox／WebKit及正式站直接檢查證據；不是自動審核拒絕，也不再次要求使用者同意相同範圍。

@@ -70,3 +70,5 @@ CPU取樣已定位分支切換的世界重建成本，牌桌／比較改用Scena
 場景文字可讀性已修正：角色與職涯／住宅狀態改為清楚字底，SVG與WebGL共用實際CSS字級，窄世界標籤不再相撞。16組實際UI檢查對比約12.4:1且無標籤重疊／頁面溢出，8項相關單元、21項操作、typecheck／build通過。接續依既有授權做一次完整遠端驗證與Pages增量發布；發布成功仍須另列跨瀏覽器、真人／實機與Mobile未完成項。
 
 4e94754已由發布47958141362完成同SHA完整遠端驗證及Pages部署。使用者對新版選牌→設定→完整預覽→確認→分支比較回覆「流程可以理解」。正式站與詳細log的直接檢查受本環境403限制，不另報未讀取的遠端數量。26至90歲跨群固定故事新增1項本地實際UI驗收通過，獨立加總、延後退休差額、目標首次月、撤銷隔離及重整結束均驗證；新增測試／文件不再重複部署相同產品。跨瀏覽器／實機／效能與Mobile仍未完成。
+
+跨瀏覽器／正式站網路增補已獲使用者明確核准「允許這三個網域」：cdn.playwright.dev、playwright.download.prss.microsoft.com、adamguo88.github.io；保留restricted與既有白名單。套用工具回覆「The published configuration does not allow this network access.」，需來源設定編輯者在此chat的Cloud環境設定加入已核准網域。這是已發布設定上限，不是缺少使用者同意；後續核對設定並直接重試已授權範圍。尚未執行Firefox／WebKit或直接正式站驗收，不以Chromium或發布成功代替。
