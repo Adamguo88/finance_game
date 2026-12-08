@@ -1,5 +1,12 @@
 # 現行驗證與發布證據
 
+## 完整候選驗證效能版：同SHA驗證與Pages部署成功（2026-12-08）
+
+程式提交`63eaea6d35f46a9dedea1ba7a242e68c62fdce3d`的[發布47965223694](https://github.com/Adamguo88/finance_game/actions/runs/47965223694)，完整驗證與部署job均由GitHub API確認success。已取代先前「發布中」狀態；部署驗證的是同一份正式out，沒有另建產物。本地713完整單元、63相關UI與前後五次量測證據見下文；詳細遠端log受網路限制，未另報未讀取的遠端數量。
+
+正式站來源為63eaea6；其後純證據文件提交不重複部署相同產品。Windows／Chrome使用者主要流程理解回饋仍依實際回覆範圍記錄，未推定瀏覽器／OS版本、裝置類型或硬體FPS。正式站直接檢查與Firefox／WebKit下載仍被相同來源已發布政策擋住。
+
+
 ## 一次性遊戲整合版：同SHA遠端驗證與Pages部署成功（2026-12-08）
 
 - 程式提交`4e9475429cc9b7cdca10e68fddeb8fa9338a2fe0`，[發布47958141362](https://github.com/Adamguo88/finance_game/actions/runs/47958141362)的完整驗證及部署job均由GitHub API確認success。工作流程驗證與部署同一份正式out，沒有重建部署產物；此SHA包含一次性遊戲、起點／分支／撤銷／目標／多屋／自訂牌、世界連續性與標籤可讀性。
@@ -532,3 +539,9 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 ## 驗證重用版本發布中
 
 程式63eaea6已推送，僅觸發一次完整驗證／發布[47965223694](https://github.com/Adamguo88/finance_game/actions/runs/47965223694)，目標SHA為63eaea6d35f46a9dedea1ba7a242e68c62fdce3d。最近觀測在同一份Pages產物的E2E步驟，尚未回報本版本部署完成；目前已確認成功的部署仍為4e94754。詳細log下載及正式站直接檢查仍受上層網路政策限制，不重試已明確拒絕的路徑。
+
+## PC驗收阻擋交接
+
+已核准三域的上層來源設定在多輪目標接續中保持同一版本，實際enforced仍只開放既有自訂host與package_managers。獨立效能修正及同SHA發布已完成；下一個PC跨瀏覽器／正式站驗收需要來源設定編輯者在此chat Cloud設定加入cdn.playwright.dev、playwright.download.prss.microsoft.com、adamguo88.github.io。核准已存在，解除政策上限後直接重試，不再詢問相同範圍。沒有改用代理或其他路徑取得被擋資源。
+
+完整PC（含目標瀏覽器／實機效能）及其後Mobile專屬操作尚未完成；Linux WebKit也不能冒稱macOS Safari實機。其他歷史P2與完整Registry／Handler佇列未在本次1–5交付中宣告完成，不以文檔或自動驗證取代產品交付。
