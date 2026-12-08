@@ -217,3 +217,20 @@ export function cashCalendar(s){
   return {week:s.offset+t,early,late,label:'只列已知成本／約定款'};
  });
 }
+
+// Only recommend actions that actually lower the current morning shortfall.
+// Evaluating a route is a pure quote: no cash, time or funding slot is spent.
+const rescueOrder=['factor','renegotiate','sell','work','partner','borrow','cut','deposit'];
+export function cycleRescues(s){
+ if(s.ended||s.nextCheckpoint)return [];
+ const gap=cycleQuote(s).short;
+ if(!gap)return [];
+ return cycleStops(s).flatMap(([spot,place])=>cycleActions(s,spot).flatMap(a=>{
+  if(a.reason||!rescueOrder.includes(a.id))return [];
+  const preview=cyclePreview(s,spot,a.id);
+  if(!preview)return [];
+  const short=cycleQuote(preview).short;
+  return short<gap?[{spot,place,id:a.id,title:a.title,short}]:[];
+ })).sort((a,b)=>a.short-b.short||rescueOrder.indexOf(a.id)-rescueOrder.indexOf(b.id));
+}
+export const cycleGoal=s=>s.ended?null:cycleRescues(s)[0]?.spot||'home';

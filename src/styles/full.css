@@ -161,3 +161,8 @@ html,body{width:100%;height:100%;max-height:100%;margin:0;overflow:hidden;oversc
 .cycle-review .riskLine span,.cycle-mode .riskLine span{min-width:0;overflow-wrap:anywhere}
 .cycle-mode .market-clue .riskLine b{white-space:normal;text-align:right}
 @media(max-width:500px){.cycle-dates .riskLine{display:block;font-size:.69rem}.cycle-dates .riskLine b{display:block}.cycle-entry .back{padding:5px 7px;font-size:.8rem}}
+
+.cycle-rescue{padding:7px 9px;margin:7px 0;background:#284538;border:1px solid #8eab78;border-radius:7px}
+.cycle-rescue p{margin:2px 0 6px}
+.cycle-rescue .choices{margin-top:5px}
+.cycle-give-up{margin-top:8px}

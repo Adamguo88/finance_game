@@ -1,4 +1,4 @@
-import {cycleApply, cycleQuote, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
+import {cycleApply, cycleGoal, cycleQuote, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
 import {cycleCalendar, moneyCycle, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
@@ -42,7 +42,7 @@ let carPos={...Shops.bay},driving=false,carFace='down',houseDrawn=null;
 let state=makeRun(),pos={...spawn}, screen={...spawn}, active=null,selection=null,trails=[], face='down',drawnFace='',beat=0,chapterSeen=-1;
 let player,worldDot,goalDot,unit=52,vw=0,vh=0,camera=null,step=null,auto=null,queuedDir=null,frame=0,last=0,lastActor='',lastCamera='',lastDot='';
 const roleName={full:'付清修車・麵包店夜班',credit:'分期修車・麵包店夜班',walk:'暫不修車・早市白班'};
-const nextNpc=()=>cycleRun?(cycleRun.ended?null:'home'):marketRun?destination(marketRun):challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
+const nextNpc=()=>cycleRun?cycleGoal(cycleRun):marketRun?destination(marketRun):challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
 const vendors={grocery:'market',dealer:'dealer',office:'office'};
 const isInsideLot=(x,y)=>x>=Shops.plot.x&&x<Shops.plot.x+Shops.plot.w&&y>=Shops.plot.y&&y<Shops.plot.y+Shops.plot.h;
 const canMove=(x,y)=>!(state.estate.house&&isInsideLot(x,y))&&(driving?driveable(x,y):!blocked(x,y));
@@ -147,7 +147,7 @@ function environment(){
  if(goal){goalDot.setAttribute('cx',allSpots[goal].x+.5);goalDot.setAttribute('cy',allSpots[goal].y+.5);}
  goalDot.style.display=goal?'':'none';
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
- el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':'前往任務';
+ el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?(cycleGoal(cycleRun)!=='home'?'尋找補款方案':'前往結算'):'前往任務';
  el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending&&!cycleRun?.ended;
  refreshInteraction();
 }
@@ -260,7 +260,7 @@ function cyclePanel(){
  const s=cycleRun;
  if((!active&&!s.ended)||(s.ended&&cycleDismissed)){
   dialog.hidden=true;hint.hidden=false;
-  hint.textContent=auto?'前往街坊地點中':s.ended?'可用「看結局」重開帳本。':'金色 ! 到林姨處結帳；紫色 ◆ 是其他能採取的行動。';
+  hint.textContent=auto?'前往街坊地點中':s.ended?'可用「看結局」重開帳本。':'金色 ! 是下一個適合去的地點；紫色 ◆ 是其他能採取的行動。';
   return;
  }
  dialog.hidden=false;hint.hidden=true;
@@ -268,7 +268,10 @@ function cyclePanel(){
  const bind=(id,fn)=>{if(el(id))el(id).onclick=fn;};
  const focus=sel=>dialog.querySelector(sel)?.focus({preventScroll:true});
  bind('cycle-close',()=>{if(s.ended)cycleDismissed=true;active=null;cyclePick=null;cyclePanel();el('walk').focus({preventScroll:true});});
- bind('cycle-cancel',()=>{const prev=cyclePick;cyclePick=null;cyclePanel();focus('[data-cycle-choice="'+prev+'"]');});
+ bind('cycle-cancel',()=>{const prev=cyclePick;cyclePick=null;cyclePanel();
+  const previous=dialog.querySelector('[data-cycle-choice="'+prev+'"]');
+  if(previous?.closest('details')?.open===false)focus('[data-cycle-rescue]');else previous?.focus({preventScroll:true});
+ });
  bind('cycle-confirm',()=>{
   const n=cycleApply(s,active,cyclePick);if(!n)return;
   const advanced=n.round!==s.round;
@@ -280,8 +283,9 @@ function cyclePanel(){
  });
  bind('cycle-replay',()=>enterCycle(cycleOrigin.opening,cycleOrigin.opts));
  bind('cycle-title',()=>title.showModal());
+ for(const b of dialog.querySelectorAll('[data-cycle-rescue]'))b.onclick=()=>walk(b.dataset.cycleRescue);
  for(const b of dialog.querySelectorAll('[data-cycle-choice]'))b.onclick=()=>{
-  cyclePick=b.dataset.cycleChoice;cyclePanel();focus('#cycle-confirm');
+  cyclePick=b.dataset.cycleChoice;cyclePanel();focus(cyclePick==='close'&&cycleQuote(s).short?'#cycle-cancel':'#cycle-confirm');
  };
 }
 function paintCycle(){
@@ -291,7 +295,7 @@ function paintCycle(){
  rain.set(s.plan.pressures.some(x=>x.id==='truck'));
  el('weather').textContent='續季經營・'+openings[s.opening].title;
  el('task').innerHTML='<p class="kicker">第 '+(s.nextCheckpoint?Math.max(1,seasonOf(s)-1):seasonOf(s))+' 季・第 '+d+' 週</p><b>'+
-  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':'去林姨家結算本週')+'</b><p class="routeLabel">回合無上限・事件難度 '+s.plan.tier+'/4</p>';
+  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':cycleGoal(s)!=='home'?'早上差 '+moneyCycle(q.short)+'，先找補款':'去林姨家結算本週')+'</b><p class="routeLabel">回合無上限・事件難度 '+s.plan.tier+'/4</p>';
  el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleCalendar(s);
  const routes=cycleStops(s);
  el('side-count').textContent=routes.length?'可查 '+routes.length+' 處':'';

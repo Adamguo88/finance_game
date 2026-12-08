@@ -110,3 +110,25 @@ test('後期合夥案先給現金，但跨週排分潤；壓力組合增加且�
  assert.equal(p.debts.at(-1).amount,800);
  assert.equal(cycleApply(p,'park','partner'),null);
 });
+
+test('第一週不足時，主線先導航到真能補款的 NPC，補足後才導回林姨',()=>{
+ const {cycleGoal,cycleRescues}=require('../src/domain/market-cycle.js');
+ for(const opening of ['gap','spiral']){
+  const s=startCycle(opening,{seed:7});
+  const before=JSON.stringify(s);
+  const ways=cycleRescues(s);
+  assert.equal(cycleGoal(s),'market');
+  assert.equal(ways[0].id,opening==='gap'?'factor':'renegotiate');
+  assert.equal(ways[0].short,0);
+  assert.equal(ways.find(x=>x.id==='work').short,1800);
+  assert.equal(JSON.stringify(s),before);
+  const funded=act(s,ways[0].spot,ways[0].id);
+  assert.equal(cycleGoal(funded),'home');
+  assert.deepEqual(cycleRescues(funded),[]);
+  assert.equal(close(funded).ended,null);
+ }
+ const givenUp=close(startCycle('gap',{seed:7}));
+ assert.equal(givenUp.ended,'failed');
+ assert.equal(cycleGoal(givenUp),null);
+ assert.deepEqual(cycleRescues({...startCycle('spiral'),nextCheckpoint:true}),[]);
+});

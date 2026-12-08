@@ -1,4 +1,4 @@
-import {cashCalendar,cycleActions,cyclePreview,cycleQuote,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
+import {cashCalendar,cycleActions,cyclePreview,cycleQuote,cycleRescues,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const moneyCycle=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
 const m=moneyCycle;
@@ -34,9 +34,23 @@ function preview(s,at,id){
   line('所有未清款',m(cycleQuote(s).owed)+' → '+m(q.owed))+
   (q.short?'<p class="market-warn">照這樣做，早上仍差 '+m(q.short)+'。</p>':'<p>以目前條件，早上付完剩 '+m(p.cash-q.need)+'。</p>')+'</div>';
 }
+function rescueCard(s,routes){
+ if(!routes.length)return '';
+ const seen=new Set(),unique=routes.filter(route=>{
+  if(seen.has(route.spot))return false;seen.add(route.spot);return true;
+ });
+ return '<section class="cycle-rescue"><p class="kicker">還沒結束，先找補款方案</p>'+
+ (s.round===1&&s.opening==='gap'?'<p>已驗收的 '+m(13000)+' 是下週傍晚才到的貨款。你可以找小岑談折價早收或改期，不一定要借新錢。</p>':
+  '<p>下列行動能縮小今早的缺口。先去詢問不會花錢，確認條件才會生效。</p>')+
+ '<div class="choices">'+unique.map(x=>'<button class="back risk-option" data-cycle-rescue="'+esc(x.spot)+'"><strong>'+esc(x.place)+'</strong><small>'+
+ esc(x.title)+(x.short?'，試算剩 '+m(x.short)+' 缺口。':'，試算可補足今早缺口。')+'</small></button>').join('')+'</div></section>';
+}
 export function renderCycle(s,at,name,person,id){
  const q=cycleQuote(s), ended=!!s.ended, checkpoint=s.nextCheckpoint&&!ended;
  const actions=cycleActions(s,at),selected=actions.find(a=>a.id===id&&!a.reason);
+ const routes=at==='home'?cycleRescues(s):[];
+ const dropping=q.short>0&&at==='home'&&selected?.id==='close';
+ const normal=routes.length?actions.filter(a=>a.id!=='close'):actions;
  const displayWeek=checkpoint?weekOf(s)-1:weekOf(s);
  const headline=ended?(s.ended==='retired'?'你收起這季的帳本':'這一次，付款沒有撐過早上'):
   checkpoint?'季末結算':at==='home'?'林姨的到期帳單':at==='market'?'小岑的週轉條件':at==='park'?'誰願意先讓一步？':at==='bread'?'能現領的班':'先讓本業撐住';
@@ -53,7 +67,8 @@ export function renderCycle(s,at,name,person,id){
     (s.notes.length?'<p class="risk-note">'+esc(s.notes.at(-1).msg)+'</p>':'')+
     (s.review?'<details class="market-clue"><summary>上一週與借還紀錄</summary>'+diary(s)+'</details>':''):'')+
   (selected?'<p class="message me">'+esc(selected.title)+'</p><p>'+esc(selected.desc)+'</p>'+preview(s,at,selected.id)+
-   '<div class="choices"><button id="cycle-confirm">確認</button><button class="back" id="cycle-cancel">再想一下</button></div>':
-   '<div class="choices riskChoices">'+actions.map(a=>'<button class="back risk-option" data-cycle-choice="'+a.id+'" '+(a.reason?'disabled':'')+'><strong>'+esc(a.title)+'</strong><small>'+esc(a.desc)+'</small>'+(a.reason?'<small class="riskReason">'+esc(a.reason)+'</small>':'')+'</button>').join('')+'</div>')+
+   '<div class="choices">'+(dropping?'<button class="back" id="cycle-cancel">回去找補款方法</button><button class="back" id="cycle-confirm">確定結束本局</button>':'<button id="cycle-confirm">確認</button><button class="back" id="cycle-cancel">再想一下</button>')+'</div>':
+   rescueCard(s,routes)+'<div class="choices riskChoices">'+normal.map(a=>'<button class="back risk-option" data-cycle-choice="'+a.id+'" '+(a.reason?'disabled':'')+'><strong>'+esc(a.title)+'</strong><small>'+esc(a.desc)+'</small>'+(a.reason?'<small class="riskReason">'+esc(a.reason)+'</small>':'')+'</button>').join('')+'</div>'+
+   (routes.length?'<details class="market-clue cycle-give-up"><summary>放棄尋找補款</summary><p>如果確定不嘗試補款，才記下這一次的斷款結果。</p><button class="back" data-cycle-choice="close">先看結束本局的影響</button></details>':''))+
   (!checkpoint&&at==='home'?'<small>每週可做一個工作／營業決定，再做一個資金決定。用紫色標記拜訪其他 NPC。</small>':'');
 }
