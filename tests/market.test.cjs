@@ -170,3 +170,69 @@ test('所有可達決策都無負現金及重複結算，四種條件都可贏�
   assert.deepEqual([...outcomes].sort(),['clear','failed','survived']);
  }
 });
+
+const has=(s,at,id)=>marketActions(s,at).some(a=>a.id===id&&!a.disabled);
+const booked=(route='shift',buyer='fake',weather='rain')=>{
+ const s=act(startMarket(buyer,weather),'bread','bookShift');
+ assert.equal(s.cash,18000);
+ assert.equal(has(s,'bread','bookShift'),false);
+ return seeOffer(act(s,'market',route),'park');
+};
+
+test('照約盤點卡住下午，但讓白班主線走到麵包坊固定班',()=>{
+ const n=act(booked(),'bread','honorShift');
+ assert.equal(n.cash,22000);
+ assert.equal(has(n,'market','verify'),false);
+ assert.equal(has(n,'bread','honorShift'),false);
+ const w4=finish(act(n,'park','decline'));
+ const steady=act(w4,'bread','steady');
+ assert.equal(destination(steady),'bread');
+ const w5=act(steady,'bread','nextNight');
+ assert.equal(marketApply(w5,'park','nightSettle'),null);
+ const end=act(w5,'bread','nightSettle');
+ assert.equal(end.booth,'steady');
+ assert.equal(end.cash,33000);
+ assert.equal(end.ending,'clear');
+ assert.equal(end.history.at(-1).label,'傍晚｜麵包坊固定班工錢');
+});
+
+test('先改期保留時段，第四週履約才拿得到固定班；爽約則失去邀約',()=>{
+ const n=act(booked(),'bread','moveShift');
+ assert.equal(n.cash,18000);
+ assert.equal(n.afternoon,null);
+ assert.equal(has(n,'bread','work'),false);
+ const verified=act(n,'market','verify');
+ const w4=finish(act(verified,'park','decline'));
+ assert.equal(has(w4,'bread','steady'),false);
+ const completed=act(w4,'bread','completeShift');
+ assert.equal(completed.cash,w4.cash+3000);
+ assert.equal(has(completed,'bread','steady'),true);
+ assert.equal(has(completed,'bread','completeShift'),false);
+ const missed=finish(act(booked(),'park','decline'));
+ assert.equal(missed.shiftPlan,'missed');
+ assert.equal(has(missed,'bread','steady'),false);
+ assert.match(missed.facts.join(' '),/固定班留給了別人/);
+ const missedAgain=act(act(w4,'park','helper'),'park','nextNight');
+ assert.equal(missedAgain.shiftPlan,'missed');
+});
+
+test('驗貨與查證共用時段，聯合攤位是另一個站點與結局路線',()=>{
+ const n=act(booked('staged','real'),'market','inspect');
+ assert.equal(has(n,'market','verify'),false);
+ assert.equal(has(n,'bread','honorShift'),false);
+ const w4=finish(act(n,'park','small'));
+ assert.equal(w4.cash,23000);
+ assert.equal(has(w4,'grocery','coop'),true);
+ assert.equal(has(w4,'park','coop'),false);
+ const coop=act(w4,'grocery','coop');
+ assert.equal(destination(coop),'grocery');
+ assert.equal(nightProjection(coop).need,7000);
+ assert.equal(has(coop,'grocery','cover'),false);
+ const w5=act(coop,'grocery','nextNight');
+ assert.equal(destination(w5),'grocery');
+ const end=act(w5,'grocery','nightSettle');
+ assert.equal(end.booth,'coop');
+ assert.equal(end.cash,32000);
+ assert.equal(end.ending,'clear');
+ assert.equal(has(afterRent('staged','rain'),'grocery','coop'),false);
+});

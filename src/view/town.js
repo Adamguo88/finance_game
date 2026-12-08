@@ -6,7 +6,7 @@ import ValleyRisk from '../domain/risk.js';
 import RiskPanel from './risk-ui.js';
 import TownWeather from '../physics/rain.js';
 import {destination, marketApply, seeOffer, startMarket} from '../domain/market.js';
-import {forecast as marketForecast, marketGoal, marketStops, renderMarket, timeline, upcoming as marketUpcoming, weekTitle} from './market-ui.js';
+import {commitments as marketCommitments, forecast as marketForecast, marketGoal, marketStops, renderMarket, timeline, upcoming as marketUpcoming, weekTitle} from './market-ui.js';
 import {MARKET_WEEKS, nextConditions} from '../domain/night-market.js';
 'use strict';
 const {W,H,spawn,buildings,npcs,landmarks,trees,terrain,blocked,driveable,nearestPath,start,quest,options,quote,apply,note,target,phase,chapters,epilogue}=Town;
@@ -230,7 +230,7 @@ function paintMarket(){
  rain.set(m.week===2||m.week===5&&m.marketWeather==='rain');
  el('weather').textContent='早市篇・第 '+m.week+' 週';
  el('task').innerHTML='<p class="kicker">早市翻身・第 '+m.week+'/'+MARKET_WEEKS+' 週</p><b>'+(m.ending?'請看結局帳本':weekTitle[m.week-1])+'</b><p class="routeLabel">'+marketGoal(m)+'</p>';
- el('chapters').innerHTML='';el('journal-lines').innerHTML=timeline(m)+marketForecast(m);
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=timeline(m)+marketCommitments(m)+marketForecast(m);
  const routes=marketStops(m);
  el('side-count').textContent=routes.length?'可用 '+routes.length+' 處':'';
  el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-market-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">本週暫無其他可用行動。</p>';

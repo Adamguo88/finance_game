@@ -1,4 +1,5 @@
-import {nightActions, nightApply} from './night-market.js';
+import {nightActions, nightApply, nightDestination} from './night-market.js';
+import {promiseActions, promiseApply, closePromise} from './market-commitments.js';
 // MKT-01 / MKT-S01. TWD whole dollars; events are applied only on confirmation.
 export const RENT = 8000;
 export const DEPOSIT = 6000;
@@ -8,7 +9,7 @@ export const orders = {
  shift: {name:'不接整批，排固定白班', cost:0, upfront:0, receipt:11500, desc:'不墊錢，第 3 週傍晚領 NT$11,500；無訂單可提前收款。'}
 };
 export const startMarket = (buyer = Math.random() < .5 ? 'fake' : 'real', marketWeather = Math.random() < .5 ? 'rain' : 'clear') => ({
- buyer, marketWeather, booth:null, prep:null, bridge:false, retreated:false, week:1, cash:18000, income:0, expense:0, route:null, choice:null, afternoon:null,
+ buyer, marketWeather, booth:null, prep:null, bridge:false, retreated:false, week:1, cash:18000, income:0, expense:0, route:null, choice:null, afternoon:null, shiftPlan:null, inspected:false,
  offered:false, verified:false, advanced:false, ending:null, gap:0, history:[], facts:[]
 });
 export function expected(s) {
@@ -26,8 +27,8 @@ const write=(s,label,delta)=>{
 };
 const note=(s,line)=>({...s,facts:[...s.facts,line]});
 export const seeOffer=(s,at)=>s.week===2&&at==='park'&&!s.offered?{...s,offered:true}:s;
-export const destination=s=>s.ending?null:s.week===1?'market':s.week===2?'park':s.week===3?'home':'park';
-export function marketActions(s, at) {
+export const destination=s=>s.ending?null:s.week===1?'market':s.week===2?'park':s.week===3?'home':s.week>=4?nightDestination(s):'park';
+function mainActions(s, at) {
  if(s.ending)return [];
  if(s.week>=4)return nightActions(s,at);
  if(s.week===1&&at==='market')
@@ -38,10 +39,10 @@ export function marketActions(s, at) {
     {id:'verify',label:'用市場既有窗口查證',desc:'用掉本週下午，不能再接短班或談原訂單預付。'},
     {id:'advance',label:'請原客戶提前付款',desc:'現在收 NT$4,000，第 3 週尾款減 NT$4,500；用掉本週下午。',disabled:s.route==='shift'}
    ];
-  if(at==='bread'&&!s.afternoon)
+  if(at==='bread'&&!s.afternoon&&!s.shiftPlan)
    return [{id:'work',label:'接一個麵包店短班',desc:'現在領 NT$3,000；用掉本週下午。'}];
   if(at==='park'){
-   if(s.choice!==null)return [{id:'next',label:'結束第 2 週',desc:'前往房東家；下一步會先檢查早上房租。'}];
+   if(s.choice!==null)return [{id:'next',label:'結束第 2 週',desc:'前往房東家，檢查早上房租。'+(s.shiftPlan==='booked'?' 你還沒履行或改約盤點，繼續會記作未赴約。':'')}];
    return [
     {id:'deposit',label:'先付保證金接大單',desc:'現在付 NT$6,000；對方承諾傍晚返還並多付 NT$9,000，早上不能動用。',disabled:s.cash<DEPOSIT||(s.verified&&s.buyer==='fake')},
     {id:'small',label:'只談小量現場交割',desc:'不用先付錢。對方到場付款才交貨；成立可收 NT$4,000。',disabled:s.verified&&s.buyer==='fake'},
@@ -55,9 +56,11 @@ export function marketActions(s, at) {
  ];
  return [];
 }
+export const marketActions=(s,at)=>s.ending?[]:[...promiseActions(s,at),...mainActions(s,at)];
 export function marketApply(s,at,id) {
  if(!marketActions(s,at).some(x=>x.id===id&&!x.disabled))return null;
- if(s.week>=4)return nightApply(s,id,write,note);
+ const promised=promiseApply(s,id,write,note);if(promised)return promised;
+ if(s.week>=4)return nightApply(id==='nextNight'?closePromise(s,note):s,id,write,note);
  if(s.week===1){
   const x=orders[id];let n=note(s,'接下「'+x.name+'」。');
   if(x.upfront)n=write(n,'分批訂單預收款',x.upfront);
@@ -70,7 +73,7 @@ export function marketApply(s,at,id) {
    :'小岑查了市場登記與原有聯絡窗口：這筆邀約不是對方發出的，別付款。'),afternoon:'verify',verified:true};
   if(id==='advance')return {...note(write(s,'原訂單提前付款',4000),'原客戶同意預付；第 3 週尾款扣除預付款與 NT$500 折讓。'),afternoon:'advance',advanced:true};
   if(id==='work')return {...note(write(s,'麵包店短班',3000),'宜君讓你幫完一個短班，今天領到工錢。'),afternoon:'work'};
-  if(id==='next')return {...s,week:3};
+  if(id==='next')return {...closePromise(s,note),week:3};
   if(id==='deposit')return {...note(write(s,'外地買家保證金',-DEPOSIT),'你把保證金交了出去；返還與收益還未入帳。'),choice:id};
   return {...note(s,id==='small'?'你只答應現場付款後交貨。':'你婉拒邀約，沒有新增款項。'),choice:id};
  }

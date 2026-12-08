@@ -142,3 +142,9 @@ html,body{width:100%;height:100%;max-height:100%;margin:0;overflow:hidden;oversc
 .market-outcome.short{background:#482f2b;border-color:#ae7f66}
 .market-outcome.pass{color:#d3edb0}
 @media(max-width:440px){.market-timeline{gap:3px}.market-timeline li{font-size:.66rem;gap:2px}.market-lanes{gap:4px}.market-lanes>div{padding:3px 4px}.market-forecast-top small{font-size:.65rem}.market-preview .riskLine{flex-wrap:wrap}}
+
+.market-promises{margin:6px 0;padding:5px 8px;border-left:3px solid #bcaa70;background:#343e32;color:#f6e8bf;border-radius:4px}
+.market-promises p{margin:0 0 3px}
+.market-promises b,.market-promises small{display:block;font-size:.82rem}
+.market-promises small{color:#ded1a0;margin-top:3px}
+.market-epilogue{line-height:1.6;border-left:2px solid #bcaa70;padding:5px 9px;background:#2a3831}
