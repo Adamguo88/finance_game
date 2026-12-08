@@ -569,10 +569,9 @@ map();measure();paint();
 new ResizeObserver(measure).observe(mapEl);
 if(typeof title.showModal==='function'){
  const preferred=new URLSearchParams(location.search).get('mode');
- if(preferred==='hard')title.classList.add('hard-cover');
- title.showModal();if(preferred==='hard'||preferred==='market')el('enter-'+preferred).focus();
+ title.showModal();if(preferred==='hard'||preferred==='market')el('enter-'+preferred).focus({preventScroll:true});
  for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>{title.close();enterCycle(mode);};
- if(preferred==='gap'||preferred==='spiral'){el('cycle-entry').open=true;el('enter-'+preferred).focus();}
+ if(preferred==='gap'||preferred==='spiral'){el('cycle-entry').open=true;el('enter-'+preferred).focus({preventScroll:true});}
 
  el('enter-market').onclick=()=>{title.close();marketRun=null;resetMarket(true);};
  el('enter-hard').onclick=()=>{title.close();resetHard(true);el('walk').focus({preventScroll:true});};
