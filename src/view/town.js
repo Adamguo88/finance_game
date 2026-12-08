@@ -6,7 +6,8 @@ import ValleyRisk from '../domain/risk.js';
 import RiskPanel from './risk-ui.js';
 import TownWeather from '../physics/rain.js';
 import {destination, marketApply, seeOffer, startMarket} from '../domain/market.js';
-import {forecast as marketForecast, renderMarket, weekTitle} from './market-ui.js';
+import {forecast as marketForecast, marketGoal, marketStops, renderMarket, timeline, upcoming as marketUpcoming, weekTitle} from './market-ui.js';
+import {MARKET_WEEKS, nextConditions} from '../domain/night-market.js';
 'use strict';
 const {W,H,spawn,buildings,npcs,landmarks,trees,terrain,blocked,driveable,nearestPath,start,quest,options,quote,apply,note,target,phase,chapters,epilogue}=Town;
 const {cast,sprite,portrait,building,vehicle}=TownArt;
@@ -135,7 +136,7 @@ function assets(){
 }
 
 function environment(){
- const goal=nextNpc(),available=marketRun?(marketRun.week===2&&marketRun.offered&&!marketRun.afternoon?[{spot:'market'},{spot:'bread'}]:[]):challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
+ const goal=nextNpc(),available=marketRun?marketStops(marketRun).map(([spot])=>({spot})):challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
  for(const [id,b] of Object.entries(markers)){
   const m=b.querySelector('.mark'),sm=b.querySelector('.side-mark');if(m)m.hidden=id!==goal;if(sm)sm.hidden=!locations.has(id)||id===goal;
   if(id===goal)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
@@ -223,22 +224,23 @@ function marketPanel(){
  };
 }
 function paintMarket(){
- const m=marketRun;
- hudEl.innerHTML=[['可用現金',money(m.cash)],['已收款',money(m.income)],['已支出',money(m.expense)],['待繳房租',money(m.ending==='complete'?0:8000)]].map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
- environment();syncEstate();world.className='phase'+(m.week-1);rain.set(m.week===2);
+ const m=marketRun,f=marketUpcoming(m);
+ hudEl.innerHTML=[['可用現金',money(m.cash)],['早上待付',money(!m.ending||m.ending==='failed'?f.need:0)],['傍晚待還',money(f.repay)],['累計已支',money(m.expense)]].map(([k,v],i)=>'<div class="'+(i===1&&f.gap&&!m.ending?'market-hud-gap':'')+'"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+ environment();syncEstate();world.className='phase'+(m.week===2||m.week===5&&m.marketWeather==='rain'?1:m.week>=4?2:0);
+ rain.set(m.week===2||m.week===5&&m.marketWeather==='rain');
  el('weather').textContent='早市篇・第 '+m.week+' 週';
- el('task').innerHTML='<p class="kicker">早市翻身・第 '+m.week+'/3 週</p><b>'+(m.ending?'請看結局帳本':weekTitle[m.week-1])+'</b><p class="routeLabel">先保住第 3 週早上的房租</p>';
- el('chapters').innerHTML=weekTitle.map((x,i)=>'<div class="'+(i+1===m.week?'on':i+1<m.week?'done':'later')+'"><span>0'+(i+1)+'</span><b>'+x+'</b></div>').join('');
- el('journal-lines').innerHTML=marketForecast(m);
- el('side-count').textContent=m.afternoon?'下午已用完':'下午未排';
- const routes=m.week===2&&m.offered&&!m.afternoon&&!m.ending?[['market','找小岑：查證邀約或談預付'],['bread','找宜君：接現領短班']]:[];
- el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-market-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">目前沒有可用的下午行動。</p>';
+ el('task').innerHTML='<p class="kicker">早市翻身・第 '+m.week+'/'+MARKET_WEEKS+' 週</p><b>'+(m.ending?'請看結局帳本':weekTitle[m.week-1])+'</b><p class="routeLabel">'+marketGoal(m)+'</p>';
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=timeline(m)+marketForecast(m);
+ const routes=marketStops(m);
+ el('side-count').textContent=routes.length?'可用 '+routes.length+' 處':'';
+ el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-market-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">本週暫無其他可用行動。</p>';
  for(const b of el('side-lines').querySelectorAll('[data-market-go]'))b.onclick=()=>{el('side-nav').open=false;walk(b.dataset.marketGo);};
  marketPanel();
 }
 function resetMarket(roll){
- const prior=marketRun?.buyer;
- marketRun=startMarket(roll&&prior?(prior==='real'?'fake':'real'):prior);challenge=null;
+ const prior=marketRun;
+ const conditions=prior?(roll?nextConditions(prior.buyer,prior.marketWeather):[prior.buyer,prior.marketWeather]):[];
+ marketRun=startMarket(...conditions);challenge=null;
  marketPick=null;marketEndingDismissed=false;resetScene();paint();el('walk').focus({preventScroll:true});
 }
 function resetScene(){
@@ -488,7 +490,7 @@ el('interact').onclick=()=>{if(!step)interact();};
 el('walk').onclick=()=>{if(marketRun?.ending){marketEndingDismissed=false;marketPanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
 el('vehicle').onclick=toggleDrive;
 el('restart').onclick=()=>{
- if(marketRun){if(marketRun.ending||confirm('要清空三週帳本，用相同條件重玩嗎？'))resetMarket(false);return;}
+ if(marketRun){if(marketRun.ending||confirm('要清空五週帳本，用相同條件重玩嗎？'))resetMarket(false);return;}
  if(challenge){if(challenge.ended||confirm('硬核篇無法回到上一週。要清空本局從頭再試嗎？'))resetHard(false);return;}
  if(state.step!=='start'&&state.step!=='finish'&&!confirm('要重開嗎？這一局的進度會清空。'))return;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;

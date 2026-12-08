@@ -118,3 +118,27 @@ html,body{width:100%;height:100%;max-height:100%;margin:0;overflow:hidden;oversc
 .market-mode .riskHead h2:focus-visible{outline:2px solid #f1cc80;outline-offset:3px}
 .market-mode .riskChoices button{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:440px){.market-mode .navigation .side-nav{max-width:min(190px,44vw)}.market-mode .riskLine b{font-size:.75rem}}
+
+/* Market season: compact financial ledger with the time order kept visible. */
+.market-head .kicker{color:#f1cc80;letter-spacing:.08em}
+.market-timeline{list-style:none;margin:5px 0 9px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.market-timeline li{min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 2px;border:1px solid #627a68;border-radius:6px;color:#c1caba;font-size:.76rem}
+.market-timeline li b{font-variant-numeric:tabular-nums}
+.market-timeline .now{color:#211e13;background:#f2d38c;border-color:#f2d38c;font-weight:700}
+.market-timeline .past{background:#314931;color:#c6e3b0}
+.market-forecast-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;color:#efe9c7}
+.market-forecast-top small{font-size:.71rem;color:#ddd0a7}
+.market-lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.market-lanes>div{min-width:0;border-radius:5px;background:#233830;border:1px solid #667f6a;padding:3px 6px}
+.market-lanes .riskLine span{min-width:0;overflow-wrap:anywhere}
+.market-lanes p{font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}
+.market-time{color:#f0d184;font-size:.77rem}
+.market-clue{margin:6px 0;padding:4px 7px;border:1px solid #665a43;border-radius:6px;background:#293630}
+.market-clue p{margin:.35rem 0;font-size:.82rem}
+.market-preview,.market-outcome{padding:7px 9px;margin:7px 0;border-radius:5px;background:#243b2f;border:1px solid #75916a}
+.market-preview p,.market-outcome p{margin:.3rem 0}
+.market-outcome b{font-size:1.3rem}
+.market-warn,.market-outcome.short,.market-mode .hud .market-hud-gap strong{color:#ffbc9d}
+.market-outcome.short{background:#482f2b;border-color:#ae7f66}
+.market-outcome.pass{color:#d3edb0}
+@media(max-width:440px){.market-timeline{gap:3px}.market-timeline li{font-size:.66rem;gap:2px}.market-lanes{gap:4px}.market-lanes>div{padding:3px 4px}.market-forecast-top small{font-size:.65rem}.market-preview .riskLine{flex-wrap:wrap}}
