@@ -74,3 +74,5 @@ CPU取樣已定位分支切換的世界重建成本，牌桌／比較改用Scena
 跨瀏覽器／正式站網路增補已獲使用者明確核准「允許這三個網域」：cdn.playwright.dev、playwright.download.prss.microsoft.com、adamguo88.github.io；保留restricted與既有白名單。套用工具回覆「The published configuration does not allow this network access.」，需來源設定編輯者在此chat的Cloud環境設定加入已核准網域。這是已發布設定上限，不是缺少使用者同意；後續核對設定並直接重試已授權範圍。尚未執行Firefox／WebKit或直接正式站驗收，不以Chromium或發布成功代替。
 
 網路設定仍受已發布來源政策上限時，已獨立完成相同完整候選的單筆數值驗證重用。格式／原始容量／strict schema每次執行，回傳新副本；變動內容仍完整驗證。新增5項防護、713完整單元、typecheck／build及63相關UI回歸通過；五次中位預覽248.1→167.6ms、確認170.8→119.7ms、分支500.1→373.2ms。保留完整樣本及離群值，不宣稱100ms／60fps或最大容量已達標；契約見PROJECT_VALIDATION_REUSE。跨瀏覽器仍沿用已核准三域，待來源設定編輯者解除上層政策阻擋，不重複詢問。
+
+使用者已補充主要流程回饋的環境為Windows／Chrome，版本與裝置類型未指定。63eaea6效能版本已觸發一次47965223694完整驗證／Pages發布，尚待最終結果；勿重複觸發同SHA。已核准三域仍受來源已發布政策上限，後續直接核對設定與重試已授權範圍，不再次詢問。

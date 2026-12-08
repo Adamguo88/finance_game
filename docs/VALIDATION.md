@@ -4,7 +4,7 @@
 
 - 程式提交`4e9475429cc9b7cdca10e68fddeb8fa9338a2fe0`，[發布47958141362](https://github.com/Adamguo88/finance_game/actions/runs/47958141362)的完整驗證及部署job均由GitHub API確認success。工作流程驗證與部署同一份正式out，沒有重建部署產物；此SHA包含一次性遊戲、起點／分支／撤銷／目標／多屋／自訂牌、世界連續性與標籤可讀性。
 - 正式網址：https://adamguo88.github.io/finance_game/ 。目前環境代理以403阻擋此公開站的直接HTTP檢查；詳細Actions log的下載host亦被阻擋。部署成功來自GitHub平台狀態，未宣稱已獨立開啟正式站或核對全部資源，也不另報未讀取的遠端測試數量。
-- 使用者2026-12-08（Asia/Taipei）對新版網址的「選牌→設定→完整預覽→確認→比較分支」問卷回覆：**流程可以理解**。記為這個主要流程的理解回饋，沒有另取得裝置／作業系統／瀏覽器或完整768月真人操作紀錄。
+- 使用者2026-12-08（Asia/Taipei）對新版網址的「選牌→設定→完整預覽→確認→比較分支」問卷回覆：**流程可以理解**。其後使用者補充平台為「chrome/windows」，記為Windows／Chrome主要流程理解回饋；版本、裝置類型及完整768月真人操作未指定。
 - 後續新增的長人生測試與文件不改產品；不因純測試／證據更新重複部署已成功的產品。完整PC跨瀏覽器／實機／效能與Mobile驗收仍持續。
 
 
@@ -528,3 +528,7 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - docs/fixtures/session-validation-reuse-measurement.json保留全部樣本、來源SHA／dirty狀態及確切產品patch。這是雲端近似畫面更新機會，沒有填滿20人生／100卡／2MB；改動內容的冷驗證仍照常執行，沒有宣稱最大容量或真人硬體已驗收。
 
 - 同份正式out、系統Chromium、2 workers，本局起點／分支／目標／自訂牌多屋／牌桌／提示／工作室／到月／26–90歲九檔63項E2E同次全部通過（3.9分鐘），覆蓋取消、no-op、過期拒絕、引用、撤銷、父子隔離與重整結束。這是相關回歸，不冒稱完整194項同次全跑。後續部署依同SHA完整遠端閘門。
+
+## 驗證重用版本發布中
+
+程式63eaea6已推送，僅觸發一次完整驗證／發布[47965223694](https://github.com/Adamguo88/finance_game/actions/runs/47965223694)，目標SHA為63eaea6d35f46a9dedea1ba7a242e68c62fdce3d。最近觀測在同一份Pages產物的E2E步驟，尚未回報本版本部署完成；目前已確認成功的部署仍為4e94754。詳細log下載及正式站直接檢查仍受上層網路政策限制，不重試已明確拒絕的路徑。
