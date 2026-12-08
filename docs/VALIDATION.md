@@ -478,3 +478,14 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - 下一步以CPU取樣追查真正主要成本，再決定是否調整完整候選驗證路徑；不為追求數字跳過嚴格schema、完整歷史／未來財務驗證。UI負載只有10張卡，不能代表100卡／20人生或2MB最壞組合。
 
 - 本批正式out／系統Chromium、2 workers，session-game／workspace／session-notice／event-arrival共35項E2E同次全通過（2.5分鐘），保留同月排序／缺口優先／終點回看／父子隔離／焦點及SVG備援。只改呈現層快照共用，不改domain或財務expected，沒有因基準未改善而刪除較慢樣本。網站未發布，完整PC目標仍持續。
+
+## PC效能接續：CPU定位與世界連續性
+
+- 在f460b28產品新增可選Chromium CPU取樣腳本（1000us請求間隔），僅包住既有分支click與比較可見斷言，不改遊戲狀態／候選命令。保留minified URL／位置與來源片段，供對照simulate／parseProject與WebGL程式檢查；profiler耗時不能當未取樣延遲。
+- 探索取樣後，修正前／後各規劃三輪CPU診斷。WebGL getProgramParameter全部節點self取樣估值，前70.7–85.1ms、後25.5–30.4ms；大量(program)樣本仍未歸因，不能全算GPU。資料驗證也出現在堆疊中，沒有因視覺成本就刪除或跳過金融驗證。
+- 根因之一是牌桌與比較用不同React子樹，切換時重建原世界。改為同一列表容器與Scenario ID key，LifeWorld及內部承載div跨模式保持，模式只改呈現與互動；仍可見的人生沿用GPU／SVG，移除即原路徑destroy，不增加隱藏快取或renderer配額。沒有財務／schema／history變更。
+- 新增兩項真實UI回歸，舊正式out在原世界節點身份斷言兩項失敗；新正式out的SwiftShader WebGL及強制SVG兩項全通過（13.8秒），檢查同一world／SVG／原canvas及五輪切換後新世界仍可渲染、財務與撤銷狀態不變。這是軟體GPU，不是實機FPS。708項單元、typecheck及正式basePath build亦通過。
+- 同環境、1 worker，另做未開CPU取樣的前後各五輪UI量測；不與單元／build／E2E併跑。864月／10卡分支比較中位626.3→508.3ms（約下降18.8%），範圍568.1–716.9→462.4–534.0ms。預覽243.1→287.7ms、確認166.4→192.5ms，沒有同步改善；不能宣稱整體已加速、100ms／60fps或完整PC達標。
+- 完整UI樣本、確切產品patch、六輪CPU摘要、來源片段與原profile SHA-256保留於docs/fixtures/session-world-continuity-measurement.json。原始.cpuprofile在/tmp/life-studio-fork-cpu-before-0..2及after-0..2，非遊戲存檔；可用同一命令重新產生。CPU窗口含自動化等待／idle，inclusive堆疊重疊不得加總，取樣不是精確函式時長／次數。
+
+- 正式同份out、系統Chromium，既有session-game／workspace／session-notice／event-arrival另35項E2E同次全通過（2.3分鐘）；新世界連續性兩項先前已通過，不混稱為同次37項。已讀圖檢查1280比較仍完整顯示財務。PC完整效能、真人／實機與其他瀏覽器、以及Mobile尚未完成；本批尚未部署網站。

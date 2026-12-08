@@ -25,3 +25,9 @@ SSR/靜態輸出先呈現同構 SVG；確認支援 WebGL 後才 dynamic import P
 ## 驗證範圍
 
 測試用 SwiftShader 執行真 WebGL pipeline，強制檢查 data-renderer=pixi、非相同畫布像素、月份旗標、context loss、20 方案反覆切換/上限與靜止 RAF 計數。這是 headless 軟體 GPU，不能代替真人硬體 FPS、長時間記憶體曲線、Firefox/Safari 驗收。既有財務、分支、匯出不變性 E2E 保留；#24 仍負責完整 PC 總驗收。
+
+## 一次性遊戲：切換時保持既有世界
+
+牌桌與平行比較共用同一個世界列表容器，article以穩定Scenario ID為key。仍在顯示清單中的人生保留同一LifeWorld／SVG／canvas，切到比較只初始化新增人生；從清單移除才沿原effect卸載、取消初始化及釋放lease。沒有隱藏世界池或跨局renderer快取，MAX_RENDERERS=4與額外SVG替代保持。單人畫面仍有區域互動，比較只讀，來源及逐月數字仍來自同一引擎。
+
+新增真實WebGL（SwiftShader）與強制SVG回歸：舊產品在分支後節點身份兩項均失敗；修正後兩項通過，保留原世界／SVG及WebGL原畫布，連續切換五輪仍可建立新世界且財務不變。CPU與五次UI量測結果見VALIDATION及fixtures/session-world-continuity-measurement.json；這不代表硬體FPS或完整20人生壓力驗收完成。

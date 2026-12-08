@@ -28,3 +28,5 @@ npm run dev
 手動瀏覽器互動量測：`PLAYWRIGHT_BASE_URL=http://127.0.0.1:3121 PLAYWRIGHT_ENTRY_PATH=/finance_game/ npx playwright test --config scripts/browser-performance.config.ts --repeat-each=5`（先啟動正式子路徑靜態伺服器；透過可見UI建立資料，獨立於一般E2E；結果不代表實機FPS）。
 
 手動領域負載量測：`npx vitest run --config scripts/performance.config.ts`（獨立於一般測試；結果不代表畫面互動延遲或 FPS）。
+
+CPU診斷：在上述瀏覽器量測命令加上`LIFE_BROWSER_CPU_PREFIX=/tmp/life-studio-fork-cpu`，輸出每輪`.cpuprofile`與取樣摘要。這會增加開銷，不能與未開啟CPU取樣的延遲直接比較；只量測既有UI命令，不注入本局資料。

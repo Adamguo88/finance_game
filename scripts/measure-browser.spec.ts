@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {captureBrowserCpu} from './capture-browser-cpu';
 import {open,expenseForm,fill,apply,finances} from '../tests/e2e/helpers/recurring-ui';
 type Sample={operation:string;eventToSecondAnimationFrameMs:number};
 // Instrument timings only; all game state is created through the visible UI.
@@ -30,9 +31,11 @@ test('真實UI長人生互動量測（獨立執行）',async({page,browser},test
  }
  await expect(page.getByRole('region',{name:'人生事件'}).locator('ol>li')).toHaveCount(10);
  await slider.fill('100');
- samples.push(await measure(page,'fork-and-compare-864-months','click',()=>page.getByRole('button',{name:'從第 100 月建立分支',exact:true}).click(),()=>expect(page.getByRole('region',{name:'平行人生比較'}).locator('.lifeWorld')).toHaveCount(2)));
+ const fork=async()=>{samples.push(await measure(page,'fork-and-compare-864-months','click',()=>page.getByRole('button',{name:'從第 100 月建立分支',exact:true}).click(),()=>expect(page.getByRole('region',{name:'平行人生比較'}).locator('.lifeWorld')).toHaveCount(2)));};
+ const cpuPrefix=process.env.LIFE_BROWSER_CPU_PREFIX?`${process.env.LIFE_BROWSER_CPU_PREFIX}-${testInfo.repeatEachIndex}`:null;
+ if(cpuPrefix)await captureBrowserCpu(page,cpuPrefix,fork);else await fork();
  expect(errors).toEqual([]);
  const metrics=await page.evaluate(()=>({userAgent:navigator.userAgent,hardwareConcurrency:navigator.hardwareConcurrency,domNodes:document.querySelectorAll('*').length,cycleMarkers:document.querySelectorAll('.cycleMarker').length}));
- const report={measuredAt:new Date().toISOString(),sourceBaseSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),workingTreeDirty:!!execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),browserVersion:browser.version(),viewport:{width:1440,height:900},fixture:{age:18,months:864,plans:10,monthlyExpenseCents:1000,creation:'visible UI only'},method:'Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.',metrics,samples,errors};
+ const report={cpuProfilePrefix:cpuPrefix,profiledTimingsAreComparable:!cpuPrefix,measuredAt:new Date().toISOString(),sourceBaseSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),workingTreeDirty:!!execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim(),browserVersion:browser.version(),viewport:{width:1440,height:900},fixture:{age:18,months:864,plans:10,monthlyExpenseCents:1000,creation:'visible UI only'},method:'Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.',metrics,samples,errors};
  const output=process.env.LIFE_BROWSER_METRICS??`/tmp/life-studio-browser-metrics-${testInfo.repeatEachIndex}.json`;writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({output,samples}));
 });
