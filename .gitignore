@@ -1,9 +1,5 @@
 node_modules/
-.next/
-out/
+dist/
+.vite/
 playwright-report/
 test-results/
-*.tsbuildinfo
-.env*
-
-.superdesign/tmp/

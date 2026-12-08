@@ -1,8 +1,0 @@
-import type {LifeEvent,Scenario} from '../../src/domain/model';
-import {familyScenario} from './family';
-export function transportScenario():Scenario{const s=familyScenario();return {...s,profile:{...s.profile,assets:[{id:'car',name:'原車',kind:'vehicle',openingValue:20000000,startMonth:0,endMonth:null}],liabilities:[{id:'car-loan',name:'原車貸',kind:'amortizing',openingBalance:10000000,startMonth:0,endMonth:null,securedAssetId:'car',schedule:{annualRatePpm:120000,rateMode:'fixed',firstPaymentMonth:1,termMonths:12}}]}};}
-const base={month:2,sequence:0,dependsOn:[]};
-export const vehicle=()=>({id:'buy-car',...base,type:'buyVehicle',assetId:'new-car',name:'新車',price:10000000,downPayment:4000000,fee:100000,loan:{liabilityId:'new-car-loan',name:'新車貸',annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:2,termMonths:60},holdingExpense:{expenseId:'car-cost',name:'持有費',amount:200000,endMonth:null}} as Extract<LifeEvent,{type:'buyVehicle'}>);
-export const sale=()=>({id:'sell-car',...base,type:'sellAsset',assetId:'car',price:18000000,fee:200000,settlements:[{liabilityId:'car-loan',fee:0}],stopExpenseIds:[]} as Extract<LifeEvent,{type:'sellAsset'}>);
-export const borrowing=()=>({id:'borrow',...base,type:'borrow',liabilityId:'new-loan',name:'明確借款',principal:10000000,securedAssetId:null,schedule:{annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:3,termMonths:10}} as Extract<LifeEvent,{type:'borrow'}>);
-export const refinancing=()=>({id:'refinance',...base,type:'refinance',liabilityId:'car-loan',fee:5000,newLoan:{liabilityId:'refinanced-loan',name:'新排程',principal:10000000,annualRatePpm:0,rateMode:'fixed',firstPaymentMonth:3,termMonths:20}} as Extract<LifeEvent,{type:'refinance'}>);

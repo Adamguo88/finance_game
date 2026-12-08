@@ -1,4 +1,0 @@
-import {initialProject,type Scenario,type CareerEvent} from '../../src/domain/model';
-export function retirementScenario():Scenario{const s=structuredClone(initialProject.scenarios[0]);s.profile.age=89;s.profile.cash=10000000;s.profile.assets=[];s.profile.incomes.push({id:'side',name:'兼職',kind:'side',amount:1000000,startMonth:0,endMonth:null});s.profile.expenses[1].amount=1000000;return s;}
-export function retire(month=2):CareerEvent{return {id:'retire',type:'retirement',month,sequence:0,dependsOn:[],name:'我的退休',stopIncomeIds:['salary'],startIncomes:[{id:'pension',name:'退休收入',kind:'pension',amount:2000000,endMonth:null}],budgetChanges:[{expenseId:'living',amount:2500000}]};}
-export function reemploy(month=4):CareerEvent{return {id:'reemploy',type:'reemployment',month,sequence:0,dependsOn:[],name:'再次工作',stopIncomeIds:[],startIncomes:[{id:'new-salary',name:'再就業薪資',kind:'salary',amount:4000000,endMonth:null}],budgetChanges:[{expenseId:'living',amount:3000000}]};}
