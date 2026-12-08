@@ -40,8 +40,13 @@ for(const viewport of [{width:1280,height:800},{width:1440,height:900},{width:19
 test('沒有WebGL時SVG仍可互動，切月不改輸入與歷史',async({page})=>{
  await page.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=(()=>null) as typeof HTMLCanvasElement.prototype.getContext;});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await open(page);await expect(page.locator('.lifeWorld')).toHaveAttribute('data-renderer','svg');await page.getByRole('button',{name:/住宅區：/}).click();await expect(page.getByRole('dialog',{name:'住宅與房貸'})).toBeVisible();await page.keyboard.press('Escape');await page.getByLabel('人生時間軸',{exact:true}).fill('4');await expect(page.locator('.lifeWorld')).toHaveAttribute('data-age','89');await history(page,1);expect(errors).toEqual([]);
 });
-test('事件視窗鍵盤焦點圈與系統減少動畫不改計畫',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});await open(page);const before=await finances(page).innerText(),d=await add(page,'暫停指定收入');const first=d.getByRole('button',{name:'展開設定與明細',exact:true}),monthInput=d.getByLabel('發生月份',{exact:true}),last=d.getByRole('button',{name:'取消事件變更',exact:true});await first.focus();await page.keyboard.press('Tab');await expect(monthInput).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(first).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(last).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'暫停指定收入',exact:true})).toBeFocused();expect(await finances(page).innerText()).toBe(before);await history(page,1);
+test('事件視窗鍵盤焦點圈與系統減少動畫不改計畫',async({page,browserName})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await open(page);const before=await finances(page).innerText(),d=await add(page,'暫停指定收入');const first=d.getByRole('button',{name:'展開設定與明細',exact:true}),monthInput=d.getByLabel('發生月份',{exact:true}),last=d.getByRole('button',{name:'取消事件變更',exact:true});await first.focus();await page.keyboard.press('Tab');
+ // Firefox includes the scrollable form in its native tab order.
+ if(browserName==='firefox'){await expect(d.locator('form')).toBeFocused();await page.keyboard.press('Tab');}
+ await expect(monthInput).toBeFocused();await page.keyboard.press('Shift+Tab');
+ if(browserName==='firefox'){await expect(d.locator('form')).toBeFocused();await page.keyboard.press('Shift+Tab');}
+ await expect(first).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(last).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'暫停指定收入',exact:true})).toBeFocused();expect(await finances(page).innerText()).toBe(before);await history(page,1);
 });
 test('缺口按明確職涯狀態說明，不從無薪資推測失業，檢視不改本局',async({page})=>{
  for(const status of ['unspecified','retired','reemployed']){
