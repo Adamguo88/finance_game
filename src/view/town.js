@@ -5,11 +5,14 @@ import TownShops from '../domain/shops.js';
 import ValleyRisk from '../domain/risk.js';
 import RiskPanel from './risk-ui.js';
 import TownWeather from '../physics/rain.js';
+import {destination, marketApply, seeOffer, startMarket} from '../domain/market.js';
+import {forecast as marketForecast, renderMarket, weekTitle} from './market-ui.js';
 'use strict';
 const {W,H,spawn,buildings,npcs,landmarks,trees,terrain,blocked,driveable,nearestPath,start,quest,options,quote,apply,note,target,phase,chapters,epilogue}=Town;
 const {cast,sprite,portrait,building,vehicle}=TownArt;
 const Side=TownSide,Shops=TownShops,Risk=ValleyRisk,RiskView=RiskPanel;
 let challenge=null,riskPick=null,riskTool=null,riskEndingDismissed=false;
+let marketRun=null,marketPick=null,marketEndingDismissed=false;
 const el=id=>document.getElementById(id), mapEl=el('map'),world=el('world'),dialog=el('dialog'),hint=el('hint'),hudEl=el('hud'),title=el('title-screen');
 const rain=TownWeather(el('weather-canvas'));
 const money=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
@@ -35,7 +38,7 @@ let carPos={...Shops.bay},driving=false,carFace='down',houseDrawn=null;
 let state=makeRun(),pos={...spawn}, screen={...spawn}, active=null,selection=null,trails=[], face='down',drawnFace='',beat=0,chapterSeen=-1;
 let player,worldDot,goalDot,unit=52,vw=0,vh=0,camera=null,step=null,auto=null,queuedDir=null,frame=0,last=0,lastActor='',lastCamera='',lastDot='';
 const roleName={full:'付清修車・麵包店夜班',credit:'分期修車・麵包店夜班',walk:'暫不修車・早市白班'};
-const nextNpc=()=>challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
+const nextNpc=()=>marketRun?destination(marketRun):challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
 const vendors={grocery:'market',dealer:'dealer',office:'office'};
 const isInsideLot=(x,y)=>x>=Shops.plot.x&&x<Shops.plot.x+Shops.plot.w&&y>=Shops.plot.y&&y<Shops.plot.y+Shops.plot.h;
 const canMove=(x,y)=>!(state.estate.house&&isInsideLot(x,y))&&(driving?driveable(x,y):!blocked(x,y));
@@ -111,8 +114,8 @@ function renderPosition(dt){
 }
 function reface(dx,dy){face=dx<0?'left':dx>0?'right':dy<0?'up':'down';}
 function refreshInteraction(){
- el('interact').disabled=!Object.values(allSpots).some(n=>near(n))||state.step==='finish'||!!challenge?.ended;
- const ctl=el('vehicle');ctl.hidden=!!challenge||!state.estate.car||state.step==='finish';
+ el('interact').disabled=!Object.values(allSpots).some(n=>near(n))||state.step==='finish'||!!challenge?.ended||!!marketRun?.ending;
+ const ctl=el('vehicle');ctl.hidden=!!challenge||!!marketRun||!state.estate.car||state.step==='finish';
  ctl.disabled=!driving&&!near(carPos);ctl.innerHTML=(driving?'下車':'上車')+' <kbd>V</kbd>';
 }
 function syncEstate(){
@@ -132,7 +135,7 @@ function assets(){
 }
 
 function environment(){
- const goal=nextNpc(),available=challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
+ const goal=nextNpc(),available=marketRun?(marketRun.week===2&&marketRun.offered&&!marketRun.afternoon?[{spot:'market'},{spot:'bread'}]:[]):challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
  for(const [id,b] of Object.entries(markers)){
   const m=b.querySelector('.mark'),sm=b.querySelector('.side-mark');if(m)m.hidden=id!==goal;if(sm)sm.hidden=!locations.has(id)||id===goal;
   if(id===goal)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
@@ -140,8 +143,8 @@ function environment(){
  if(goal){goalDot.setAttribute('cx',allSpots[goal].x+.5);goalDot.setAttribute('cy',allSpots[goal].y+.5);}
  goalDot.style.display=goal?'':'none';
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
- el('walk').textContent=challenge?.ended?'看結局':'前往任務';
- el('walk').disabled=!goal&&!challenge?.ended;
+ el('walk').textContent=(challenge?.ended||marketRun?.ending)?'看結局':'前往任務';
+ el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending;
  refreshInteraction();
 }
 function hardHud(){
@@ -185,10 +188,65 @@ function paintHard(){
  hardPanel();
 }
 function resetHard(roll){
+ marketRun=null;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
  const old=challenge;state=makeRun();challenge=!roll&&old?Risk.start(old.weather,old.client):Risk.start();
  riskPick=null;riskTool=null;active=null;riskEndingDismissed=false;pos={...spawn};screen={...spawn};
  driving=false;camera=null;renderPosition(0);paint();
+}
+function marketPanel(){
+ const run=marketRun;
+ if((!active&&!run.ending)||(run.ending&&marketEndingDismissed)){
+  dialog.hidden=true;hint.hidden=false;
+  hint.textContent=auto?'前往任務地點中':run.ending?'可用「看結局」重開帳本。':'金色 ! 是本週主線，紫色 ◆ 是可選的下午行動。';
+  return;
+ }
+ dialog.hidden=false;hint.hidden=true;
+ dialog.innerHTML=renderMarket(run,{at:active,name:allSpots[active]?.name||'街坊',portrait:cast[active]?portrait(active):'',pick:marketPick});
+ const bind=(id,fn)=>{if(el(id))el(id).onclick=fn;};
+ const focus=sel=>dialog.querySelector(sel)?.focus({preventScroll:true});
+ bind('market-close',()=>{if(run.ending)marketEndingDismissed=true;active=null;marketPick=null;marketPanel();el('walk').focus({preventScroll:true});});
+ bind('market-cancel',()=>{const prev=marketPick;marketPick=null;marketPanel();focus('[data-market-choice="'+prev+'"]');});
+ bind('market-replay',()=>resetMarket(false));
+ bind('market-roll',()=>resetMarket(true));
+ bind('market-commit',()=>{
+  const next=marketApply(run,active,marketPick);if(!next)return;
+  const moved=next.week!==run.week;
+  marketRun=next;marketPick=null;if(moved||next.ending)active=null;
+  dialog.scrollTop=0;paint();
+  if(next.ending)focus('h2');
+  else if(!moved)focus('h2');
+  else el('walk').focus({preventScroll:true});
+ });
+ for(const b of dialog.querySelectorAll('[data-market-choice]'))b.onclick=()=>{
+  marketPick=b.dataset.marketChoice;marketPanel();focus('#market-commit');
+ };
+}
+function paintMarket(){
+ const m=marketRun;
+ hudEl.innerHTML=[['可用現金',money(m.cash)],['已收款',money(m.income)],['已支出',money(m.expense)],['待繳房租',money(m.ending==='complete'?0:8000)]].map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+ environment();syncEstate();world.className='phase'+(m.week-1);rain.set(m.week===2);
+ el('weather').textContent='早市篇・第 '+m.week+' 週';
+ el('task').innerHTML='<p class="kicker">早市翻身・第 '+m.week+'/3 週</p><b>'+(m.ending?'請看結局帳本':weekTitle[m.week-1])+'</b><p class="routeLabel">先保住第 3 週早上的房租</p>';
+ el('chapters').innerHTML=weekTitle.map((x,i)=>'<div class="'+(i+1===m.week?'on':i+1<m.week?'done':'later')+'"><span>0'+(i+1)+'</span><b>'+x+'</b></div>').join('');
+ el('journal-lines').innerHTML=marketForecast(m);
+ el('side-count').textContent=m.afternoon?'下午已用完':'下午未排';
+ const routes=m.week===2&&m.offered&&!m.afternoon&&!m.ending?[['market','找小岑：查證邀約或談預付'],['bread','找宜君：接現領短班']]:[];
+ el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-market-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">目前沒有可用的下午行動。</p>';
+ for(const b of el('side-lines').querySelectorAll('[data-market-go]'))b.onclick=()=>{el('side-nav').open=false;walk(b.dataset.marketGo);};
+ marketPanel();
+}
+function resetMarket(roll){
+ const prior=marketRun?.buyer;
+ marketRun=startMarket(roll&&prior?(prior==='real'?'fake':'real'):prior);challenge=null;
+ marketPick=null;marketEndingDismissed=false;resetScene();paint();el('walk').focus({preventScroll:true});
+}
+function resetScene(){
+ keys.clear();auto=null;step=null;queuedDir=null;last=0;
+ state=makeRun();carPos={...Shops.bay};carFace='down';driving=false;houseDrawn=null;
+ shopPick=null;shopReceipt=null;sideFocus=null;sidePick=null;sideReceipt=null;expanded=false;
+ pos={...spawn};screen={...spawn};face='down';chapterSeen=-1;active=null;selection=null;trails=[];camera=null;
+ el('journal').open=false;el('side-nav').open=false;dialog.scrollTop=0;renderPosition(0);
 }
 function hud(){
  const p=shopPick?Shops.quote(state,shopPick,vendors[active]):sideFocus&&sidePick?Side.quote(state,sideFocus,sidePick,active,phase(state)):selection&&quote(state,selection),v=p||state;
@@ -283,6 +341,7 @@ function toggleDrive(){
  hint.textContent=driving?'正在開車：只走街道或橋面。按 V 可以下車。':'車停在原地。走到旁邊按 V 可再次上車。';
 }
 function panel(){
+ if(marketRun){marketPanel();return;}
  if(challenge){hardPanel();return;}
  const [goal]=quest[state.step];
  if(state.step==='finish'){
@@ -320,7 +379,9 @@ function panel(){
  }
 }
 function paint(){
- document.body.classList.toggle('hard-mode',!!challenge);
+ document.body.classList.toggle('hard-mode',!!challenge||!!marketRun);
+ document.body.classList.toggle('market-mode',!!marketRun);
+ if(marketRun){paintMarket();return;}
  if(challenge){paintHard();return;}
  hud();environment();syncEstate();assets();
  const pending=openSide(),finished=Side.done(state).length;
@@ -342,9 +403,13 @@ function paint(){
  el('journal-lines').innerHTML=(state.journal.length?state.journal.map(x=>'<p>'+x+'</p>').join(''):'<p>阿岑剛搬來溪谷，先去家門口找林姨。</p>')+'<p>最終目標：扣除剩餘欠款後至少有 '+money(target)+'。</p>';
  panel();
 }
-function closeDialog(){if(challenge){active=null;riskPick=null;riskTool=null;hardHud();hardPanel();return;}if(state.step==='finish'){dialog.hidden=true;return;}active=null;selection=null;trails=[];sideFocus=null;sidePick=null;sideReceipt=null;shopPick=null;shopReceipt=null;hud();panel();}
+function closeDialog(){if(marketRun){active=null;marketPick=null;marketPanel();return;}if(challenge){active=null;riskPick=null;riskTool=null;hardHud();hardPanel();return;}if(state.step==='finish'){dialog.hidden=true;return;}active=null;selection=null;trails=[];sideFocus=null;sidePick=null;sideReceipt=null;shopPick=null;shopReceipt=null;hud();panel();}
 function interact(id=null,branch=null){
  const n=id||Object.keys(allSpots).find(k=>near(allSpots[k]));
+ if(marketRun){
+  if(n&&allSpots[n]&&near(allSpots[n])&&!marketRun.ending){active=n;marketRun=seeOffer(marketRun,n);marketPick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
+  return;
+ }
  if(challenge){if(n&&near(allSpots[n])){active=n;riskPick=null;riskTool=null;auto=null;keys.clear();hardPanel();}return;}
  if(n==='truck'){toggleDrive();return;}
  if(!n||!near(allSpots[n])||state.step==='finish')return;
@@ -383,7 +448,7 @@ function tick(now){
  if(running||settling)schedule();else last=0;
 }
 function walk(id,branch=null){
- const n=id==='truck'?carPos:allSpots[id];if(!n||state.step==='finish')return;
+ const n=id==='truck'?carPos:allSpots[id];if(!n||state.step==='finish'||marketRun?.ending)return;
  keys.clear();queuedDir=null;auto=null;
  if(!step&&near(n)){interact(id,branch);return;}
  closeDialog();
@@ -395,7 +460,7 @@ function walk(id,branch=null){
  nextStep();schedule();
 }
 function steer(k,dir){
- if(title.open||state.step==='finish'||challenge?.ended)return;
+ if(title.open||state.step==='finish'||challenge?.ended||marketRun?.ending)return;
  auto=null;keys.set(k,dir);
  if(!step)nextStep();
  schedule();
@@ -417,12 +482,13 @@ document.querySelectorAll('[data-move]').forEach(b=>{
  const dir=b.dataset.move.split(',').map(Number),key='touch'+b.dataset.move;
  b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);steer(key,dir);});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(key));
- b.addEventListener('click',e=>{if(e.detail===0&&!title.open&&state.step!=='finish'){auto=null;queuedDir=dir;nextStep();schedule();}});
+ b.addEventListener('click',e=>{if(e.detail===0&&!title.open&&state.step!=='finish'&&!marketRun?.ending){auto=null;queuedDir=dir;nextStep();schedule();}});
 });
 el('interact').onclick=()=>{if(!step)interact();};
-el('walk').onclick=()=>{if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
+el('walk').onclick=()=>{if(marketRun?.ending){marketEndingDismissed=false;marketPanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
 el('vehicle').onclick=toggleDrive;
 el('restart').onclick=()=>{
+ if(marketRun){if(marketRun.ending||confirm('要清空三週帳本，用相同條件重玩嗎？'))resetMarket(false);return;}
  if(challenge){if(challenge.ended||confirm('硬核篇無法回到上一週。要清空本局從頭再試嗎？'))resetHard(false);return;}
  if(state.step!=='start'&&state.step!=='finish'&&!confirm('要重開嗎？這一局的進度會清空。'))return;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
@@ -432,12 +498,13 @@ el('choose-mode').onclick=()=>title.showModal();
 map();measure();paint();
 new ResizeObserver(measure).observe(mapEl);
 if(typeof title.showModal==='function'){
- const preferred=new URLSearchParams(location.search).get('mode')==='hard';
- if(preferred)title.classList.add('hard-cover');
- title.showModal();if(preferred)el('enter-hard').focus();
+ const preferred=new URLSearchParams(location.search).get('mode');
+ if(preferred==='hard')title.classList.add('hard-cover');
+ title.showModal();if(preferred==='hard'||preferred==='market')el('enter-'+preferred).focus();
+ el('enter-market').onclick=()=>{title.close();marketRun=null;resetMarket(true);};
  el('enter-hard').onclick=()=>{title.close();resetHard(true);el('walk').focus({preventScroll:true});};
  el('enter-town').onclick=()=>{
-  title.close();if(challenge){challenge=null;state=makeRun();active=null;chapterSeen=-1;pos={...spawn};screen={...spawn};camera=null;renderPosition(0);paint();}
+  title.close();if(challenge||marketRun){challenge=null;marketRun=null;resetScene();paint();}
   el('walk').focus({preventScroll:true});
  };
 }
