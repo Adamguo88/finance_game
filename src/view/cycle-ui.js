@@ -24,7 +24,7 @@ function diary(s){
  const review=f?'<p>第 '+on(s,f.round)+' 週：早帳 '+m(f.need)+'，傍晚 '+(f.short?'原可收 ':'實收 ')+m(f.evening)+'；本業例行淨流 '+m(f.operating)+'，到期利息 '+m(f.interest||0)+'。</p>':'';
  return '<section class="cycle-review"><p class="kicker">本局到目前為止</p>'+review+
  line('借款用在舊到期款的週數',s.renewals+' 次')+line('已付利息 ∕ 以新款付的利息',m(s.interestPaid)+' ∕ '+m(s.financedInterest))+
- line('結清且本業撐住',s.streak+'/3 週')+
+ line('結清且本業撐住',s.streak+' 週（目標 3 週）')+
  (s.streak>=3?'<p>已連續三週沒有欠款，本業涵蓋例行成本；你可以繼續經營。</p>':'')+
  '<details class="market-clue" '+(s.ended?'open':'')+'><summary>哪一筆新錢還了哪一筆舊債</summary>'+
  (s.links.length?s.links.slice().reverse().map(x=>line('第 '+on(s,x.round)+' 週｜新借 #'+x.from+' → '+x.label,m(x.amount)+(x.interest?'（含舊息 '+m(x.interest)+'）':''))).join(''):'<p>還沒有新借款用於舊債。</p>')+'</details>'+
@@ -51,7 +51,19 @@ function quickNavigation(s,at,task,episode,routes){
    (route?'<small>'+esc(route.title)+(route.short?'，試算仍差 '+m(route.short)+'。':'，試算可補足缺口。')+'</small>':'')+'</button>';
  }).join('')+'</div></details>':'')+'</nav>';
 }
-export function renderCycle(s,at,name,person,id){
+export function cycleThread(ep,animate=false,compact=false){
+ const t=ep?.thread;if(!t)return '';
+ return '<section class="cycle-thread'+(animate?' cycle-scene-enter':'')+'" aria-label="本期故事進度">'+
+  '<p class="cycle-thread-kicker">'+esc(t.topic)+'</p><ol class="cycle-thread-steps">'+t.steps.map((x,i)=>
+  '<li '+(t.step===i+1?'aria-current="step"':i+1<t.step?'class="done"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
+  (!compact&&t.label?'<p class="cycle-thread-context">'+esc(t.label)+'</p>':'')+'</section>';
+}
+export function cycleCashEffect(delta){
+ if(!delta)return '';
+ return '<div class="cycle-cash-effect '+(delta>0?'positive':'negative')+'" role="status"><span>本次現金異動</span><strong>'+
+  (delta>0?'+':'')+m(delta)+'</strong></div>';
+}
+export function renderCycle(s,at,name,person,id,enter=false){
  const q=cycleQuote(s), ended=!!s.ended, checkpoint=s.nextCheckpoint&&!ended;
  const actions=cycleActions(s,at),selected=actions.find(a=>a.id===id&&!a.reason);
  const episode=cycleEpisode(s), host=cycleHost(s), task=cycleStep(s);
@@ -80,7 +92,8 @@ export function renderCycle(s,at,name,person,id){
  const footer='<details class="market-clue cycle-calendar-sheet"><summary>展開三週現金日曆</summary>'+cycleCalendar(s)+'</details>'+cycleCommitments(s);
  return header+
   (!checkpoint&&!selected?quickNavigation(s,at,task,episode,routes):'')+
-  (checkpoint?(selected?'':diary(s)):selected?'':context+status+routeHelp)+
+  (!selected&&at===host?cycleThread(episode,enter):'')+
+  (checkpoint?(selected?'':context+diary(s)):selected?'':context+status+routeHelp)+
   choices+footer+
   (!checkpoint&&s.plan.pressures.length?'<p class="risk-note">本週已揭露：'+esc(s.plan.pressures.map(x=>x.label).join('、'))+'</p>':'')+
   (!checkpoint&&s.notes.length?'<p class="risk-note">'+esc(s.notes.at(-1).msg)+'</p>':'')+

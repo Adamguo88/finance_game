@@ -1,10 +1,17 @@
+import {marketThread} from './cycle-threads.js';
+import {bakeryEpisode} from './cycle-bakery.js';
 import {slotCovered,slotConceded} from './cycle-slots.js';
 // Story beats explain how prior financial choices change people's next offers.
 const dates=(s,n)=>'第 '+(s.offset+n)+' 週';
 const faces={grocery:'阿秀',bread:'宜君',shop:'阿哲',park:'孟叔',office:'美伶',market:'小岑',home:'林姨'};
 const scene=(npc,title,lead,aside)=>({npc,name:faces[npc],title,lead,aside});
 export function cycleEpisode(s){
- if(s.nextCheckpoint)return scene('office','月底，把帳攤開','美伶把舊契約和新收據排成兩列。','「留在這行、轉行或收隊，都得從最後這張帳開始。下個月不會把欠款抹掉。」');
+ const bakery=bakeryEpisode(s);if(bakery)return bakery;
+ const e=marketEpisode(s),thread=marketThread(s,{previous:s.nextCheckpoint});
+ return {...e,thread};
+}
+function marketEpisode(s){
+ if(s.nextCheckpoint)return scene('office','月底，把帳攤開','美伶把「'+marketThread(s,{previous:true}).topic+'」這一段的舊契約和新收據排成兩列。','「留在這行、轉行或收隊，都得從最後這張帳開始。下個月不會把欠款抹掉。」');
  const due=s.debts.some(d=>d.due<=s.round);
  const tookOffer=s.recordHelp;
  switch(s.round){

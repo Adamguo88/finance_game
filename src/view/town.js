@@ -1,6 +1,6 @@
 import {cycleEpisode} from '../domain/cycle-episodes.js';
 import {cycleApply, cycleGoal, cycleHost, cycleMeet, cycleQuote, cycleStep, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
-import {cycleCalendar, cycleCommitments, moneyCycle, renderCycle} from './cycle-ui.js';
+import {cycleCalendar, cycleCashEffect, cycleCommitments, cycleThread, moneyCycle, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
 import TownSide from '../domain/side.js';
@@ -17,7 +17,7 @@ const {cast,sprite,portrait,building,vehicle}=TownArt;
 const Side=TownSide,Shops=TownShops,Risk=ValleyRisk,RiskView=RiskPanel;
 let challenge=null,riskPick=null,riskTool=null,riskEndingDismissed=false;
 let marketRun=null,marketPick=null,marketEndingDismissed=false;
-let cycleRun=null,cyclePick=null,cycleDismissed=false,cycleOrigin=null;
+let cycleRun=null,cyclePick=null,cycleDismissed=false,cycleOrigin=null,cycleSceneEnter=false,cycleCashDelta=0;
 const el=id=>document.getElementById(id), mapEl=el('map'),world=el('world'),dialog=el('dialog'),hint=el('hint'),hudEl=el('hud'),title=el('title-screen');
 const rain=TownWeather(el('weather-canvas'));
 const money=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
@@ -255,7 +255,7 @@ function resetMarket(roll){
 function enterCycle(opening,opts={}){
  marketRun=null;challenge=null;cycleRun=startCycle(opening,opts);
  cycleOrigin={opening,opts:{...opts,seed:cycleRun.seed}};
- cyclePick=null;cycleDismissed=false;resetScene();paint();el('walk').focus({preventScroll:true});
+ cyclePick=null;cycleDismissed=false;cycleSceneEnter=false;cycleCashDelta=0;resetScene();paint();el('walk').focus({preventScroll:true});
 }
 function cyclePanel(){
  const s=cycleRun;
@@ -265,7 +265,8 @@ function cyclePanel(){
   return;
  }
  dialog.hidden=false;hint.hidden=true;
- dialog.innerHTML=renderCycle(s,active,allSpots[active]?.name||'街坊',cast[active]?portrait(active):'',cyclePick);
+ dialog.innerHTML=renderCycle(s,active,allSpots[active]?.name||'街坊',cast[active]?portrait(active):'',cyclePick,cycleSceneEnter);
+ cycleSceneEnter=false;
  const bind=(id,fn)=>{if(el(id))el(id).onclick=fn;};
  const focus=sel=>dialog.querySelector(sel)?.focus({preventScroll:true});
  bind('cycle-close',()=>{if(s.ended)cycleDismissed=true;active=null;cyclePick=null;cyclePanel();el('walk').focus({preventScroll:true});});
@@ -276,7 +277,7 @@ function cyclePanel(){
  bind('cycle-confirm',()=>{
   const n=cycleApply(s,active,cyclePick);if(!n)return;
   const advanced=n.round!==s.round;
-  cycleRun=n;cyclePick=null;
+  cycleCashDelta=n.cash-s.cash;cycleSceneEnter=advanced&&n.nextCheckpoint;cycleRun=n;cyclePick=null;
   if(n.ended)active=null;
   else if(advanced||s.nextCheckpoint)active=n.nextCheckpoint?cycleHost(n):null;
   dialog.scrollTop=0;paint();
@@ -298,8 +299,9 @@ function paintCycle(){
  rain.set(s.plan.pressures.some(x=>x.id==='truck'));
  el('weather').textContent='續季經營・'+openings[s.opening].title;
  el('task').innerHTML='<p class="kicker">第 '+(s.nextCheckpoint?Math.max(1,seasonOf(s)-1):seasonOf(s))+' 季・第 '+d+' 週</p><b>'+
-  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':task.kind==='rescue'?'早上差 '+moneyCycle(q.short)+'，先找補款':episode.title)+'</b><p class="routeLabel">'+(!s.ended&&task.kind==='story'?'找 '+episode.name+'・':'')+'回合無上限・難度 '+s.plan.tier+'/4</p>';
- el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleCalendar(s)+cycleCommitments(s);
+  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':task.kind==='rescue'?'早上差 '+moneyCycle(q.short)+'，先找補款':episode.title)+'</b><p class="routeLabel">'+(!s.ended&&task.kind==='story'?'找 '+episode.name+'・':'')+'回合無上限・難度 '+s.plan.tier+'/4</p>'+cycleCashEffect(cycleCashDelta);
+ cycleCashDelta=0;
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleThread(episode,false,true)+cycleCalendar(s)+cycleCommitments(s);
  const routes=cycleStops(s);
  el('side-count').textContent=routes.length?'可查 '+routes.length+' 處':'';
  el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-cycle-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">暫無其他安排。</p>';
@@ -475,7 +477,7 @@ function closeDialog(){if(cycleRun){active=null;cyclePick=null;cyclePanel();retu
 function interact(id=null,branch=null){
  const n=id||Object.keys(allSpots).find(k=>near(allSpots[k]));
  if(cycleRun){
-  if(n&&allSpots[n]&&near(allSpots[n])&&!cycleRun.ended){active=n;cycleRun=cycleMeet(cycleRun,n);cyclePick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
+  if(n&&allSpots[n]&&near(allSpots[n])&&!cycleRun.ended){active=n;const nextCycle=cycleMeet(cycleRun,n);cycleSceneEnter=nextCycle!==cycleRun;cycleRun=nextCycle;cyclePick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
   return;
  }
  if(marketRun){

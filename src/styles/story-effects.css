@@ -1,0 +1,144 @@
+/* Story cues are deliberately separate from the map and sticky dialogue header. */
+.cycle-mode .cycle-thread {
+  min-width: 0;
+  margin: .5rem 0 .65rem;
+  padding: .55rem .65rem;
+  border: 1px solid #8b794d;
+  border-radius: 9px;
+  background: linear-gradient(120deg, #344536, #243831 75%);
+  box-shadow: inset 0 1px #f4d48c21;
+  color: #fcf0cf;
+}
+
+.cycle-mode .cycle-thread-kicker {
+  display: block;
+  margin: 0 0 .32rem;
+  color: #f4d48c;
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.cycle-mode .cycle-thread-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cycle-mode .cycle-thread-steps li {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  padding: .28rem .18rem;
+  border: 1px solid #687b69;
+  border-radius: 5px;
+  background: #24362e;
+  color: #d1d9c6;
+  font-size: .72rem;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cycle-mode .cycle-thread-steps li.done {
+  border-color: #94ad82;
+  background: #354d3d;
+  color: #e2f0d7;
+}
+
+.cycle-mode .cycle-thread-steps li[aria-current="step"] {
+  border-color: #f4d48c;
+  background: #edcd87;
+  color: #2d2416;
+  font-weight: 800;
+  box-shadow: inset 0 -2px #a98446;
+}
+
+.cycle-mode .cycle-thread-context {
+  margin: .38rem 0 0;
+  padding-inline-start: .5rem;
+  border-inline-start: 2px solid #c6a96c;
+  color: #f0e6cd;
+  font-size: .83rem;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+.cycle-mode .cycle-cash-effect {
+  --cycle-ledger-ink: #f5e3ad;
+  --cycle-ledger-tint: #2e4037;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .15rem .65rem;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: .45rem 0;
+  padding: .34rem .55rem;
+  border: 1px solid #778873;
+  border-inline-start: 3px solid var(--cycle-ledger-ink);
+  border-radius: 6px;
+  background: var(--cycle-ledger-tint);
+  color: #f5eddc;
+  line-height: 1.3;
+}
+
+.cycle-mode .cycle-cash-effect.positive {
+  --cycle-ledger-ink: #d6efad;
+  --cycle-ledger-tint: #2f4332;
+}
+
+.cycle-mode .cycle-cash-effect.negative {
+  --cycle-ledger-ink: #ffc6b0;
+  --cycle-ledger-tint: #49362e;
+}
+
+.cycle-mode .cycle-cash-effect span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: .8rem;
+}
+
+.cycle-mode .cycle-cash-effect strong {
+  min-width: 0;
+  color: var(--cycle-ledger-ink);
+  font-size: .96rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 440px) {
+  .cycle-mode .cycle-thread { padding: .4rem .45rem; }
+  .cycle-mode .cycle-thread-steps { gap: .17rem; }
+  .cycle-mode .cycle-thread-steps li {
+    padding: .25rem .1rem;
+    font-size: .68rem;
+  }
+  .cycle-mode .cycle-thread-context { font-size: .77rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cycle-mode .cycle-thread.cycle-scene-enter {
+    animation: cycle-thread-reveal 260ms ease-out both;
+  }
+  .cycle-mode .cycle-cash-effect strong {
+    animation: cycle-ledger-ink 280ms ease-out;
+  }
+}
+
+@keyframes cycle-thread-reveal {
+  from { opacity: .65; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cycle-ledger-ink {
+  from { opacity: .72; }
+  to { opacity: 1; }
+}
+
+/* This lives in the task card, not over the d-pad or the navigation button. */
+.cycle-mode #task .cycle-cash-effect { margin: .35rem 0 0; padding: .2rem .32rem; font-size: .74rem; }

@@ -208,3 +208,75 @@ test('讓出時段換錢，才會在後兩週少收入，兩條方案不能同�
  n=close(n);
  assert.equal(cycleQuote({...n,slotConcedeUntil:0}).earned,cycleQuote(n).earned);
 });
+
+test('固定班承接與轉班都同一份交接；相同種子的兩種合理變局在備料就有線索',()=>{
+ const {bakeryArc}=require('../src/domain/cycle-bakery.js');
+ const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const cases=new Map();
+ for(let seed=0;seed<50&&cases.size<2;seed++){
+  const s=startCycle('gap',{seed,cash:25000,profile:'steady'});
+  cases.set(bakeryArc(s).kind,seed);
+ }
+ assert.deepEqual([...cases.keys()].sort(),['oven','rush']);
+ for(const [kind,seed] of cases){
+  let s=startCycle('gap',{seed,cash:25000,profile:'steady'});
+  assert.match(cycleEpisode(s).title,/班表/);
+  assert.equal(bakeryArc(startCycle('gap',{seed,cash:25000,profile:'steady'})).kind,kind);
+  s=close(act(s,'bread','takeLead'));
+  assert.equal(cycleHost(s),'grocery');
+  assert.match(cycleEpisode(s).lead,kind==='oven'?/爐溫/:/早班車/);
+  const p=act(s,'grocery','prepBakery');
+  assert.equal(p.cash,s.cash-800);
+  assert.equal(cycleApply(p,'bread','work'),null);
+  s=close(p);
+  assert.equal(cycleHost(s),kind==='oven'?'shop':'market');
+  assert.match(cycleEpisode(s).lead,/上一週預留/);
+  assert.equal(cycleActions(s,cycleHost(s)).some(x=>x.id==='fixBakery'),false);
+  s=close(s);
+  assert.equal(cycleHost(s),'bread');
+  const delivered=act(s,'bread','handBakery');
+  assert.equal(delivered.cash,s.cash);
+  assert.equal(delivered.invoices.at(-1).amount,4500);
+  assert.equal(delivered.invoices.at(-1).due,s.round+1);
+  s=close(delivered);
+  assert.match(cycleEpisode(s).lead,/今晚/);
+  s=close(s);
+  assert.ok(s.nextCheckpoint);
+  assert.match(cycleEpisode(s).lead,/已在最後一週入帳/);
+  assert.equal(s.log.filter(x=>x.label==='傍晚｜帶班獎金').length,1);
+  assert.equal(act(s,'home','retire').ended,'retired');
+ }
+});
+
+test('縮量只拿部分獎金；不帶班薪水照常，沒有換不相關的擺攤路線',()=>{
+ const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const initial=startCycle('gap',{seed:7,cash:25000,profile:'steady'});
+ const lead=close(act(initial,'bread','takeLead'));
+ const short=close(close(lead));
+ assert.match(cycleEpisode(short).lead,/縮量/);
+ const delivery=act(short,'bread','handBakery');
+ assert.equal(delivery.invoices.at(-1).amount,2000);
+ let stay=close(act(initial,'bread','stayStaff'));
+ while(stay.round<5){assert.deepEqual(stay.plan.agenda,[]);stay=close(stay);}
+ assert.equal(cycleApply(stay,'park','order'),null);
+ assert.equal(cycleApply(stay,'grocery','checkSlots'),null);
+ assert.equal(stay.invoices.some(x=>x.kind==='bakery'),false);
+ assert.equal(cycleQuote(stay).earned,4650);
+});
+
+test('後續攤主壓力屬於當期同一主題，固定班轉職不抹到期款',()=>{
+ const {marketThread}=require('../src/domain/cycle-threads.js');
+ let s=startCycle('gap',{seed:7788,cash:42000,profile:'coop'});
+ while(s.round<21){s=close(ready(s));}
+ assert.ok(s.nextCheckpoint);
+ const d={id:999,label:'仍須清的舊款',due:s.round+1,amount:3200,interest:0};
+ const pivot=act({...s,debts:[d]},'home','pivot');
+ assert.equal(cycleHost(pivot),'bread');
+ assert.equal(pivot.debts[0].amount,3200);
+ for(let i=0;i<5;i++){
+  const market=ready(i===0?s:close(s));s=market;
+  const thread=marketThread(s);
+  assert.equal(thread.step,i+1);
+  assert.ok(s.plan.pressures.every(p=>thread.pressures.includes(p.id)));
+ }
+});
