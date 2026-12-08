@@ -1,0 +1,52 @@
+import {expect,test} from '@playwright/test';
+const entry=process.env.PLAYWRIGHT_ENTRY_PATH??'/';
+
+test('玩家自訂本局目標，選牌預覽後推進並結算自己的期限',async({page})=>{
+ await page.goto(entry);
+ await page.getByRole('button',{name:'探索範例人生',exact:true}).click();
+ const mission=page.getByRole('region',{name:'本局任務'});
+ await expect(mission).toContainText('你想完成什麼？');
+ await expect(mission).not.toContainText('搬出合租');
+ await mission.getByRole('button',{name:'設定我的目標'}).click();
+ const d=page.getByRole('dialog',{name:'人生目標與長期比較'});
+ await d.getByLabel('目標名稱',{exact:true}).fill('我的進修基金');
+ await d.getByRole('combobox',{name:'目標指標'}).selectOption('cash');
+ await d.getByLabel('目標金額（元）',{exact:true}).fill('825000');
+ await d.getByLabel('目標期限（經過月份）',{exact:true}).fill('1');
+ await d.getByRole('button',{name:'預覽目標定義'}).click();
+ await d.getByRole('button',{name:'確認套用目標'}).click();
+ await page.keyboard.press('Escape');
+ await expect(mission).toContainText('我的進修基金');
+ await expect(mission).toContainText('目前未符合');
+ await expect(mission).toContainText('預計未達標');
+ const hand=page.getByRole('region',{name:'人生策略牌桌'});
+ const salary=hand.getByRole('button',{name:'選牌：調整正常月薪',exact:true});
+ await expect(salary).toContainText('目標相關');
+ await salary.click();
+ await hand.getByRole('button',{name:'設定這張牌'}).click();
+ const editor=page.getByRole('dialog',{name:'設定分項事件'});
+ await editor.getByLabel('發生月份',{exact:true}).fill('1');
+ await editor.getByLabel('收入來源',{exact:true}).selectOption('salary');
+ await editor.getByLabel('此來源新的正常月收入（元）',{exact:true}).fill('65000');
+ await editor.getByRole('button',{name:'預覽完整期間影響'}).click();
+ await editor.getByRole('button',{name:'確認套用事件變更'}).click();
+ await expect(mission).toContainText('照目前安排，預計達標');
+ await page.getByRole('button',{name:'下一個月',exact:true}).click();
+ await page.keyboard.press('Escape');
+ await expect(mission).toContainText('期限已達標');
+ await expect(page.getByTestId('itemized-income')).toContainText('65,000');
+ await page.reload();
+ await page.getByRole('button',{name:'探索範例人生',exact:true}).click();
+ await expect(mission).not.toContainText('我的進修基金');
+});
+
+test('390px 牌桌不橫向溢出，沒有目標仍可直接推進',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(entry);
+ await page.getByRole('button',{name:'探索範例人生',exact:true}).click();
+ const mission=page.getByRole('region',{name:'本局任務'});
+ await expect(mission).toContainText('不設定也能自由出牌');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole('button',{name:'下一個月',exact:true}).click();
+ await expect(mission).toContainText('第 1 月');
+});
