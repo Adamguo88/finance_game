@@ -518,3 +518,13 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 ## 已核准網路增補的環境阻擋
 
 使用者已明確核准新增cdn.playwright.dev、playwright.download.prss.microsoft.com、adamguo88.github.io，其他授權及restricted模式保留。工具套用受到已發布來源設定的網路上限阻擋，回覆「The published configuration does not allow this network access.」；當前觀測仍只有既有兩個自訂host與package_managers preset。需來源設定編輯者在此chat桌面Cloud設定加入已核准網域，再核對實際enforced設定重試。未取得Firefox／WebKit及正式站直接檢查證據；不是自動審核拒絕，也不再次要求使用者同意相同範圍。
+
+## PC效能：相同完整候選的單筆驗證重用
+
+- parseProject每次仍執行格式、原始2MB與完整strict schema並產生新副本；只在整份正規化內容與最近一次全期／全歷史成功驗證完全相同時重用有效結論。新內容沿原父樹／simulate／全history／容量順序驗證，無任何公式變更。僅保留單筆容量內的JSON文字，不保留Project／Snapshot物件，不跨頁保存，也不產生還原入口。契約見PROJECT_VALIDATION_REUSE。
+- undefined與-0不採JSON重用，保留回傳值語義。新增5項保護：獨立目前／歷史副本；相同ID／revision改未來為溢位仍拒絕且重複拒絕；僅歷史被改為溢位仍拒絕；同JSON的未知undefined欄位被schema拒絕；可選undefined與負零不被正規化掉。新5項加原project共22項、完整44檔713項單元、typecheck及正式basePath build通過，未改既有expected。
+- 同環境、正式子路徑、1 worker，未開CPU取樣、與其他測試／build分開的前後各5項UI量測均通過。18歲／864月／10份每月1元週期卡、跳月精確現金與分支兩世界完整保持。
+- 中位：預覽248.1→167.6ms（範圍223.5–270.8→162.4–168.7）；確認170.8→119.7ms（165.4–185.3→117.7–203.6）；分支比較500.1→373.2ms（414.8–520.8→356.0–510.5）。保留較慢離群值；中位改善不代表每次更快或100ms／60fps達標。
+- docs/fixtures/session-validation-reuse-measurement.json保留全部樣本、來源SHA／dirty狀態及確切產品patch。這是雲端近似畫面更新機會，沒有填滿20人生／100卡／2MB；改動內容的冷驗證仍照常執行，沒有宣稱最大容量或真人硬體已驗收。
+
+- 同份正式out、系統Chromium、2 workers，本局起點／分支／目標／自訂牌多屋／牌桌／提示／工作室／到月／26–90歲九檔63項E2E同次全部通過（3.9分鐘），覆蓋取消、no-op、過期拒絕、引用、撤銷、父子隔離與重整結束。這是相關回歸，不冒稱完整194項同次全跑。後續部署依同SHA完整遠端閘門。
