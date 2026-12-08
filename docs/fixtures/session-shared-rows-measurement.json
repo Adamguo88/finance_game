@@ -1,0 +1,696 @@
+{
+  "conclusion": "Removed a redundant current-life simulation; these five-sample cloud timings do not establish a consistent interaction latency improvement. Preserve all samples, including slower preview/fork results.",
+  "sourcePatch": "diff --git a/src/app/page.tsx b/src/app/page.tsx\nindex 557d791..f55d3fc 100644\n--- a/src/app/page.tsx\n+++ b/src/app/page.tsx\n@@ -88,8 +88,9 @@ export default function Studio(){\n  const opener=useRef<HTMLElement|null>(null),root=useRef<HTMLElement>(null);\n  const scenario=project.scenarios.find(s=>s.id===active)??project.scenarios[0];\n  const shown=useMemo(()=>mode==='平行人生'?project.scenarios.filter(s=>selected.includes(s.id)):[scenario],[mode,project,selected,scenario]);\n- const views=useMemo(()=>shown.map(s=>({scenario:s,rows:simulate(s)})),[shown]);\n  const currentRows=useMemo(()=>simulate(scenario),[scenario]);\n+ // The current life shares its derived rows with the world; other lives still use the same engine.\n+ const views=useMemo(()=>shown.map(s=>({scenario:s,rows:s===scenario?currentRows:simulate(s)})),[shown,scenario,currentRows]);\n  const horizon=shown.length?Math.min(...shown.map(s=>(90-s.profile.age)*12)):currentRows.length-1,at=Math.min(month,horizon),current=currentRows[Math.min(at,currentRows.length-1)];\n  const origin=useMemo(()=>simulationSource(game,scenario.id),[game,scenario.id]);\n  const labels=useMemo(()=>names(scenario),[scenario]),events=useMemo(()=>orderEvents(scenario.events),[scenario]);\n",
+  "before": [
+    {
+      "measuredAt": "2026-12-08T00:28:50.430Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": false,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 238.5999999998603
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 178.80000000004657
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 90.39999999990687
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 14.899999999906868
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 70.19999999995343
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 76.0999999998603
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 79.5
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 611.1999999999534
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:29:00.433Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": false,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 209.10000000009313
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 165.0999999998603
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 74.5
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 16.600000000093132
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 47.60000000009313
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 83.89999999990687
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 77.5999999998603
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 588.8999999999069
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:29:09.858Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": false,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 213.9000000001397
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 211.30000000004657
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 12.699999999953434
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 50.700000000186265
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 49.60000000009313
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 49
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 54.5
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 527.1999999999534
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:29:19.637Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": false,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 223.20000000018626
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 166.5
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 56.699999999953434
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 18
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 61.800000000046566
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 69.20000000018626
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 52.89999999990687
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 579.5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:29:28.832Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": false,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 212.60000000009313
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 171.80000000004657
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 12.600000000093132
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 39.800000000046566
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 55.199999999953434
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 64.80000000004657
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 49.700000000186265
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 530.1000000000931
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "after": [
+    {
+      "measuredAt": "2026-12-08T00:30:30.299Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": true,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 245.9000000001397
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 155.4000000001397
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 14.199999999953434
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 51.699999999953434
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 81
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 74.19999999995343
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 74.5
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 585.8000000000466
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:30:40.351Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": true,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 278.69999999995343
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 164.70000000018626
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 87.89999999990687
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 13.699999999953434
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 61.60000000009313
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 81.19999999995343
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 72
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 579.7999999998137
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:30:50.601Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": true,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 291.30000000004657
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 199.39999999990687
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 67.19999999995343
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 17.300000000046566
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 63.5999999998603
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 59.10000000009313
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 71.19999999995343
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 642.9000000001397
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:31:01.421Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": true,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 247.10000000009313
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 168.19999999995343
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 16.5
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 16.300000000046566
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 52.800000000046566
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 61.5
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 52.39999999990687
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 616
+        }
+      ],
+      "errors": []
+    },
+    {
+      "measuredAt": "2026-12-08T00:31:11.593Z",
+      "sourceBaseSha": "8253168c312065fba62a6fdbf17f5b4edd8f3499",
+      "workingTreeDirty": true,
+      "browserVersion": "156.0.8078.79",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": {
+        "age": 18,
+        "months": 864,
+        "plans": 10,
+        "monthlyExpenseCents": 1000,
+        "creation": "visible UI only"
+      },
+      "method": "Capture initiating DOM event to second requestAnimationFrame; approximate paint opportunity, not physical display latency, FPS, or a 100ms pass criterion. Each operation sampled once; headless cloud Chromium, no CPU throttling.",
+      "metrics": {
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+        "hardwareConcurrency": 3,
+        "domNodes": 1388,
+        "cycleMarkers": 390
+      },
+      "samples": [
+        {
+          "operation": "preview-tenth-plan",
+          "eventToSecondAnimationFrameMs": 272.89999999990687
+        },
+        {
+          "operation": "confirm-tenth-plan",
+          "eventToSecondAnimationFrameMs": 166.70000000018626
+        },
+        {
+          "operation": "month-1",
+          "eventToSecondAnimationFrameMs": 72.39999999990687
+        },
+        {
+          "operation": "month-100",
+          "eventToSecondAnimationFrameMs": 16.0999999998603
+        },
+        {
+          "operation": "month-600",
+          "eventToSecondAnimationFrameMs": 51.5
+        },
+        {
+          "operation": "month-200",
+          "eventToSecondAnimationFrameMs": 59.200000000186265
+        },
+        {
+          "operation": "month-864",
+          "eventToSecondAnimationFrameMs": 53.0999999998603
+        },
+        {
+          "operation": "fork-and-compare-864-months",
+          "eventToSecondAnimationFrameMs": 628.3000000000466
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "summary": {
+    "preview-tenth-plan": {
+      "before": {
+        "minMs": 209.1,
+        "medianMs": 213.9,
+        "maxMs": 238.6
+      },
+      "after": {
+        "minMs": 245.9,
+        "medianMs": 272.9,
+        "maxMs": 291.3
+      }
+    },
+    "confirm-tenth-plan": {
+      "before": {
+        "minMs": 165.1,
+        "medianMs": 171.8,
+        "maxMs": 211.3
+      },
+      "after": {
+        "minMs": 155.4,
+        "medianMs": 166.7,
+        "maxMs": 199.4
+      }
+    },
+    "month-1": {
+      "before": {
+        "minMs": 12.6,
+        "medianMs": 56.7,
+        "maxMs": 90.4
+      },
+      "after": {
+        "minMs": 14.2,
+        "medianMs": 67.2,
+        "maxMs": 87.9
+      }
+    },
+    "month-100": {
+      "before": {
+        "minMs": 14.9,
+        "medianMs": 18,
+        "maxMs": 50.7
+      },
+      "after": {
+        "minMs": 13.7,
+        "medianMs": 16.3,
+        "maxMs": 51.7
+      }
+    },
+    "month-600": {
+      "before": {
+        "minMs": 47.6,
+        "medianMs": 55.2,
+        "maxMs": 70.2
+      },
+      "after": {
+        "minMs": 51.5,
+        "medianMs": 61.6,
+        "maxMs": 81
+      }
+    },
+    "month-200": {
+      "before": {
+        "minMs": 49,
+        "medianMs": 69.2,
+        "maxMs": 83.9
+      },
+      "after": {
+        "minMs": 59.1,
+        "medianMs": 61.5,
+        "maxMs": 81.2
+      }
+    },
+    "month-864": {
+      "before": {
+        "minMs": 49.7,
+        "medianMs": 54.5,
+        "maxMs": 79.5
+      },
+      "after": {
+        "minMs": 52.4,
+        "medianMs": 71.2,
+        "maxMs": 74.5
+      }
+    },
+    "fork-and-compare-864-months": {
+      "before": {
+        "minMs": 527.2,
+        "medianMs": 579.5,
+        "maxMs": 611.2
+      },
+      "after": {
+        "minMs": 579.8,
+        "medianMs": 616,
+        "maxMs": 642.9
+      }
+    }
+  }
+}

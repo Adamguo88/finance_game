@@ -88,8 +88,9 @@ export default function Studio(){
  const opener=useRef<HTMLElement|null>(null),root=useRef<HTMLElement>(null);
  const scenario=project.scenarios.find(s=>s.id===active)??project.scenarios[0];
  const shown=useMemo(()=>mode==='平行人生'?project.scenarios.filter(s=>selected.includes(s.id)):[scenario],[mode,project,selected,scenario]);
- const views=useMemo(()=>shown.map(s=>({scenario:s,rows:simulate(s)})),[shown]);
  const currentRows=useMemo(()=>simulate(scenario),[scenario]);
+ // The current life shares its derived rows with the world; other lives still use the same engine.
+ const views=useMemo(()=>shown.map(s=>({scenario:s,rows:s===scenario?currentRows:simulate(s)})),[shown,scenario,currentRows]);
  const horizon=shown.length?Math.min(...shown.map(s=>(90-s.profile.age)*12)):currentRows.length-1,at=Math.min(month,horizon),current=currentRows[Math.min(at,currentRows.length-1)];
  const origin=useMemo(()=>simulationSource(game,scenario.id),[game,scenario.id]);
  const labels=useMemo(()=>names(scenario),[scenario]),events=useMemo(()=>orderEvents(scenario.events),[scenario]);

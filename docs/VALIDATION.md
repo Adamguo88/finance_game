@@ -469,3 +469,12 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - 整合產品708項單元、typecheck與正式basePath build通過。完整33檔191項E2E同次190通過／1失敗（14.0分鐘）；失敗為舊焦點測試將月份欄位當首個控制，與新增展開按鈕順序不同。修正測試明驗展開→月份→展開→末端取消→展開，保留Escape返回來源、財務及歷史不變。未修改產品焦點邏輯或財務expected以規避失敗。
 - 同份正式out、系統Chromium，修正後workspace與session-notice同次19項全通過（1.4分鐘），包括該失敗案例、三桌面及390、SVG備援、減少動畫、兩種歷史移月。其餘190項全套結果不被冒稱為新一次191項同次全通過；紀錄/tmp/life-studio-merge-e2e.log及/tmp/life-studio-merge-focus-e2e.log。已讀圖檢查整合後1280家庭比較與提示比較明細。
 - 本批僅同步GitHub程式與證據，尚未觸發網站發布。PC實際效能改善、跨瀏覽器與真人／實機驗收，及其後Mobile適配仍未完成。同步前不啟動下一功能修改。
+
+## PC效能接續：共用目前人生快照與前後量測
+
+- GitHub同步8253168之後，先以該乾淨產品量測五次，再移除page中目前人生的重複simulate。currentRows依Scenario物件memo；顯示清單包含目前人生時直接共用該快照，其他人生仍呼叫同一simulate；月份切換不新增引擎或快取原始輸入。預覽／確認／history完整驗證不改。
+- 正式basePath重新build、typecheck及708項單元通過。整合前／後各五項獨立UI量測通過，皆透過18歲、864月、10份每月1元週期卡、跳月核對現金與分支兩世界；量測與單元／build／E2E不併行。
+- 完整原樣本、來源SHA、dirty狀態、確切page patch與彙總保留於docs/fixtures/session-shared-rows-measurement.json。前後中位：預覽213.9→272.9ms、確認171.8→166.7ms、分支比較579.5→616.0ms。各跳月亦有升有降。這組雲端近似畫面更新量測沒有證明穩定延遲改善，不能宣稱100ms／60fps達標或整體操作已加速。
+- 下一步以CPU取樣追查真正主要成本，再決定是否調整完整候選驗證路徑；不為追求數字跳過嚴格schema、完整歷史／未來財務驗證。UI負載只有10張卡，不能代表100卡／20人生或2MB最壞組合。
+
+- 本批正式out／系統Chromium、2 workers，session-game／workspace／session-notice／event-arrival共35項E2E同次全通過（2.5分鐘），保留同月排序／缺口優先／終點回看／父子隔離／焦點及SVG備援。只改呈現層快照共用，不改domain或財務expected，沒有因基準未改善而刪除較慢樣本。網站未發布，完整PC目標仍持續。
