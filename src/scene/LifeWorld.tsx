@@ -31,7 +31,6 @@ export function LifeWorld({snapshot,onInspect,cue,appearance=defaultAvatar,age=2
  <g fill="#e0d2a0"><path d="M216 317l10-5l11 5l-11 6Z"/><path d="M720 347l10-5l10 5l-10 5Z"/><path d="M422 382l9-4l9 4l-9 5Z"/></g>
  <g transform="translate(465 178)"><path d="M0 0V-33" stroke="#a38e6d" strokeWidth="3"/><path d="M0-33L29-22L0-12Z" fill="#e3bd75"/></g>
  </g>
- {!onInspect&&<g className="worldStaticLabels" fontSize="13" fill="#42604e" textAnchor="middle"><text x="365" y="301">{s.work}</text><text x="688" y="394">{s.home}</text></g>}
  </svg>
  <div className="familyWorldLayer" role="img" aria-label={'家庭區：'+(activeMembers.map(([,m])=>m.name).join('、')||'未設定有效成員')} data-active-members={activeMembers.length}>
  <svg viewBox="0 0 1000 500" aria-hidden="true"><g transform="translate(625 172)"><ellipse cx="0" cy="10" rx="65" ry="30" fill="#b4c6a1"/><path d="M-35 1L0-17L35 1L0 19Z" fill="#e9d7ad" stroke="#b6a27c"/>{activeMembers.map(([id,m],i)=><g key={id} transform={`translate(${(i%5)*17-34} ${Math.floor(i/5)*19-40})`}><circle cy="-6" r="5" fill="#dbbb99"/><path d="M-6 7Q-6-1 0-1Q6-1 6 7Z" fill={m.relation==='other'?'#c5aa83':'#6d907c'}/></g>)}<text y="57" textAnchor="middle" fontSize="12" fill="#42604e">{activeMembers.length?`家庭 · ${activeMembers.length} 位有效成員`:'家庭未指定'}</text></g></svg>

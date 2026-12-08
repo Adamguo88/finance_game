@@ -228,8 +228,8 @@ body:has(.strategyBoard) {
   color:#d4bd88;
 }
 .strategyBoard .worldLegend {
-  color:#324835;
-  font-size:10px;
+  color:#edf1ed;
+  font-size:12px;
 }
 .characterPortrait {
   display:flex;

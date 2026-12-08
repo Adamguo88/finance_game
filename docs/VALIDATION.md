@@ -489,3 +489,12 @@ recurringExpense／recurringInvestment／recurringEnd已加入唯一strict Event
 - 完整UI樣本、確切產品patch、六輪CPU摘要、來源片段與原profile SHA-256保留於docs/fixtures/session-world-continuity-measurement.json。原始.cpuprofile在/tmp/life-studio-fork-cpu-before-0..2及after-0..2，非遊戲存檔；可用同一命令重新產生。CPU窗口含自動化等待／idle，inclusive堆疊重疊不得加總，取樣不是精確函式時長／次數。
 
 - 正式同份out、系統Chromium，既有session-game／workspace／session-notice／event-arrival另35項E2E同次全通過（2.3分鐘）；新世界連續性兩項先前已通過，不混稱為同次37項。已讀圖檢查1280比較仍完整顯示財務。PC完整效能、真人／實機與其他瀏覽器、以及Mobile尚未完成；本批尚未部署網站。
+
+## PC可讀性：角色／狀態標籤與窄比較畫面
+
+- 原角色說明深綠字落在深底，職涯／住宅狀態在Pixi也是無底暗字，SVG則使用13 viewBox單位的極小文字。改為兩renderer共用同一HTML狀態標籤，以實際12 CSS px、淺字與不透明底呈現；移除重複SVG小字。角色文字改淺色、清除段落外距，區域按鈕圖示改金色，保留原名稱／來源／圖像／財務。
+- 原390比較畫面住宅與角色標籤確有矩形重疊。依世界容器寬度調整：窄唯讀世界角色說明移至狀態標籤上方；互動畫面保留頂部並限定寬度換行，不與住宅數相撞。只維持既有390響應式，不能視為Mobile專項完成。
+- 透過真實範例→分支UI，1280／1440／1920／390 × SwiftShader WebGL／強制SVG × 互動／比較，共16組量測；角色與狀態標籤實際不透明字／底對比均約12.4:1，未見三種標籤互相重疊或頁面水平溢出。透明住宅標籤未套用不透明底的對比算法，未宣稱全站無障礙審核完成。已讀圖檢查1280 WebGL及390 SVG比較，原世界圖像與財務完整保留。
+- 檢查資料、RGB／尺寸／重疊結果、來源SHA及確切產品patch保留於docs/fixtures/session-caption-inspection.json。沒有新測試用產品入口或資料注入，未改domain、精算、history或renderer生命週期。8項相關呈現／scene／renderer單元、typecheck與正式basePath build通過。
+
+- 正式同份out的workspace／session-notice／world-continuity共21項操作回歸同次通過（1.6分鐘），包含390／三桌面、SVG、焦點、歷史移月及真實WebGL五輪世界保留。這批不重跑未改動的完整精算單元；前批708項完整結果與本批8項相關單元分列。
