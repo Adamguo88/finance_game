@@ -1,3 +1,5 @@
+import {cycleApply, cycleQuote, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
+import {cycleCalendar, moneyCycle, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
 import TownSide from '../domain/side.js';
@@ -14,6 +16,7 @@ const {cast,sprite,portrait,building,vehicle}=TownArt;
 const Side=TownSide,Shops=TownShops,Risk=ValleyRisk,RiskView=RiskPanel;
 let challenge=null,riskPick=null,riskTool=null,riskEndingDismissed=false;
 let marketRun=null,marketPick=null,marketEndingDismissed=false;
+let cycleRun=null,cyclePick=null,cycleDismissed=false,cycleOrigin=null;
 const el=id=>document.getElementById(id), mapEl=el('map'),world=el('world'),dialog=el('dialog'),hint=el('hint'),hudEl=el('hud'),title=el('title-screen');
 const rain=TownWeather(el('weather-canvas'));
 const money=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
@@ -39,7 +42,7 @@ let carPos={...Shops.bay},driving=false,carFace='down',houseDrawn=null;
 let state=makeRun(),pos={...spawn}, screen={...spawn}, active=null,selection=null,trails=[], face='down',drawnFace='',beat=0,chapterSeen=-1;
 let player,worldDot,goalDot,unit=52,vw=0,vh=0,camera=null,step=null,auto=null,queuedDir=null,frame=0,last=0,lastActor='',lastCamera='',lastDot='';
 const roleName={full:'付清修車・麵包店夜班',credit:'分期修車・麵包店夜班',walk:'暫不修車・早市白班'};
-const nextNpc=()=>marketRun?destination(marketRun):challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
+const nextNpc=()=>cycleRun?(cycleRun.ended?null:'home'):marketRun?destination(marketRun):challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
 const vendors={grocery:'market',dealer:'dealer',office:'office'};
 const isInsideLot=(x,y)=>x>=Shops.plot.x&&x<Shops.plot.x+Shops.plot.w&&y>=Shops.plot.y&&y<Shops.plot.y+Shops.plot.h;
 const canMove=(x,y)=>!(state.estate.house&&isInsideLot(x,y))&&(driving?driveable(x,y):!blocked(x,y));
@@ -115,8 +118,8 @@ function renderPosition(dt){
 }
 function reface(dx,dy){face=dx<0?'left':dx>0?'right':dy<0?'up':'down';}
 function refreshInteraction(){
- el('interact').disabled=!Object.values(allSpots).some(n=>near(n))||state.step==='finish'||!!challenge?.ended||!!marketRun?.ending;
- const ctl=el('vehicle');ctl.hidden=!!challenge||!!marketRun||!state.estate.car||state.step==='finish';
+ el('interact').disabled=!Object.values(allSpots).some(n=>near(n))||state.step==='finish'||!!challenge?.ended||!!marketRun?.ending||!!cycleRun?.ended;
+ const ctl=el('vehicle');ctl.hidden=!!challenge||!!marketRun||!!cycleRun||!state.estate.car||state.step==='finish';
  ctl.disabled=!driving&&!near(carPos);ctl.innerHTML=(driving?'下車':'上車')+' <kbd>V</kbd>';
 }
 function syncEstate(){
@@ -136,7 +139,7 @@ function assets(){
 }
 
 function environment(){
- const goal=nextNpc(),available=marketRun?marketStops(marketRun).map(([spot])=>({spot})):challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
+ const goal=nextNpc(),available=cycleRun?cycleStops(cycleRun).map(([spot])=>({spot})):marketRun?marketStops(marketRun).map(([spot])=>({spot})):challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
  for(const [id,b] of Object.entries(markers)){
   const m=b.querySelector('.mark'),sm=b.querySelector('.side-mark');if(m)m.hidden=id!==goal;if(sm)sm.hidden=!locations.has(id)||id===goal;
   if(id===goal)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
@@ -144,8 +147,8 @@ function environment(){
  if(goal){goalDot.setAttribute('cx',allSpots[goal].x+.5);goalDot.setAttribute('cy',allSpots[goal].y+.5);}
  goalDot.style.display=goal?'':'none';
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
- el('walk').textContent=(challenge?.ended||marketRun?.ending)?'看結局':'前往任務';
- el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending;
+ el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':'前往任務';
+ el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending&&!cycleRun?.ended;
  refreshInteraction();
 }
 function hardHud(){
@@ -189,7 +192,7 @@ function paintHard(){
  hardPanel();
 }
 function resetHard(roll){
- marketRun=null;
+ marketRun=null;cycleRun=null;cycleOrigin=null;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
  const old=challenge;state=makeRun();challenge=!roll&&old?Risk.start(old.weather,old.client):Risk.start();
  riskPick=null;riskTool=null;active=null;riskEndingDismissed=false;pos={...spawn};screen={...spawn};
@@ -210,6 +213,10 @@ function marketPanel(){
  bind('market-cancel',()=>{const prev=marketPick;marketPick=null;marketPanel();focus('[data-market-choice="'+prev+'"]');});
  bind('market-replay',()=>resetMarket(false));
  bind('market-roll',()=>resetMarket(true));
+ for(const mode of ['gap','spiral'])bind('market-continue-'+mode,()=>{
+  const profile=run.booth==='coop'||run.booth==='shared'?'coop':run.booth==='steady'?'steady':'independent';
+  enterCycle(mode,{cash:run.cash,profile,origin:'第一季結算'});
+ });
  bind('market-commit',()=>{
   const next=marketApply(run,active,marketPick);if(!next)return;
   const moved=next.week!==run.week;
@@ -238,10 +245,59 @@ function paintMarket(){
  marketPanel();
 }
 function resetMarket(roll){
+ cycleRun=null;cycleOrigin=null;
  const prior=marketRun;
  const conditions=prior?(roll?nextConditions(prior.buyer,prior.marketWeather):[prior.buyer,prior.marketWeather]):[];
  marketRun=startMarket(...conditions);challenge=null;
  marketPick=null;marketEndingDismissed=false;resetScene();paint();el('walk').focus({preventScroll:true});
+}
+function enterCycle(opening,opts={}){
+ marketRun=null;challenge=null;cycleRun=startCycle(opening,opts);
+ cycleOrigin={opening,opts:{...opts,seed:cycleRun.seed}};
+ cyclePick=null;cycleDismissed=false;resetScene();paint();el('walk').focus({preventScroll:true});
+}
+function cyclePanel(){
+ const s=cycleRun;
+ if((!active&&!s.ended)||(s.ended&&cycleDismissed)){
+  dialog.hidden=true;hint.hidden=false;
+  hint.textContent=auto?'前往街坊地點中':s.ended?'可用「看結局」重開帳本。':'金色 ! 到林姨處結帳；紫色 ◆ 是其他能採取的行動。';
+  return;
+ }
+ dialog.hidden=false;hint.hidden=true;
+ dialog.innerHTML=renderCycle(s,active,allSpots[active]?.name||'街坊',cast[active]?portrait(active):'',cyclePick);
+ const bind=(id,fn)=>{if(el(id))el(id).onclick=fn;};
+ const focus=sel=>dialog.querySelector(sel)?.focus({preventScroll:true});
+ bind('cycle-close',()=>{if(s.ended)cycleDismissed=true;active=null;cyclePick=null;cyclePanel();el('walk').focus({preventScroll:true});});
+ bind('cycle-cancel',()=>{const prev=cyclePick;cyclePick=null;cyclePanel();focus('[data-cycle-choice="'+prev+'"]');});
+ bind('cycle-confirm',()=>{
+  const n=cycleApply(s,active,cyclePick);if(!n)return;
+  const advanced=n.round!==s.round;
+  cycleRun=n;cyclePick=null;
+  if(n.ended)active=null;
+  else if(advanced||s.nextCheckpoint)active=n.nextCheckpoint?'home':null;
+  dialog.scrollTop=0;paint();
+  if(n.ended||active)focus('h2');else el('walk').focus({preventScroll:true});
+ });
+ bind('cycle-replay',()=>enterCycle(cycleOrigin.opening,cycleOrigin.opts));
+ bind('cycle-title',()=>title.showModal());
+ for(const b of dialog.querySelectorAll('[data-cycle-choice]'))b.onclick=()=>{
+  cyclePick=b.dataset.cycleChoice;cyclePanel();focus('#cycle-confirm');
+ };
+}
+function paintCycle(){
+ const s=cycleRun,q=cycleQuote(s),d=weekOf(s)-(s.nextCheckpoint?1:0);
+ hudEl.innerHTML=[['現金',moneyCycle(s.cash)],['早上待付',moneyCycle(q.need)],['未清總款',moneyCycle(q.owed)],['本週到期息',moneyCycle(q.interest)]].map(([k,v],i)=>'<div class="'+(i===1&&q.short?'market-hud-gap':'')+'"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+ environment();syncEstate();world.className='phase'+(s.plan.pressures.some(x=>x.id==='truck')?1:s.round%5===0?2:0);
+ rain.set(s.plan.pressures.some(x=>x.id==='truck'));
+ el('weather').textContent='續季經營・'+openings[s.opening].title;
+ el('task').innerHTML='<p class="kicker">第 '+(s.nextCheckpoint?Math.max(1,seasonOf(s)-1):seasonOf(s))+' 季・第 '+d+' 週</p><b>'+
+  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':'去林姨家結算本週')+'</b><p class="routeLabel">回合無上限・事件難度 '+s.plan.tier+'/4</p>';
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleCalendar(s);
+ const routes=cycleStops(s);
+ el('side-count').textContent=routes.length?'可查 '+routes.length+' 處':'';
+ el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-cycle-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">暫無其他安排。</p>';
+ for(const b of el('side-lines').querySelectorAll('[data-cycle-go]'))b.onclick=()=>{el('side-nav').open=false;walk(b.dataset.cycleGo);};
+ cyclePanel();
 }
 function resetScene(){
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
@@ -343,6 +399,7 @@ function toggleDrive(){
  hint.textContent=driving?'正在開車：只走街道或橋面。按 V 可以下車。':'車停在原地。走到旁邊按 V 可再次上車。';
 }
 function panel(){
+ if(cycleRun){cyclePanel();return;}
  if(marketRun){marketPanel();return;}
  if(challenge){hardPanel();return;}
  const [goal]=quest[state.step];
@@ -381,8 +438,10 @@ function panel(){
  }
 }
 function paint(){
- document.body.classList.toggle('hard-mode',!!challenge||!!marketRun);
- document.body.classList.toggle('market-mode',!!marketRun);
+ document.body.classList.toggle('hard-mode',!!challenge||!!marketRun||!!cycleRun);
+ document.body.classList.toggle('market-mode',!!marketRun||!!cycleRun);
+ document.body.classList.toggle('cycle-mode',!!cycleRun);
+ if(cycleRun){paintCycle();return;}
  if(marketRun){paintMarket();return;}
  if(challenge){paintHard();return;}
  hud();environment();syncEstate();assets();
@@ -405,9 +464,13 @@ function paint(){
  el('journal-lines').innerHTML=(state.journal.length?state.journal.map(x=>'<p>'+x+'</p>').join(''):'<p>阿岑剛搬來溪谷，先去家門口找林姨。</p>')+'<p>最終目標：扣除剩餘欠款後至少有 '+money(target)+'。</p>';
  panel();
 }
-function closeDialog(){if(marketRun){active=null;marketPick=null;marketPanel();return;}if(challenge){active=null;riskPick=null;riskTool=null;hardHud();hardPanel();return;}if(state.step==='finish'){dialog.hidden=true;return;}active=null;selection=null;trails=[];sideFocus=null;sidePick=null;sideReceipt=null;shopPick=null;shopReceipt=null;hud();panel();}
+function closeDialog(){if(cycleRun){active=null;cyclePick=null;cyclePanel();return;}if(marketRun){active=null;marketPick=null;marketPanel();return;}if(challenge){active=null;riskPick=null;riskTool=null;hardHud();hardPanel();return;}if(state.step==='finish'){dialog.hidden=true;return;}active=null;selection=null;trails=[];sideFocus=null;sidePick=null;sideReceipt=null;shopPick=null;shopReceipt=null;hud();panel();}
 function interact(id=null,branch=null){
  const n=id||Object.keys(allSpots).find(k=>near(allSpots[k]));
+ if(cycleRun){
+  if(n&&allSpots[n]&&near(allSpots[n])&&!cycleRun.ended){active=n;cyclePick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
+  return;
+ }
  if(marketRun){
   if(n&&allSpots[n]&&near(allSpots[n])&&!marketRun.ending){active=n;marketRun=seeOffer(marketRun,n);marketPick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
   return;
@@ -450,7 +513,7 @@ function tick(now){
  if(running||settling)schedule();else last=0;
 }
 function walk(id,branch=null){
- const n=id==='truck'?carPos:allSpots[id];if(!n||state.step==='finish'||marketRun?.ending)return;
+ const n=id==='truck'?carPos:allSpots[id];if(!n||state.step==='finish'||marketRun?.ending||cycleRun?.ended)return;
  keys.clear();queuedDir=null;auto=null;
  if(!step&&near(n)){interact(id,branch);return;}
  closeDialog();
@@ -462,7 +525,7 @@ function walk(id,branch=null){
  nextStep();schedule();
 }
 function steer(k,dir){
- if(title.open||state.step==='finish'||challenge?.ended||marketRun?.ending)return;
+ if(title.open||state.step==='finish'||challenge?.ended||marketRun?.ending||cycleRun?.ended)return;
  auto=null;keys.set(k,dir);
  if(!step)nextStep();
  schedule();
@@ -484,12 +547,13 @@ document.querySelectorAll('[data-move]').forEach(b=>{
  const dir=b.dataset.move.split(',').map(Number),key='touch'+b.dataset.move;
  b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);steer(key,dir);});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(key));
- b.addEventListener('click',e=>{if(e.detail===0&&!title.open&&state.step!=='finish'&&!marketRun?.ending){auto=null;queuedDir=dir;nextStep();schedule();}});
+ b.addEventListener('click',e=>{if(e.detail===0&&!title.open&&state.step!=='finish'&&!marketRun?.ending&&!cycleRun?.ended){auto=null;queuedDir=dir;nextStep();schedule();}});
 });
 el('interact').onclick=()=>{if(!step)interact();};
-el('walk').onclick=()=>{if(marketRun?.ending){marketEndingDismissed=false;marketPanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
+el('walk').onclick=()=>{if(cycleRun?.ended){cycleDismissed=false;cyclePanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(marketRun?.ending){marketEndingDismissed=false;marketPanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
 el('vehicle').onclick=toggleDrive;
 el('restart').onclick=()=>{
+ if(cycleRun){if(cycleRun.ended||confirm('用相同條件重開續季？本局帳本會清空。'))enterCycle(cycleOrigin.opening,cycleOrigin.opts);return;}
  if(marketRun){if(marketRun.ending||confirm('要清空五週帳本，用相同條件重玩嗎？'))resetMarket(false);return;}
  if(challenge){if(challenge.ended||confirm('硬核篇無法回到上一週。要清空本局從頭再試嗎？'))resetHard(false);return;}
  if(state.step!=='start'&&state.step!=='finish'&&!confirm('要重開嗎？這一局的進度會清空。'))return;
@@ -503,10 +567,13 @@ if(typeof title.showModal==='function'){
  const preferred=new URLSearchParams(location.search).get('mode');
  if(preferred==='hard')title.classList.add('hard-cover');
  title.showModal();if(preferred==='hard'||preferred==='market')el('enter-'+preferred).focus();
+ for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>{title.close();enterCycle(mode);};
+ if(preferred==='gap'||preferred==='spiral'){el('cycle-entry').open=true;el('enter-'+preferred).focus();}
+
  el('enter-market').onclick=()=>{title.close();marketRun=null;resetMarket(true);};
  el('enter-hard').onclick=()=>{title.close();resetHard(true);el('walk').focus({preventScroll:true});};
  el('enter-town').onclick=()=>{
-  title.close();if(challenge||marketRun){challenge=null;marketRun=null;resetScene();paint();}
+  title.close();if(challenge||marketRun||cycleRun){challenge=null;marketRun=null;cycleRun=null;cycleOrigin=null;resetScene();paint();}
   el('walk').focus({preventScroll:true});
  };
 }

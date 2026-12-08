@@ -127,6 +127,7 @@ export function renderMarket(s,{at,name,portrait,pick}){
   (!fail&&epilogue?'<p class="market-epilogue">'+esc(epilogue[1])+'</p>':'')+
   '<p>'+esc([route,stall].filter(Boolean).join(' → '))+'</p>'+latestFacts(s)+
   '<details open><summary>逐筆現金帳本</summary>'+s.history.map(x=>line('第 '+x.week+' 週｜'+x.label,(x.delta>=0?'+':'−')+money(Math.abs(x.delta))+' → '+money(x.after))).join('')+'</details>'+
+  (!fail?'<section class="market-continuation"><p class="kicker">第一季結束・不是整局結束</p><p>保留現金與你的身分，承接一筆今天到期的 NT$10,000 貨款，往下一季。只要付得下去，沒有固定最後一週。</p><div class="choices"><button id="market-continue-gap">續季・差一口氣</button><button id="market-continue-spiral" class="back">續季・借來還債</button></div></section>':'')+
   '<div class="choices"><button id="market-replay">用相同條件重玩</button><button class="back" id="market-roll">換一組條件重玩</button></div>';
  }
  const options=marketActions(s,at), chosen=options.find(x=>x.id===pick&&!x.disabled);

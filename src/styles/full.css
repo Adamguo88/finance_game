@@ -148,3 +148,16 @@ html,body{width:100%;height:100%;max-height:100%;margin:0;overflow:hidden;oversc
 .market-promises b,.market-promises small{display:block;font-size:.82rem}
 .market-promises small{color:#ded1a0;margin-top:3px}
 .market-epilogue{line-height:1.6;border-left:2px solid #bcaa70;padding:5px 9px;background:#2a3831}
+
+.cycle-entry{padding:6px 9px;margin-top:6px;background:#253f37e8;border:1px solid #6c8d73;border-radius:7px;color:#fae6a9;max-width:100%}
+.cycle-entry summary{cursor:pointer}
+.cycle-entry .intro-options{margin-top:5px}
+.cycle-entry small{display:block}
+.market-continuation,.cycle-review{padding:6px 9px;margin:6px 0;background:#263e34;border:1px solid #7b9670;border-radius:7px}
+.market-continuation p,.cycle-review p{margin:4px 0}
+.cycle-dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:4px}
+.cycle-dates>div{min-width:0;background:#253b33;border:1px solid #70816b;border-radius:5px;padding:3px 5px}
+.cycle-calendar small{display:block;color:#ded5a5;font-size:.73rem}
+.cycle-review .riskLine span,.cycle-mode .riskLine span{min-width:0;overflow-wrap:anywhere}
+.cycle-mode .market-clue .riskLine b{white-space:normal;text-align:right}
+@media(max-width:500px){.cycle-dates .riskLine{display:block;font-size:.69rem}.cycle-dates .riskLine b{display:block}.cycle-entry .back{padding:5px 7px;font-size:.8rem}}
