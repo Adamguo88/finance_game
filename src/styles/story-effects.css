@@ -142,3 +142,8 @@
 
 /* This lives in the task card, not over the d-pad or the navigation button. */
 .cycle-mode #task .cycle-cash-effect { margin: .35rem 0 0; padding: .2rem .32rem; font-size: .74rem; }
+
+.riskSeasonActs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;list-style:none;margin:0 0 .7rem;padding:0}
+.riskSeasonActs li{text-align:center;border:1px solid #d8c3a1;border-radius:.35rem;padding:.3rem .1rem;background:#f6ebd2;color:#746649;font-size:.75rem}
+.riskSeasonActs li[data-past]{background:#e0ebd5;border-color:#c0d3ae;color:#466a43}
+.riskSeasonActs li[aria-current="step"]{background:#32563f;border-color:#32563f;color:#fff9e8;font-weight:800}

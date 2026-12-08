@@ -8,6 +8,7 @@ import TownShops from '../domain/shops.js';
 import ValleyRisk from '../domain/risk.js';
 import RiskPanel from './risk-ui.js';
 import TownWeather from '../physics/rain.js';
+import {createMapEffects} from './map-effects.js';
 import {destination, marketApply, seeOffer, startMarket} from '../domain/market.js';
 import {commitments as marketCommitments, forecast as marketForecast, marketGoal, marketStops, renderMarket, timeline, upcoming as marketUpcoming, weekTitle} from './market-ui.js';
 import {MARKET_WEEKS, nextConditions} from '../domain/night-market.js';
@@ -20,6 +21,7 @@ let marketRun=null,marketPick=null,marketEndingDismissed=false;
 let cycleRun=null,cyclePick=null,cycleDismissed=false,cycleOrigin=null,cycleSceneEnter=false,cycleCashDelta=0;
 const el=id=>document.getElementById(id), mapEl=el('map'),world=el('world'),dialog=el('dialog'),hint=el('hint'),hudEl=el('hud'),title=el('title-screen');
 const rain=TownWeather(el('weather-canvas'));
+const mapEffects=createMapEffects(mapEl,title,buildings,terrain,W,H);
 const money=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
 const box=(x,y,w=1,h=1)=>'left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,7 +45,7 @@ let carPos={...Shops.bay},driving=false,carFace='down',houseDrawn=null;
 let state=makeRun(),pos={...spawn}, screen={...spawn}, active=null,selection=null,trails=[], face='down',drawnFace='',beat=0,chapterSeen=-1;
 let player,worldDot,goalDot,unit=52,vw=0,vh=0,camera=null,step=null,auto=null,queuedDir=null,frame=0,last=0,lastActor='',lastCamera='',lastDot='';
 const roleName={full:'付清修車・麵包店夜班',credit:'分期修車・麵包店夜班',walk:'暫不修車・早市白班'};
-const nextNpc=()=>cycleRun?cycleGoal(cycleRun):marketRun?destination(marketRun):challenge?(Risk.cfg[challenge.week]?.[0]&&!challenge.ended?Risk.cfg[challenge.week][0]:null):quest[state.step][0];
+const nextNpc=()=>cycleRun?cycleGoal(cycleRun):marketRun?destination(marketRun):challenge?(!challenge.ended?Risk.scene(challenge)[0]:null):quest[state.step][0];
 const vendors={grocery:'market',dealer:'dealer',office:'office'};
 const isInsideLot=(x,y)=>x>=Shops.plot.x&&x<Shops.plot.x+Shops.plot.w&&y>=Shops.plot.y&&y<Shops.plot.y+Shops.plot.h;
 const canMove=(x,y)=>!(state.estate.house&&isInsideLot(x,y))&&(driving?driveable(x,y):!blocked(x,y));
@@ -98,7 +100,7 @@ function measure(){
  unit=small?Math.max(35,Math.min(48,Math.round(vw/10))):Math.max(56,Math.min(82,Math.max(Math.round(vw/23),Math.round(vh/15))));
  world.style.width=W*unit+'px';world.style.height=H*unit+'px';
  world.style.setProperty('--tile',unit+'px');
- player.style.width=unit+'px';player.style.height=unit+'px';rain.resize(vw,vh);
+ player.style.width=unit+'px';player.style.height=unit+'px';rain.resize(vw,vh);mapEffects.resize(vw,vh);
  camera=null;renderPosition(0);
 }
 const clamp=(n,a,b)=>Math.min(Math.max(n,a),b);
@@ -115,6 +117,7 @@ function renderPosition(dt){
  else {const mix=1-Math.exp(-Math.max(dt,1)/68);camera.x+=(target.x-camera.x)*mix;camera.y+=(target.y-camera.y)*mix;}
  const cameraCSS='translate3d('+Math.round(camera.x)+'px,'+Math.round(camera.y)+'px,0)';
  if(cameraCSS!==lastCamera){world.style.transform=cameraCSS;lastCamera=cameraCSS;}
+ mapEffects.sync(camera.x,camera.y,unit);
  return Math.abs(camera.x-target.x)+Math.abs(camera.y-target.y)>.55;
 }
 function reface(dx,dy){face=dx<0?'left':dx>0?'right':dy<0?'up':'down';}
@@ -148,7 +151,7 @@ function environment(){
  if(goal){goalDot.setAttribute('cx',allSpots[goal].x+.5);goalDot.setAttribute('cy',allSpots[goal].y+.5);}
  goalDot.style.display=goal?'':'none';
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
- el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?({story:'前往劇情',rescue:'尋找補款方案',settle:'前往本週結算',checkpoint:'看季末帳本'}[cycleStep(cycleRun).kind]):'前往任務';
+ el('walk').textContent=challenge?.ended&&challenge.ended!=='late'?'看結算':(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?({story:'前往劇情',rescue:'尋找補款方案',settle:'前往本週結算',checkpoint:'看季末帳本'}[cycleStep(cycleRun).kind]):'前往任務';
  el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending&&!cycleRun?.ended;
  refreshInteraction();
 }
@@ -169,6 +172,10 @@ function hardPanel(){
  const previous=dialog.scrollTop;dialog.innerHTML=view;dialog.scrollTop=previous;
  el('risk-close').onclick=()=>{if(s.ended){riskEndingDismissed=true;hardPanel();}else closeDialog();};
  if(s.ended){
+  if(el('risk-continue'))el('risk-continue').onclick=()=>{
+   const n=Risk.continueContract(s);if(!n)return;
+   challenge=n;active=null;riskEndingDismissed=false;dialog.scrollTop=0;paint();el('walk').focus({preventScroll:true});
+  };
   el('risk-replay').onclick=()=>resetHard(false);
   el('risk-roll').onclick=()=>resetHard(true);
   return;
@@ -183,19 +190,19 @@ function hardPanel(){
 }
 function paintHard(){
  hardHud();environment();
- const w=RiskView.week(challenge),cfg=Risk.cfg[challenge.week];
+ const w=RiskView.week(challenge),cfg=Risk.scene(challenge),season=Risk.isExtension(challenge)?Risk.riskSeason(challenge.ended==='season'?{...challenge,week:challenge.week-1}:challenge):null;
  world.className=challenge.week>=5?'phase2':challenge.week>=2?'phase1':'phase0';
- rain.set(challenge.weather==='wet'&&challenge.week>=2&&challenge.week<7);
+ rain.set(challenge.weather==='wet'&&(season ? !challenge.ended&&season.act===2&&season.needsSupply : challenge.week>=2&&challenge.week<7));
  el('weather').textContent='硬核篇・第 '+w+' 週';
  syncEstate();
- el('task').innerHTML='<p class="kicker">不准欠繳的八週</p><b>'+(challenge.ended?'請看結局帳本':cfg[1])+'</b><p class="routeLabel">現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借</p>';
+ el('task').innerHTML='<p class="kicker">硬核合約'+(season?'・續約 '+season.season:'')+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+(season?season.name+'・壓力 '+season.level+'/5':'八週現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借')+'</p>';
  el('chapters').innerHTML='';el('journal-lines').innerHTML=Risk.outline(challenge).map(x=>'<p>'+x.replaceAll('**','')+'</p>').join('');
  hardPanel();
 }
 function resetHard(roll){
  marketRun=null;cycleRun=null;cycleOrigin=null;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
- const old=challenge;state=makeRun();challenge=!roll&&old?Risk.start(old.weather,old.client):Risk.start();
+ const old=challenge;state=makeRun();challenge=!roll&&old?Risk.start(old.weather,old.client,old.seed):Risk.start();
  riskPick=null;riskTool=null;active=null;riskEndingDismissed=false;pos={...spawn};screen={...spawn};
  driving=false;camera=null;renderPosition(0);paint();
 }

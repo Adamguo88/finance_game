@@ -1,4 +1,4 @@
-
+import {riskSeason, seasonScene, seasonWindow, seasonDecisions, seasonOutline} from './risk-seasons.js';
 
 const mod = (function(){
 const cfg=[
@@ -18,8 +18,10 @@ const sum=a=>a.reduce((n,x)=>n+x.amount,0);
 const o=(id,name,desc,out=0,x={})=>({id,name,desc,out,...x});
 const money=n=>(n<0?'−':'')+'NT$'+Math.round(Math.abs(n)*1000).toLocaleString('zh-TW');
 const lastWeek=()=>cfg.length-1;
-function start(weather=Math.random()<.5?'wet':'clear',client=Math.random()<.5?'late':'steady'){
- return {week:0,cash:58,debt:0,trust:2,weather,client,prep:null,contract:null,loss:0,bridgeUsed:false,actionUsed:false,receipts:[],bills:[],history:[],events:[],ended:null,lateGap:0};
+const isExtension=s=>s.week>=cfg.length && !!s.extension;
+const scene=s=>isExtension(s)?seasonScene(s):cfg[s.week];
+function start(weather=Math.random()<.5?'wet':'clear',client=Math.random()<.5?'late':'steady',seed=Math.floor(Math.random()*2**32)){
+ return {week:0,cash:58,debt:0,trust:2,weather,client,seed,prep:null,contract:null,loss:0,bridgeUsed:false,actionUsed:false,receipts:[],bills:[],history:[],events:[],ended:null,lateGap:0};
 }
 const rumor=s=>[
  s.weather==='wet'?'河川警戒：第 3 週有積水風險，第 5 週可能還有一筆臨時冷藏費。':'河川警戒已下修，交通仍要處理；第 5 週冷藏費可能比較低。',
@@ -32,7 +34,12 @@ function baseBills(week,weather){
 }
 function windowOf(s){
  if(s.ended)return null;
- const w=s.week,bills=[...baseBills(w,s.weather),...s.bills.filter(x=>x.week===w)];
+ const w=s.week;
+ if(isExtension(s)){
+  const {bills,late}=seasonWindow(s,lab);
+  return {week:w,bills,late,need:sum(bills),income:sum(late),gap:Math.max(0,sum(bills)-s.cash)};
+ }
+ const bills=[...baseBills(w,s.weather),...s.bills.filter(x=>x.week===w)];
  const late=[lab([17,15,13,10,8,11,12,14][w],'當週基礎收入・傍晚入帳',w),...s.receipts.filter(x=>x.week===w)].map(x=>{
   if(x.label.startsWith('整批尾款'))return {...x,amount:Math.max(0,x.amount-s.loss)};
   return x;
@@ -43,6 +50,7 @@ function checklist(s){
  return {cash:s.cash>=params.target,trust:s.trust>=params.trust,debt:s.debt===0};
 }
 function outline(s){
+ if(isExtension(s))return seasonOutline(s.lastSeason?.endWeek===s.week&&s.ended?{...s,week:s.week-1}:s,money);
  const w=s.week;
  return [
  '房租在第 3、6 週**早上**各到期 NT$15,000，另有每週基本支出 NT$8,000。',
@@ -53,6 +61,7 @@ function outline(s){
  ];
 }
 function decisions(s){
+ if(isExtension(s))return seasonDecisions(s,o,lab,money);
  const w=s.week;
  if(w===0)return [
   o('insurance','買一次性的雨季保障','付保費 NT$10,000。有淹水且採正式修理，第 4 週傍晚退 NT$14,000。別把它算成今天的折扣。',10,{prep:'insurance'}),
@@ -93,7 +102,7 @@ function decisions(s){
   o('laborFestival','不墊貨，現場按工時領','今天額外入帳 NT$9,000，沒有下週尾款。',0,{earn:9})
  ];
  return [
-  o('reserve','保留最後的現金','不再追加承諾，直接結局。'),
+  o('reserve','保留最後的現金','不再追加承諾，先完成八週結算。'),
   o('help','多留一筆幫街坊復原','花 NT$8,000 支援共同工具，信任 +1。你的現金仍要過線。',8,{billTrust:1}),
   o('repairTools','接一班簡單的收尾工作','今天淨入帳 NT$4,000，不增加信任。',0,{earn:4})
  ];
@@ -130,10 +139,23 @@ function commit(s,id){
  if(x.contract==='big')n.receipts.push(lab(s.prep==='terms'?91:107,'整批尾款（驗收後）',s.prep==='terms'?3:s.client==='late'?5:4));
  if(x.contract==='small')n.receipts.push(lab(24,'第一段交件款',2),lab(40,'第二段確定款',5));
  if(x.contract==='day')n.receipts.push(lab(7,'固定白班加班費',3),lab(7,'固定白班加班費',5));
+ if(isExtension(s)){
+  n.extension={...s.extension,...x.seasonPatch};
+  const c=riskSeason(s);
+  if(c.act===3){
+   n.lastSeason={season:c.season,level:c.level,name:c.name,endWeek:n.week,delta:n.cash-s.extension.openCash,target:c.target,reserve:c.reserve,
+     original:n.extension.shipped==='full',passed:n.cash-s.extension.openCash>=c.target&&n.cash>=c.reserve};
+   n.ended='season';
+  }
+ }
  if(w===lastWeek()){const ch=checklist(n);n.ended=ch.cash&&ch.trust&&ch.debt?'win':'short';}
  return n;
 }
-const api={cfg,params,start,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
+function continueContract(s){
+ if(!['win','short','season'].includes(s.ended)||s.debt!==0||s.bills.length||s.receipts.length)return null;
+ return {...s,ended:null,extension:{openCash:s.cash},actionUsed:false};
+}
+const api={cfg,params,start,scene,isExtension,riskSeason,continueContract,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
 return api;
 })();
 
