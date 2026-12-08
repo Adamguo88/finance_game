@@ -163,3 +163,18 @@ html,body{width:100%;height:100%;max-height:100%;margin:0;overflow:hidden;oversc
 .cycle-scene{align-items:flex-start}
 .cycle-scene .cycle-quote{margin:5px 0 0;padding:4px 7px;border-left:2px solid #ccb777;color:#efe4bb;font-size:.9rem;line-height:1.55}
 .cycle-next{margin-top:8px}
+
+.cycle-quick{display:flex;align-items:start;gap:7px;flex-wrap:wrap;margin:6px 0 8px;padding:4px 0}
+.cycle-quick button,.cycle-neighbors summary{min-height:44px}
+.cycle-neighbors{flex:1;min-width:min(100%,115px);border:1px solid #789077;border-radius:6px;background:#293e34;color:#fae8ac}
+.cycle-neighbors summary{display:flex;align-items:center;padding:6px 9px;cursor:pointer}
+.cycle-neighbors summary::before{content:'＋';margin-inline-end:4px}
+.cycle-neighbors[open] summary::before{content:'−'}
+.cycle-neighbors .choices{margin:0;padding:4px 6px 7px}
+.cycle-calendar-sheet summary,.cycle-mode .cycle-give-up summary{min-height:44px;display:flex;align-items:center}
+@media(max-width:720px){
+ .market-mode .storyStack .interaction{scroll-padding-top:74px}
+ .market-mode .interaction .market-head{position:sticky;top:-8px;z-index:2;margin:-8px -8px 7px;padding:6px 8px;background:#1b302b;border-bottom:1px solid #71816b}
+ .market-mode .interaction .market-head button,.market-mode .interaction .choices button{min-height:44px}
+ .cycle-mode .interaction .riskHead h2{font-size:clamp(1.02rem,4vw,1.35rem)}
+}

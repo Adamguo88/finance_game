@@ -1,5 +1,6 @@
+import {slots} from '../domain/cycle-slots.js';
 import {cycleEpisode} from '../domain/cycle-episodes.js';
-import {cashCalendar,cycleActions,cycleHost,cyclePreview,cycleQuote,cycleRescues,cycleStep,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
+import {cashCalendar,cycleActions,cycleHost,cyclePreview,cycleQuote,cycleRescues,cycleStep,cycleStops,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const moneyCycle=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
 const m=moneyCycle;
@@ -9,12 +10,14 @@ export function cycleCalendar(s){
  return '<section class="market-forecast cycle-calendar" aria-label="三週現金日曆"><p class="kicker">三週現金日曆</p><div class="cycle-dates">'+cashCalendar(s).map((r,i)=>'<div><b>第 '+r.week+' 週</b>'+
  line('早上先付',m(r.early))+line(i?'約定晚款':'傍晚試算',m(r.late))+'</div>').join('')+'</div><small>後兩週只列已知固定成本與約定款。營業收入和新事件不提前入帳。</small></section>';
 }
-function liabilities(s){
+export function cycleCommitments(s){
  return '<details class="market-clue"><summary>欠款、利息與收款承諾</summary>'+
   (s.debts.length?s.debts.map(d=>line('第 '+on(s,d.due)+' 週早｜'+d.label,m(d.amount)+(d.interest?'（息 '+m(d.interest)+'）':''))).join(''):'<p>沒有未清債務或分潤尾款。</p>')+
   s.invoices.map(i=>line('第 '+on(s,i.due)+' 週晚｜'+i.label,m(i.amount))).join('')+
   (s.lockUntil>=s.round?'<p>獨家約束至第 '+on(s,s.lockUntil)+' 週，不能同時接短班。</p>':'')+
-  (s.shareUntil>=s.round?'<p>每週本業分潤少 '+m(s.shareRate)+'，持續到第 '+on(s,s.shareUntil)+' 週。</p>':'')+'</details>';
+  (s.shareUntil>=s.round?'<p>每週本業分潤少 '+m(s.shareRate)+'，持續到第 '+on(s,s.shareUntil)+' 週。</p>':'')+
+  (s.slotPending===s.round+1?'<p>你和阿秀已核完班表，第 '+on(s,s.slotPending)+' 週去找孟叔談換檔。</p>':'')+
+  (s.slotConcedeUntil>=s.round?'<p>讓時段約定：第 '+on(s,s.slotConcedeFrom)+'～'+on(s,s.slotConcedeUntil)+' 週，本業每週少 '+m(slots.concedeLoss)+'。</p>':'')+'</details>';
 }
 function diary(s){
  const f=s.review;
@@ -35,16 +38,18 @@ function preview(s,at,id){
   line('所有未清款',m(cycleQuote(s).owed)+' → '+m(q.owed))+
   (q.short?'<p class="market-warn">照這樣做，早上仍差 '+m(q.short)+'。</p>':'<p>以目前條件，早上付完剩 '+m(p.cash-q.need)+'。</p>')+'</div>';
 }
-function rescueCard(s,routes){
- if(!routes.length)return '';
- const seen=new Set(),unique=routes.filter(route=>{
-  if(seen.has(route.spot))return false;seen.add(route.spot);return true;
- });
- return '<section class="cycle-rescue"><p class="kicker">還沒結束，先找補款方案</p>'+
- (s.round===1&&s.opening==='gap'?'<p>已驗收的 '+m(13000)+' 是下週傍晚才到的貨款。你可以找小岑談折價早收或改期，不一定要借新錢。</p>':
-  '<p>下列行動能縮小今早的缺口。先去詢問不會花錢，確認條件才會生效。</p>')+
- '<div class="choices">'+unique.map(x=>'<button class="back risk-option" data-cycle-rescue="'+esc(x.spot)+'"><strong>'+esc(x.place)+'</strong><small>'+
- esc(x.title)+(x.short?'，試算剩 '+m(x.short)+' 缺口。':'，試算可補足今早缺口。')+'</small></button>').join('')+'</div></section>';
+function quickNavigation(s,at,task,episode,routes){
+ const spot=task.spot!==at?task.spot:null;
+ const neighbors=cycleStops(s).filter(([place])=>place!==spot&&place!==at);
+ if(!spot&&!neighbors.length)return '';
+ const top=spot?'<button type="button" id="cycle-jump" data-cycle-rescue="'+esc(spot)+'">'+
+  (task.kind==='rescue'?'去談補款方案':task.kind==='story'?'去找 '+esc(episode.name):'回 '+esc(episode.name)+' 處結算')+'</button>':'';
+ return '<nav class="cycle-quick" aria-label="對話中的快捷導航">'+top+
+ (neighbors.length?'<details class="cycle-neighbors"><summary>其他地點</summary><div class="choices">'+neighbors.map(([id,label])=>{
+  const route=routes.find(v=>v.spot===id);
+  return '<button type="button" class="back risk-option" data-cycle-rescue="'+esc(id)+'"><strong>'+esc(label)+'</strong>'+
+   (route?'<small>'+esc(route.title)+(route.short?'，試算仍差 '+m(route.short)+'。':'，試算可補足缺口。')+'</small>':'')+'</button>';
+ }).join('')+'</div></details>':'')+'</nav>';
 }
 export function renderCycle(s,at,name,person,id){
  const q=cycleQuote(s), ended=!!s.ended, checkpoint=s.nextCheckpoint&&!ended;
@@ -60,23 +65,24 @@ export function renderCycle(s,at,name,person,id){
  if(ended)return header+
   (s.ended==='failed'?'<div class="market-outcome short"><b>早上短缺 '+m(q.short)+'</b><p>傍晚可收 '+m(q.evening)+'，但這一局沒等到。'+(q.interest>Math.max(0,q.operating)?'這次到期利息 '+m(q.interest)+'，已超過本業例行淨流可負擔的金額。':'')+'</p></div>':
    '<div class="market-outcome"><b>收隊時現金 '+m(s.cash)+'</b><p>仍欠 '+m(q.owed)+'。這是結束遊玩，未清款沒有一筆勾銷。</p></div>')+
-  diary(s)+liabilities(s)+'<div class="choices"><button id="cycle-replay">用相同條件重玩續季</button><button id="cycle-title" class="back">回到玩法選單</button></div>';
+  diary(s)+cycleCommitments(s)+'<div class="choices"><button id="cycle-replay">用相同條件重玩續季</button><button id="cycle-title" class="back">回到玩法選單</button></div>';
  const talk=at===host
   ?'<p class="message">'+esc(episode.lead)+'</p><p class="cycle-quote">'+esc(episode.aside)+'</p>'
   :'<p class="message">'+esc(cycleStory(s,at))+'</p>';
  const context='<div class="riskNpc cycle-scene"><div>'+person+'</div><div><p class="kicker">'+esc(name)+'</p>'+talk+'</div></div>';
- const nextLink=!checkpoint&&task.spot&&task.spot!==at?'<button type="button" class="back" data-cycle-rescue="'+esc(task.spot)+'">'+
-  (task.kind==='rescue'?'去談補款方案':'去找 '+esc(episode.name)+'・'+esc(task.kind==='story'?episode.title:'本週結算'))+'</button>':'';
- return header+(checkpoint?diary(s):context)+cycleCalendar(s)+liabilities(s)+
-  (!checkpoint?'<p class="riskBalance '+(q.short?'short':'')+'">'+(q.short?'今天早上缺 '+m(q.short)+'；晚款不能補早帳。':'今天早上的帳已留足。')+
-    (q.interest?' 早上帳單含利息 '+m(q.interest)+'。':'')+'</p>'+
-    (s.plan.pressures.length?'<p class="risk-note">本週已揭露：'+esc(s.plan.pressures.map(x=>x.label).join('、'))+'</p>':'')+
-    (s.notes.length?'<p class="risk-note">'+esc(s.notes.at(-1).msg)+'</p>':'')+
-    (s.review?'<details class="market-clue"><summary>上一週與借還紀錄</summary>'+diary(s)+'</details>':''):'')+
-  (selected?'<p class="message me">'+esc(selected.title)+'</p><p>'+esc(selected.desc)+'</p>'+preview(s,at,selected.id)+
+ const status='<p class="riskBalance '+(q.short?'short':'')+'">'+(q.short?'今天早上缺 '+m(q.short)+'；晚款不能補早帳。':'今天早上的帳已留足。')+
+   (q.interest?' 早上帳單含利息 '+m(q.interest)+'。':'')+'</p>';
+ const routeHelp=routes.length&&s.round===1&&s.opening==='gap'?'<p class="risk-note">下週傍晚可收 '+m(13000)+'。可以找小岑折價早收或改期，不一定要借新錢。</p>':'';
+ const choices=selected?'<p class="message me">'+esc(selected.title)+'</p><p>'+esc(selected.desc)+'</p>'+preview(s,at,selected.id)+
    '<div class="choices">'+(dropping?'<button class="back" id="cycle-cancel">回去找補款方法</button><button class="back" id="cycle-confirm">確定結束本局</button>':'<button id="cycle-confirm">確認</button><button class="back" id="cycle-cancel">再想一下</button>')+'</div>':
-   rescueCard(s,routes)+'<div class="choices riskChoices">'+normal.map(a=>'<button class="back risk-option" data-cycle-choice="'+a.id+'" '+(a.reason?'disabled':'')+'><strong>'+esc(a.title)+'</strong><small>'+esc(a.desc)+'</small>'+(a.reason?'<small class="riskReason">'+esc(a.reason)+'</small>':'')+'</button>').join('')+'</div>'+
-   (routes.length?'<details class="market-clue cycle-give-up"><summary>放棄尋找補款</summary><p>如果確定不嘗試補款，才記下這一次的斷款結果。</p><button class="back" data-cycle-choice="close">先看結束本局的影響</button></details>':''))+
-  (nextLink?'<div class="choices cycle-next">'+nextLink+'</div>':'')+
-  (!checkpoint&&at===host?'<small>每週可做一個工作／營業決定，再做一個資金決定。用紫色標記拜訪其他 NPC。</small>':'');
+   '<div class="choices riskChoices">'+normal.map(a=>'<button class="back risk-option" data-cycle-choice="'+a.id+'" '+(a.reason?'disabled':'')+'><strong>'+esc(a.title)+'</strong><small>'+esc(a.desc)+'</small>'+(a.reason?'<small class="riskReason">'+esc(a.reason)+'</small>':'')+'</button>').join('')+'</div>'+
+   (routes.length?'<details class="market-clue cycle-give-up"><summary>放棄尋找補款</summary><p>如果確定不嘗試補款，才記下這一次的斷款結果。</p><button class="back" data-cycle-choice="close">先看結束本局的影響</button></details>':'');
+ const footer='<details class="market-clue cycle-calendar-sheet"><summary>展開三週現金日曆</summary>'+cycleCalendar(s)+'</details>'+cycleCommitments(s);
+ return header+
+  (!checkpoint&&!selected?quickNavigation(s,at,task,episode,routes):'')+
+  (checkpoint?(selected?'':diary(s)):selected?'':context+status+routeHelp)+
+  choices+footer+
+  (!checkpoint&&s.plan.pressures.length?'<p class="risk-note">本週已揭露：'+esc(s.plan.pressures.map(x=>x.label).join('、'))+'</p>':'')+
+  (!checkpoint&&s.notes.length?'<p class="risk-note">'+esc(s.notes.at(-1).msg)+'</p>':'')+
+  (!checkpoint&&s.review?'<details class="market-clue"><summary>上一週與借還紀錄</summary>'+diary(s)+'</details>':'');
 }

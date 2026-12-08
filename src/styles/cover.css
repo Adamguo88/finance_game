@@ -121,3 +121,10 @@
   .coverModeGrid { grid-template-columns: minmax(0,1fr); }
   .coverModeGrid .coverMode { min-height: 52px; }
 }
+
+.coverLead button.coverMode#cover-return{width:auto;min-height:44px;justify-self:end;padding-inline:12px;display:inline-flex}
+.coverLead button.coverMode#cover-return[hidden]{display:none}
+.coverLeave{width:min(100%,690px);padding:10px 12px;border:1px solid #d9a87e;border-radius:8px;background:#352e28;color:#fff1d1}
+.coverLeave h2{font-size:1.13rem}
+.coverLead .coverLeave p{margin:4px 0 10px;font-size:.85rem;line-height:1.35}
+.coverLeave .cycleEntryGrid button{min-height:44px}

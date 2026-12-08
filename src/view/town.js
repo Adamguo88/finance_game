@@ -1,6 +1,6 @@
 import {cycleEpisode} from '../domain/cycle-episodes.js';
 import {cycleApply, cycleGoal, cycleHost, cycleMeet, cycleQuote, cycleStep, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
-import {cycleCalendar, moneyCycle, renderCycle} from './cycle-ui.js';
+import {cycleCalendar, cycleCommitments, moneyCycle, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
 import TownSide from '../domain/side.js';
@@ -283,10 +283,12 @@ function cyclePanel(){
   if(n.ended||active)focus('h2');else el('walk').focus({preventScroll:true});
  });
  bind('cycle-replay',()=>enterCycle(cycleOrigin.opening,cycleOrigin.opts));
- bind('cycle-title',()=>title.showModal());
+ bind('cycle-title',showModeMenu);
  for(const b of dialog.querySelectorAll('[data-cycle-rescue]'))b.onclick=()=>walk(b.dataset.cycleRescue);
  for(const b of dialog.querySelectorAll('[data-cycle-choice]'))b.onclick=()=>{
-  cyclePick=b.dataset.cycleChoice;cyclePanel();focus(cyclePick==='close'&&cycleQuote(s).short?'#cycle-cancel':'#cycle-confirm');
+  cyclePick=b.dataset.cycleChoice;cyclePanel();dialog.scrollTop=0;
+ const control=cyclePick==='close'&&cycleQuote(s).short?'#cycle-cancel':'#cycle-confirm';
+ focus(control);dialog.querySelector(control)?.scrollIntoView({block:'nearest',inline:'nearest'});
  };
 }
 function paintCycle(){
@@ -297,7 +299,7 @@ function paintCycle(){
  el('weather').textContent='續季經營・'+openings[s.opening].title;
  el('task').innerHTML='<p class="kicker">第 '+(s.nextCheckpoint?Math.max(1,seasonOf(s)-1):seasonOf(s))+' 季・第 '+d+' 週</p><b>'+
   (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':task.kind==='rescue'?'早上差 '+moneyCycle(q.short)+'，先找補款':episode.title)+'</b><p class="routeLabel">'+(!s.ended&&task.kind==='story'?'找 '+episode.name+'・':'')+'回合無上限・難度 '+s.plan.tier+'/4</p>';
- el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleCalendar(s);
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleCalendar(s)+cycleCommitments(s);
  const routes=cycleStops(s);
  el('side-count').textContent=routes.length?'可查 '+routes.length+' 處':'';
  el('side-lines').innerHTML=routes.length?routes.map(([id,label])=>'<button type="button" class="side-route" data-cycle-go="'+id+'">'+label+'</button>').join(''):'<p class="muted">暫無其他安排。</p>';
@@ -540,10 +542,12 @@ const norm=k=>k.length===1?k.toLowerCase():k;
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||title.open)return;
  const k=norm(e.key),dir=binds[k];
+ if(k==='Escape'&&active){e.preventDefault();closeDialog();return;}
+ // Keep native keyboard scrolling and shortcuts while reading a panel or journal.
+ if(e.target instanceof Element&&e.target.closest('#dialog, #journal, input, textarea, select, [contenteditable]'))return;
  if(dir){e.preventDefault();if(!keys.has(k))steer(k,dir);}
  else if(k==='v'&&!e.repeat){e.preventDefault();toggleDrive();}
  else if(k==='e'&&!e.repeat){e.preventDefault();if(!step)interact();}
- else if(k==='Escape'&&active){e.preventDefault();closeDialog();}
 });
 document.addEventListener('keyup',e=>{const k=norm(e.key);keys.delete(k);});
 window.addEventListener('blur',()=>{keys.clear();queuedDir=null;});
@@ -565,19 +569,48 @@ el('restart').onclick=()=>{
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
  state=makeRun();carPos={...Shops.bay};carFace='down';driving=false;houseDrawn=null;shopPick=null;shopReceipt=null;sideFocus=null;sidePick=null;sideReceipt=null;expanded=false;pos={...spawn};screen={...spawn};face='down';chapterSeen=-1;active=null;selection=null;trails=[];camera=null;renderPosition(0);paint();
 };
-el('choose-mode').onclick=()=>title.showModal();
+let pendingMode=null;
+const clearModeChoice=()=>{pendingMode=null;el('cover-leave').hidden=true;};
+function showModeMenu(){
+ clearModeChoice();keys.clear();auto=null;queuedDir=null;
+ el('cover-return').hidden=false;
+ title.showModal();
+ el('cover-return').focus({preventScroll:true});
+}
+function requestModeChange(enter){
+ const played=cycleRun?!cycleRun.ended&&(cycleRun.paidRounds>0||cycleRun.log.length>0||cycleRun.sceneRound>0):
+  marketRun?!marketRun.ending&&(marketRun.week>1||marketRun.facts.length>0):
+  challenge?!challenge.ended&&(challenge.week>0||challenge.events.length>0):
+  state.step!=='start'&&state.step!=='finish';
+ if(!played){enter();return;}
+ pendingMode=enter;
+ el('cover-leave').hidden=false;
+ el('cover-cancel-switch').focus({preventScroll:true});
+ el('cover-leave').scrollIntoView({block:'nearest',inline:'nearest'});
+}
+el('choose-mode').onclick=showModeMenu;
+el('cover-return').onclick=()=>{clearModeChoice();title.close();el('choose-mode').focus({preventScroll:true});};
+el('cover-cancel-switch').onclick=()=>{clearModeChoice();el('cover-return').focus({preventScroll:true});};
+el('cover-confirm-switch').onclick=()=>{const enter=pendingMode;clearModeChoice();if(enter)enter();};
+title.addEventListener('close',clearModeChoice);
+document.querySelector('.home-link').addEventListener('click',e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();showModeMenu();
+});
+
 map();measure();paint();
 new ResizeObserver(measure).observe(mapEl);
 if(typeof title.showModal==='function'){
  const preferred=new URLSearchParams(location.search).get('mode');
  title.showModal();if(preferred==='hard'||preferred==='market')el('enter-'+preferred).focus({preventScroll:true});
- for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>{title.close();enterCycle(mode);};
+ for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>requestModeChange(()=>{title.close();enterCycle(mode);});
  if(preferred==='gap'||preferred==='spiral'){el('cycle-entry').open=true;el('enter-'+preferred).focus({preventScroll:true});}
 
- el('enter-market').onclick=()=>{title.close();marketRun=null;resetMarket(true);};
- el('enter-hard').onclick=()=>{title.close();resetHard(true);el('walk').focus({preventScroll:true});};
+ el('enter-market').onclick=()=>requestModeChange(()=>{title.close();marketRun=null;resetMarket(true);});
+ el('enter-hard').onclick=()=>requestModeChange(()=>{title.close();resetHard(true);el('walk').focus({preventScroll:true});});
  el('enter-town').onclick=()=>{
-  title.close();if(challenge||marketRun||cycleRun){challenge=null;marketRun=null;cycleRun=null;cycleOrigin=null;resetScene();paint();}
-  el('walk').focus({preventScroll:true});
+  const enter=()=>{title.close();if(challenge||marketRun||cycleRun){challenge=null;marketRun=null;cycleRun=null;cycleOrigin=null;resetScene();paint();}
+   el('walk').focus({preventScroll:true});};
+  if(challenge||marketRun||cycleRun)requestModeChange(enter);else enter();
  };
 }

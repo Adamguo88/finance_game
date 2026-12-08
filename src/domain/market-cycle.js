@@ -1,3 +1,4 @@
+import {slots,slotSurveyAvailable,slotDealAvailable,slotCovered,slotConceded} from './cycle-slots.js';
 import {cycleEpisode} from './cycle-episodes.js';
 // MKT-C: endless continuation. All amounts are fictional whole TWD.
 export const openings={
@@ -45,7 +46,7 @@ export function startCycle(opening='gap',options={}){
  const cash=inherited?options.cash:6000;
  const s={opening:valid,cash,initialCash:cash,net:0,offset:inherited?5:0,round:1,profile:options.profile??'independent',
   seed:Number.isSafeInteger(options.seed)?options.seed:Math.floor(Math.random()*2**32),nextId:3,
-  sceneRound:0,recordHelp:false,
+  sceneRound:0,recordHelp:false,slotPending:0,slotCoverUntil:0,slotConcedeFrom:0,slotConcedeUntil:0,
   debts:[{id:1,label:'承接貨款的舊債',due:1,amount:10000,interest:500,extended:false}],
   invoices:valid==='gap'?[{id:2,label:'已驗收貨款',due:2,amount:13000,kind:'initial'}]:[],
   business:null,funding:null,loanThis:null,lean:false,sold:false,pivoted:false,lockUntil:0,shareUntil:0,shareRate:0,
@@ -55,12 +56,12 @@ export function startCycle(opening='gap',options={}){
 }
 export function cycleQuote(s){
  const op=operations(s), plan=s.plan;
- const pressures=plan.pressures.filter(p=>!(p.id==='truck'&&s.pivoted));
+ const pressures=plan.pressures.filter(p=>!(p.id==='truck'&&s.pivoted)&&!(p.id==='margin'&&slotCovered(s)));
  const debts=nextDue(s);
  const bills=[...debts.map(d=>({label:d.label,amount:d.amount,debt:d})),
   ...(op.cost?[{label:'本業固定成本',amount:op.cost}]:[]),
   ...pressures.filter(p=>p.cost).map(p=>({label:p.label,amount:p.cost}))];
- const earned=Math.max(0,op.income-(s.sold?350:0)-(s.shareUntil>=s.round?s.shareRate:0)-pressures.reduce((n,p)=>n+p.loss,0));
+ const earned=Math.max(0,op.income-(slotConceded(s)?slots.concedeLoss:0)-(s.sold?350:0)-(s.shareUntil>=s.round?s.shareRate:0)-pressures.reduce((n,p)=>n+p.loss,0));
  const dueInvoices=s.invoices.filter(i=>i.due<=s.round);
  const evening=earned+dueInvoices.reduce((n,i)=>n+i.amount,0);
  const need=bills.reduce((n,b)=>n+b.amount,0);
@@ -110,6 +111,7 @@ export function cycleActions(s,at){
  if(s.round===2&&at==='bread'&&!s.business)out.push(action('record','幫宜君把出貨簿對清楚','這週不領現領短班的工錢；孟叔之後談合夥時，每週少拿 NT$200。'));
  if(at==='bread'&&!s.business)out.push(action('work','接宜君的現領短班','立刻入帳 NT$2,200；這一週不再接受其他工作或改約。',s.lockUntil>=s.round?'你承諾獨家出貨，這週沒有空班。':''));
  if(at==='grocery'){
+  if(slotSurveyAvailable(s))out.push(action('checkSlots','陪阿秀核對夜市班表','本週不領短班薪水；把核對結果交給孟叔，下週才有機會談換檔。',s.lockUntil>=s.round?'你有優先交件的承諾，這週沒有空。':''));
   if(!s.lean&&!s.pivoted&&!s.business)out.push(action('cut','縮攤，降低之後的固定成本','現在付 NT$1,200 整理；本週起固定成本 NT$2,600，傍晚本業收入會下降。',s.cash<1200?'現金不足。':''));
  }
  if((at==='grocery'||at==='shop'&&s.round===3)&&!s.sold&&!s.business)out.push(action('sell','出清設備救急','一次性現領 NT$4,200；之後每週本業收入減 NT$350。不能反覆賣。'));
@@ -125,6 +127,10 @@ export function cycleActions(s,at){
   if(invoice)out.push(action('factor','折價提前收尾款','原第 '+(s.offset+invoice.due)+' 週的「'+invoice.label+'」 '+nt(invoice.amount)+'，改現在收 '+nt(Math.floor(invoice.amount*.74))+'，後面不再入帳。'));
  }
  if(at==='park'&&!s.business){
+  if(slotDealAvailable(s)){
+   out.push(action('shareSlot','合併攤位，一起守時段','今天先付 '+nt(slots.jointCost)+'，兩週後傍晚分回 '+nt(slots.jointReceipt)+'。本週與下週不受搶時段少賣影響；下週要優先交貨、不能接短班。',s.lockUntil>=s.round?'這週已有優先交貨的承諾。':s.cash<slots.jointCost?'現金不夠。':''));
+   out.push(action('sellSlot','讓出時段，現在收款','今天現領 '+nt(slots.concedeCash)+'；接下來兩週本業各少 '+nt(slots.concedeLoss)+'。',s.lockUntil>=s.round?'已對現有客戶承諾優先出貨，不能讓出時段。':''));
+  }
   const o=orderTerms(s);
   if(s.plan.agenda.includes('order')&&s.lockUntil<s.round)out.push(
    action('order','接大單，先墊貨款','現在付 '+nt(o.cost)+'，'+o.lag+' 週後傍晚收 '+nt(o.receipt)+'。',s.cash<o.cost?'現金不足。':''),
@@ -184,6 +190,14 @@ function advance(s,at,id){
   const i=factorable(s);
   return book({...s,funding:id,invoices:s.invoices.filter(v=>v.id!==i.id)},'折價早收｜'+i.label,Math.floor(i.amount*.74));
  }
+ if(id==='checkSlots')return say({...s,business:id,slotPending:s.round+1},'你和阿秀核完時段表。孟叔答應下週找另一攤坐下來談。');
+ if(id==='shareSlot'){
+  const n=book({...s,business:id,slotCoverUntil:s.round+1,lockUntil:s.round+1},'聯合攤備貨',-slots.jointCost);
+  return say(pushInvoice(n,{label:'聯合攤分款',due:s.round+2,amount:slots.jointReceipt,kind:'slot'}),
+    '你和另一攤同意併位；有共同時段，但下週得先給對方留出交貨時間。');
+ }
+ if(id==='sellSlot')return say(book({...s,business:id,slotConcedeFrom:s.round+1,slotConcedeUntil:s.round+2},
+  '讓出熱門時段',slots.concedeCash),'你換到現在能用的錢。兩週內好時段都是別人的，收入會少一些。');
  if(id==='record')return say({...s,business:id,recordHelp:true},'你幫宜君核完出貨簿。她請你把一起核過的那一頁帶給孟叔。');
  if(id==='work')return book({...s,business:id},'現領短班',2200);
  if(id==='cut')return say(book({...s,lean:true,business:id},'縮攤調整費',-1200),'你減少了每週固定成本，未來也放棄一部分營業額。');
@@ -228,7 +242,7 @@ export function cashCalendar(s){
 
 // Only recommend actions that actually lower the current morning shortfall.
 // Evaluating a route is a pure quote: no cash, time or funding slot is spent.
-const rescueOrder=['factor','renegotiate','sell','work','partner','borrow','cut','deposit'];
+const rescueOrder=['factor','renegotiate','sell','work','partner','borrow','cut','deposit','sellSlot'];
 export function cycleRescues(s){
  if(s.ended||s.nextCheckpoint)return [];
  const gap=cycleQuote(s).short;

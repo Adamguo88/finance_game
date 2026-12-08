@@ -1,3 +1,4 @@
+import {slotCovered,slotConceded} from './cycle-slots.js';
 // Story beats explain how prior financial choices change people's next offers.
 const dates=(s,n)=>'第 '+(s.offset+n)+' 週';
 const faces={grocery:'阿秀',bread:'宜君',shop:'阿哲',park:'孟叔',office:'美伶',market:'小岑',home:'林姨'};
@@ -29,6 +30,10 @@ export function cycleEpisode(s){
  default: break;
  }
  const date=dates(s,s.round);
+ if(s.slotPending===s.round)return scene('park','搶時段的人來談條件',date+'，孟叔把你和阿秀核過的班表放在桌上。對方見你有紀錄，不再爭「誰先來」，改提兩份方案。','「他要熱門時段，你要的是撐得過下雨的收入。要一起擺、拿現金讓位，還是談不攏就走，這輪你可以選。」');
+ if(slotConceded(s))return scene('grocery','讓出去的那兩小時',date+'，阿秀把自家桌子往旁邊推了一點。人潮轉進另一攤，你拿了讓位款，因此本週少了一段尖峰營業。','「當天收的錢沒有消失。只是現在少賣的，也得寫進當初那筆交易下面。」');
+ if(slotCovered(s)&&s.slotCoverUntil===s.round)return scene('bread','有人來領你答應的貨',date+'，宜君看見對面攤主真的來幫你留位置，也記得你答應今天先把貨交給他。','「我這裡有現領短班，但你已答應先交貨，今天不能兩邊都接。」');
+ if(s.round===6&&!s.pivoted)return scene('grocery','哪一攤先佔了好時段？',date+'，阿秀說原先的位置被另一攤占了。對方拿得出一張班表，只是欄位上的時間被寫了兩次。','「你可以先去領今天的工錢；也可以花一個時段跟我核班表，下週把原本談不到的條件拉回桌上。」');
  if(s.plan.agenda.includes('delay'))return scene('park','客戶要把尾款挪到新日期',date+'，孟叔把客戶改約的請求交給你。','「拒絕就照舊日收；同意會多拿一點，但這週拿不到那筆。先去看同一早上還有誰等你付錢。」');
  if(s.plan.pressures.some(x=>x.id==='truck'))return scene('shop','改道的車趕不到原班',date+'，阿哲收到改道通知。你先前接下的單還是得交，今天卻有一筆額外運費。','「我可以告訴你哪條路變了，不會替你把舊訂單取消。先把要付的帳排一排。」');
  if(s.plan.pressures.some(x=>x.id==='overlap'))return scene('bread','班表和交貨撞在同一天',date+'，宜君那邊臨時換班。你答應過的獨家交件，也可能還佔著工時。','「靠臨時工可以補這週，但答應過誰，就先把哪個時段畫出來。」');

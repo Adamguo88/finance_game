@@ -165,3 +165,46 @@ test('故事先走五位 NPC，不再每回合找同一人；核對出貨簿降�
  for(let i=0;i<10;i++){later.add(cycleHost(s));s=ready(close(s));}
  assert.ok(later.size>=3);
 });
+
+test('第六週驗班表才生成後續談判，合併守位要先備貨與保留下一週時間',()=>{
+ const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ let s=startCycle('gap',{cash:40000,seed:7});
+ while(s.round<6)s=close(s);s=ready(s);
+ assert.match(cycleEpisode(s).title,/誰|哪一攤/);
+ const above=cycleApply(s,'grocery','checkSlots');
+ assert.equal(above.cash,s.cash);
+ assert.equal(above.slotPending,7);
+ assert.equal(cycleApply(above,'bread','work'),null);
+ let noSurvey=close(s);
+ assert.equal(cycleActions(noSurvey,'park').some(a=>a.id==='shareSlot'),false);
+ const n=close(above);
+ assert.equal(cycleHost(n),'park');
+ assert.match(cycleEpisode(n).title,/搶時段/);
+ const p=act(n,'park','shareSlot');
+ assert.equal(p.cash,n.cash-1800);
+ assert.equal(p.lockUntil,8);
+ assert.equal(p.invoices.at(-1).amount,3600);
+ assert.equal(p.invoices.at(-1).due,9);
+ const r=close(p);assert.equal(cycleApply(r,'bread','work'),null);
+ assert.match(cycleEpisode(r).title,/答應/);
+ const r9=close(r);
+ assert.ok(cycleQuote(r9).dueInvoices.some(x=>x.label==='聯合攤分款'));
+});
+
+test('讓出時段換錢，才會在後兩週少收入，兩條方案不能同時拿',()=>{
+ const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ let s=startCycle('gap',{cash:40000,seed:7});
+ while(s.round<6)s=close(s);s=ready(s);
+ s=close(act(s,'grocery','checkSlots'));
+ const p=act(s,'park','sellSlot');
+ assert.equal(p.cash,s.cash+3100);
+ assert.equal(cycleQuote(p).earned,cycleQuote(s).earned);
+ assert.equal(cycleApply(p,'park','shareSlot'),null);
+ let n=close(p);
+ assert.match(cycleEpisode(n).title,/讓出去/);
+ assert.equal(cycleQuote({...n,slotConcedeUntil:0}).earned-cycleQuote(n).earned,900);
+ n=close(n);
+ assert.equal(cycleQuote({...n,slotConcedeUntil:0}).earned-cycleQuote(n).earned,900);
+ n=close(n);
+ assert.equal(cycleQuote({...n,slotConcedeUntil:0}).earned,cycleQuote(n).earned);
+});
