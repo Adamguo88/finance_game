@@ -23,7 +23,7 @@ npm run dev
 
 [開發目標](docs/SESSION_GAME_GOAL.md) · [產品規格](docs/PRD.md) · [架構](docs/ARCHITECTURE.md) · [路線](docs/ROADMAP.md) · [PC範圍](docs/PC_SCOPE.md) · [驗證](docs/VALIDATION.md) · [開發規範](AGENTS.md)
 
-[正式網站](https://adamguo88.github.io/finance_game/)與本地改版進度分開記錄；本批尚未發布。
+[正式網站](https://adamguo88.github.io/finance_game/)已由[發布47958141362](https://github.com/Adamguo88/finance_game/actions/runs/47958141362)完成一次性遊戲整合版`4e94754`的同SHA驗證與部署。後續本地驗收及未完成項見VALIDATION；[26至90歲固定故事](docs/LIFETIME_STORY_ACCEPTANCE.md)另列完整金額加總。
 
 手動瀏覽器互動量測：`PLAYWRIGHT_BASE_URL=http://127.0.0.1:3121 PLAYWRIGHT_ENTRY_PATH=/finance_game/ npx playwright test --config scripts/browser-performance.config.ts --repeat-each=5`（先啟動正式子路徑靜態伺服器；透過可見UI建立資料，獨立於一般E2E；結果不代表實機FPS）。
 
