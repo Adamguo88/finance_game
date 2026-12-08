@@ -1,4 +1,5 @@
-import {cycleApply, cycleGoal, cycleQuote, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
+import {cycleEpisode} from '../domain/cycle-episodes.js';
+import {cycleApply, cycleGoal, cycleHost, cycleMeet, cycleQuote, cycleStep, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
 import {cycleCalendar, moneyCycle, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
@@ -147,7 +148,7 @@ function environment(){
  if(goal){goalDot.setAttribute('cx',allSpots[goal].x+.5);goalDot.setAttribute('cy',allSpots[goal].y+.5);}
  goalDot.style.display=goal?'':'none';
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
- el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?(cycleGoal(cycleRun)!=='home'?'尋找補款方案':'前往結算'):'前往任務';
+ el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?({story:'前往劇情',rescue:'尋找補款方案',settle:'前往本週結算',checkpoint:'看季末帳本'}[cycleStep(cycleRun).kind]):'前往任務';
  el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending&&!cycleRun?.ended;
  refreshInteraction();
 }
@@ -277,7 +278,7 @@ function cyclePanel(){
   const advanced=n.round!==s.round;
   cycleRun=n;cyclePick=null;
   if(n.ended)active=null;
-  else if(advanced||s.nextCheckpoint)active=n.nextCheckpoint?'home':null;
+  else if(advanced||s.nextCheckpoint)active=n.nextCheckpoint?cycleHost(n):null;
   dialog.scrollTop=0;paint();
   if(n.ended||active)focus('h2');else el('walk').focus({preventScroll:true});
  });
@@ -289,13 +290,13 @@ function cyclePanel(){
  };
 }
 function paintCycle(){
- const s=cycleRun,q=cycleQuote(s),d=weekOf(s)-(s.nextCheckpoint?1:0);
+ const s=cycleRun,q=cycleQuote(s),episode=cycleEpisode(s),task=cycleStep(s),d=weekOf(s)-(s.nextCheckpoint?1:0);
  hudEl.innerHTML=[['現金',moneyCycle(s.cash)],['早上待付',moneyCycle(q.need)],['未清總款',moneyCycle(q.owed)],['本週到期息',moneyCycle(q.interest)]].map(([k,v],i)=>'<div class="'+(i===1&&q.short?'market-hud-gap':'')+'"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
  environment();syncEstate();world.className='phase'+(s.plan.pressures.some(x=>x.id==='truck')?1:s.round%5===0?2:0);
  rain.set(s.plan.pressures.some(x=>x.id==='truck'));
  el('weather').textContent='續季經營・'+openings[s.opening].title;
  el('task').innerHTML='<p class="kicker">第 '+(s.nextCheckpoint?Math.max(1,seasonOf(s)-1):seasonOf(s))+' 季・第 '+d+' 週</p><b>'+
-  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':cycleGoal(s)!=='home'?'早上差 '+moneyCycle(q.short)+'，先找補款':'去林姨家結算本週')+'</b><p class="routeLabel">回合無上限・事件難度 '+s.plan.tier+'/4</p>';
+  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':task.kind==='rescue'?'早上差 '+moneyCycle(q.short)+'，先找補款':episode.title)+'</b><p class="routeLabel">'+(!s.ended&&task.kind==='story'?'找 '+episode.name+'・':'')+'回合無上限・難度 '+s.plan.tier+'/4</p>';
  el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleCalendar(s);
  const routes=cycleStops(s);
  el('side-count').textContent=routes.length?'可查 '+routes.length+' 處':'';
@@ -472,7 +473,7 @@ function closeDialog(){if(cycleRun){active=null;cyclePick=null;cyclePanel();retu
 function interact(id=null,branch=null){
  const n=id||Object.keys(allSpots).find(k=>near(allSpots[k]));
  if(cycleRun){
-  if(n&&allSpots[n]&&near(allSpots[n])&&!cycleRun.ended){active=n;cyclePick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
+  if(n&&allSpots[n]&&near(allSpots[n])&&!cycleRun.ended){active=n;cycleRun=cycleMeet(cycleRun,n);cyclePick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
   return;
  }
  if(marketRun){

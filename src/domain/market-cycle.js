@@ -1,3 +1,4 @@
+import {cycleEpisode} from './cycle-episodes.js';
 // MKT-C: endless continuation. All amounts are fictional whole TWD.
 export const openings={
  gap:{title:'差一口氣',desc:'有一筆 NT$13,000 已驗收的貨款下週才收，今天卻有舊債到期。'},
@@ -31,7 +32,7 @@ function plan(s){
  if(tier>=2){
   if(!s.pivoted&&s.lockUntil<s.round&&((n>>>4)%3!==0))agenda.push('order');
   if(!s.shareUntil||s.shareUntil<s.round){
-   if(s.profile==='coop'||(n>>>8)%3===0||tier>=3&&canLayer)agenda.push('partner');
+   if(s.round===4||s.profile==='coop'||(n>>>8)%3===0||tier>=3&&canLayer)agenda.push('partner');
   }
   if(receivable)agenda.push('delay');
  }
@@ -44,6 +45,7 @@ export function startCycle(opening='gap',options={}){
  const cash=inherited?options.cash:6000;
  const s={opening:valid,cash,initialCash:cash,net:0,offset:inherited?5:0,round:1,profile:options.profile??'independent',
   seed:Number.isSafeInteger(options.seed)?options.seed:Math.floor(Math.random()*2**32),nextId:3,
+  sceneRound:0,recordHelp:false,
   debts:[{id:1,label:'承接貨款的舊債',due:1,amount:10000,interest:500,extended:false}],
   invoices:valid==='gap'?[{id:2,label:'已驗收貨款',due:2,amount:13000,kind:'initial'}]:[],
   business:null,funding:null,loanThis:null,lean:false,sold:false,pivoted:false,lockUntil:0,shareUntil:0,shareRate:0,
@@ -83,29 +85,34 @@ const orderTerms=s=>s.plan.tier>=4
  ? {cost:5700,receipt:9400,advance:2700,net:8150,lag:4,exclusive:2}
  :s.plan.tier===3?{cost:4400,receipt:7250,advance:2100,net:6350,lag:3,exclusive:1}
  :{cost:2700,receipt:4150,advance:1500,net:3550,lag:2,exclusive:1};
-const partnerTerms=s=>({cash:3100,share:s.renewals>=2?1150:950,tail:800});
+const partnerTerms=s=>({cash:3100,share:(s.renewals>=2?1150:950)-(s.recordHelp?200:0),tail:800});
 const narrate={
+ office:'美伶先看你原本簽了哪些條件，再看新的一週有沒有空間。',
+ shop:'阿哲捲起防水布，清點這週還能留下哪些設備。',
  home:'林姨把帳簿攤在門口：「天亮先付。傍晚才到的錢，等收到了再算。」',
  bread:'宜君還有一班能現領的盤點。不過你接了這個班，就不能同週去接大單或跟人改合約。',
  grocery:'阿秀說，縮攤能讓一週的固定費用變小，但貨種少了，收入也會少一些。她也願意收你一件設備。',
  market:'小岑願意先把到期日、實拿和要還多少全部寫清楚。「別因為這週有繳就以為洞補起來了。」',
  park:'孟叔把客人與攤主的兩張條件攤開。各自都有自己要保的錢。'
 };
-export function cycleStory(s,place){return narrate[place]||'今天這裡沒有新的安排，可去找方才帳本上提到的人。';}
+export const cycleHost=s=>cycleEpisode(s).npc;
+export function cycleMeet(s,at){return !s.ended&&!s.nextCheckpoint&&at===cycleHost(s)&&s.sceneRound!==s.round?{...s,sceneRound:s.round}:s;}
+export function cycleStory(s,place){const e=cycleEpisode(s);return e.npc===place?e.lead+e.aside:narrate[place]||'今天這裡沒有新的安排，可去找方才帳本上提到的人。';}
 export function cycleActions(s,at){
  if(s.ended)return [];
- if(s.nextCheckpoint)return at==='home'?[
+ if(s.nextCheckpoint)return at===cycleHost(s)?[
   action('continue','繼續下一季','保留本季現金、欠款和來往條件，下一週繼續。'),
   ...(!s.pivoted?[action('pivot','轉做固定班，再開始下一季','現在付 NT$2,500 轉職；之後固定營收 NT$4,650、固定成本 NT$3,000，舊債照還。放棄新的墊貨大單。',s.cash<2500?'手上現金不足。':'')]:[]),
   action('retire','收隊，保留這季結算','在這裡結束本局；尚欠金額仍列在帳本。')
  ]:[];
  const q=cycleQuote(s),out=[];
- if(at==='home')out.push(action('close',q.short?'確認無法付款，結束本局':'繳清早帳，結算本週',q.short?'早上仍差 '+nt(q.short)+'。不會先領晚上的錢。':'先付 '+nt(q.need)+'，傍晚結算 '+nt(q.evening)+'。'));
+ if(at===cycleHost(s)&&s.sceneRound===s.round)out.push(action('close',q.short?'確認無法付款，結束本局':'繳清早帳，結算本週',q.short?'早上仍差 '+nt(q.short)+'。不會先領晚上的錢。':'先付 '+nt(q.need)+'，傍晚結算 '+nt(q.evening)+'。'));
+ if(s.round===2&&at==='bread'&&!s.business)out.push(action('record','幫宜君把出貨簿對清楚','這週不領現領短班的工錢；孟叔之後談合夥時，每週少拿 NT$200。'));
  if(at==='bread'&&!s.business)out.push(action('work','接宜君的現領短班','立刻入帳 NT$2,200；這一週不再接受其他工作或改約。',s.lockUntil>=s.round?'你承諾獨家出貨，這週沒有空班。':''));
  if(at==='grocery'){
   if(!s.lean&&!s.pivoted&&!s.business)out.push(action('cut','縮攤，降低之後的固定成本','現在付 NT$1,200 整理；本週起固定成本 NT$2,600，傍晚本業收入會下降。',s.cash<1200?'現金不足。':''));
-  if(!s.sold&&!s.business)out.push(action('sell','出清設備救急','一次性現領 NT$4,200；之後每週本業收入減 NT$350。不能反覆賣。'));
  }
+ if((at==='grocery'||at==='shop'&&s.round===3)&&!s.sold&&!s.business)out.push(action('sell','出清設備救急','一次性現領 NT$4,200；之後每週本業收入減 NT$350。不能反覆賣。'));
  if(at==='market'&&!s.funding){
   const loan=loanOffer(s);
   if(loan)out.push(action('borrow','借新錢補今天的缺口','本金 '+nt(loan.gross)+'，先扣 '+nt(loan.fee)+'，實拿 '+nt(loan.net)+'；第 '+(s.offset+loan.due)+' 週早上還 '+nt(loan.repay)+'（含利息 '+nt(loan.interest)+'）。'+(loan.premium?'循環續借使這次利息多 '+nt(loan.premium)+'。':'')));
@@ -124,7 +131,7 @@ export function cycleActions(s,at){
    action('deposit','少賺一點，換今天先收訂金','今天先收 '+nt(o.advance)+' 並付 '+nt(o.cost)+'；'+o.lag+' 週後傍晚收 '+nt(o.net-o.advance)+'。對方要求接下來 '+o.exclusive+' 週優先交件，不能兼接短班。',s.cash+o.advance<o.cost?'訂金仍不夠墊貨。':''));
   if(s.plan.agenda.includes('partner')&&s.shareUntil<s.round){
    const p=partnerTerms(s);
-   out.push(action('partner','讓合夥人先出週轉金','今天拿 '+nt(p.cash)+'；本週起連三週各少分 '+nt(p.share)+'，兩週後再分給對方 '+nt(p.tail)+'。'+(p.share>950?'他看到你已有續借紀錄，這次提高分潤。':'')));
+   out.push(action('partner','讓合夥人先出週轉金','今天拿 '+nt(p.cash)+'；本週起連三週各少分 '+nt(p.share)+'，兩週後再分給對方 '+nt(p.tail)+'。'+(s.renewals>=2?'他看到續借紀錄，要求更多分潤。':'')+(s.recordHelp?'他也記得你核過出貨簿，願意每週少拿 NT$200。':'')));
   }
   if(s.plan.agenda.includes('delay')&&resource(s,s.plan.delayId))out.push(action('delay','同意客戶晚兩週結款','今天的這筆尾款改為兩週後領，客戶多給 NT$650。拒絕不必操作，可照原約收款。'));
  }
@@ -177,6 +184,7 @@ function advance(s,at,id){
   const i=factorable(s);
   return book({...s,funding:id,invoices:s.invoices.filter(v=>v.id!==i.id)},'折價早收｜'+i.label,Math.floor(i.amount*.74));
  }
+ if(id==='record')return say({...s,business:id,recordHelp:true},'你幫宜君核完出貨簿。她請你把一起核過的那一頁帶給孟叔。');
  if(id==='work')return book({...s,business:id},'現領短班',2200);
  if(id==='cut')return say(book({...s,lean:true,business:id},'縮攤調整費',-1200),'你減少了每週固定成本，未來也放棄一部分營業額。');
  if(id==='sell')return book({...s,sold:true,business:id},'一次性設備現領款',4200);
@@ -204,7 +212,7 @@ export function cyclePreview(s,at,id){
  return cycleApply(s,at,id);
 }
 export function cycleStops(s){
- return [['market','小岑・週轉與帳期'],['bread','宜君・現領短班'],['grocery','阿秀・調整本業'],['park','孟叔・客戶與合夥條件']]
+ return [['market','小岑・週轉與帳期'],['bread','宜君・現領短班'],['grocery','阿秀・調整本業'],['park','孟叔・客戶與合夥條件'],['shop','阿哲・出清設備']]
   .filter(([at])=>cycleActions(s,at).length);
 }
 export function cashCalendar(s){
@@ -233,4 +241,12 @@ export function cycleRescues(s){
   return short<gap?[{spot,place,id:a.id,title:a.title,short}]:[];
  })).sort((a,b)=>a.short-b.short||rescueOrder.indexOf(a.id)-rescueOrder.indexOf(b.id));
 }
-export const cycleGoal=s=>s.ended?null:cycleRescues(s)[0]?.spot||'home';
+export function cycleStep(s){
+ if(s.ended)return {spot:null,kind:'ended'};
+ const spot=cycleHost(s);
+ if(s.nextCheckpoint)return {spot,kind:'checkpoint'};
+ if(s.sceneRound!==s.round)return {spot,kind:'story'};
+ const option=cycleRescues(s)[0];
+ return option?{spot:option.spot,kind:'rescue'}:{spot,kind:'settle'};
+}
+export const cycleGoal=s=>cycleStep(s).spot;

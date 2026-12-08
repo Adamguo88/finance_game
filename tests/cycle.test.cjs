@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {startCycle,cycleQuote,cycleActions,cycleApply,cyclePreview,loanOffer,weekOf,cashCalendar}=require('../src/domain/market-cycle.js');
-const act=(s,at,id)=>{const n=cycleApply(s,at,id);assert.ok(n,`${at}/${id}/${s.round}`);return n;};
+const {startCycle,cycleQuote,cycleActions,cycleApply,cyclePreview,loanOffer,weekOf,cashCalendar,cycleHost,cycleMeet}=require('../src/domain/market-cycle.js');
+const act=(s,at,id)=>{if(at==='home'){at=cycleHost(s);s=cycleMeet(s,at);}const n=cycleApply(s,at,id);assert.ok(n,`${at}/${id}/${s.round}`);return n;};
 const close=s=>act(s,'home','close');
 const ready=s=>s.nextCheckpoint?act(s,'home','continue'):s;
 
@@ -111,10 +111,12 @@ test('後期合夥案先給現金，但跨週排分潤；壓力組合增加且�
  assert.equal(cycleApply(p,'park','partner'),null);
 });
 
-test('第一週不足時，主線先導航到真能補款的 NPC，補足後才導回林姨',()=>{
+test('第一週不足時，主線先導航到真能補款的 NPC，補足後才導回本週的劇情人物',()=>{
  const {cycleGoal,cycleRescues}=require('../src/domain/market-cycle.js');
  for(const opening of ['gap','spiral']){
-  const s=startCycle(opening,{seed:7});
+  const initial=startCycle(opening,{seed:7});
+  assert.equal(cycleGoal(initial),'grocery');
+  const s=cycleMeet(initial,'grocery');
   const before=JSON.stringify(s);
   const ways=cycleRescues(s);
   assert.equal(cycleGoal(s),'market');
@@ -123,7 +125,7 @@ test('第一週不足時，主線先導航到真能補款的 NPC，補足後才�
   assert.equal(ways.find(x=>x.id==='work').short,1800);
   assert.equal(JSON.stringify(s),before);
   const funded=act(s,ways[0].spot,ways[0].id);
-  assert.equal(cycleGoal(funded),'home');
+  assert.equal(cycleGoal(funded),'grocery');
   assert.deepEqual(cycleRescues(funded),[]);
   assert.equal(close(funded).ended,null);
  }
@@ -131,4 +133,35 @@ test('第一週不足時，主線先導航到真能補款的 NPC，補足後才�
  assert.equal(givenUp.ended,'failed');
  assert.equal(cycleGoal(givenUp),null);
  assert.deepEqual(cycleRescues({...startCycle('spiral'),nextCheckpoint:true}),[]);
+});
+
+test('故事先走五位 NPC，不再每回合找同一人；核對出貨簿降低後續分潤',()=>{
+ const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ let s=startCycle('gap',{cash:22000,seed:7,profile:'coop'});
+ const people=[];
+ for(let r=1;r<=5;r++){
+  const npc=cycleHost(s);
+  people.push(cycleEpisode(s).name);
+  assert.equal(cycleApply(s,npc,'close'),null);
+  assert.equal(cycleApply(s,'home','close'),null);
+  s=cycleMeet(s,npc);
+  if(r===2){
+   s=act(s,'bread','record');
+   assert.equal(cycleApply(s,'bread','work'),null);
+  }
+  if(r===4){
+   assert.match(cycleEpisode(s).lead,/宜君/);
+   const earned=cycleQuote(s).earned;
+   s=act(s,'park','partner');
+   assert.equal(s.shareRate,750);
+   assert.equal(earned-cycleQuote(s).earned,750);
+  }
+  s=close(s);
+ }
+ assert.deepEqual(people,['阿秀','宜君','阿哲','孟叔','美伶']);
+ assert.equal(s.nextCheckpoint,true);
+ s=ready(s);
+ const later=new Set();
+ for(let i=0;i<10;i++){later.add(cycleHost(s));s=ready(close(s));}
+ assert.ok(later.size>=3);
 });

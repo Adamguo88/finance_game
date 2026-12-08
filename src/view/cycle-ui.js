@@ -1,4 +1,5 @@
-import {cashCalendar,cycleActions,cyclePreview,cycleQuote,cycleRescues,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
+import {cycleEpisode} from '../domain/cycle-episodes.js';
+import {cashCalendar,cycleActions,cycleHost,cyclePreview,cycleQuote,cycleRescues,cycleStep,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const moneyCycle=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
 const m=moneyCycle;
@@ -48,18 +49,24 @@ function rescueCard(s,routes){
 export function renderCycle(s,at,name,person,id){
  const q=cycleQuote(s), ended=!!s.ended, checkpoint=s.nextCheckpoint&&!ended;
  const actions=cycleActions(s,at),selected=actions.find(a=>a.id===id&&!a.reason);
- const routes=at==='home'?cycleRescues(s):[];
- const dropping=q.short>0&&at==='home'&&selected?.id==='close';
+ const episode=cycleEpisode(s), host=cycleHost(s), task=cycleStep(s);
+ const routes=at===host?cycleRescues(s):[];
+ const dropping=q.short>0&&selected?.id==='close';
  const normal=routes.length?actions.filter(a=>a.id!=='close'):actions;
  const displayWeek=checkpoint?weekOf(s)-1:weekOf(s);
  const headline=ended?(s.ended==='retired'?'你收起這季的帳本':'這一次，付款沒有撐過早上'):
-  checkpoint?'季末結算':at==='home'?'林姨的到期帳單':at==='market'?'小岑的週轉條件':at==='park'?'誰願意先讓一步？':at==='bread'?'能現領的班':'先讓本業撐住';
+  checkpoint?'季末結算':at===host?episode.title:at==='home'?'林姨的到期帳單':at==='market'?'小岑的週轉條件':at==='park'?'誰願意先讓一步？':at==='bread'?'能現領的班':'先讓本業撐住';
  const header='<div class="riskHead market-head"><div><p class="kicker">續季經營・'+esc(openings[s.opening].title)+'｜第 '+displayWeek+' 週</p><h2 tabindex="-1">'+headline+'</h2></div><button class="back" id="cycle-close">收起</button></div>';
  if(ended)return header+
   (s.ended==='failed'?'<div class="market-outcome short"><b>早上短缺 '+m(q.short)+'</b><p>傍晚可收 '+m(q.evening)+'，但這一局沒等到。'+(q.interest>Math.max(0,q.operating)?'這次到期利息 '+m(q.interest)+'，已超過本業例行淨流可負擔的金額。':'')+'</p></div>':
    '<div class="market-outcome"><b>收隊時現金 '+m(s.cash)+'</b><p>仍欠 '+m(q.owed)+'。這是結束遊玩，未清款沒有一筆勾銷。</p></div>')+
   diary(s)+liabilities(s)+'<div class="choices"><button id="cycle-replay">用相同條件重玩續季</button><button id="cycle-title" class="back">回到玩法選單</button></div>';
- const context='<div class="riskNpc"><div>'+person+'</div><div><p class="kicker">'+esc(name)+'</p><p class="message">'+esc(cycleStory(s,at))+'</p></div></div>';
+ const talk=at===host
+  ?'<p class="message">'+esc(episode.lead)+'</p><p class="cycle-quote">'+esc(episode.aside)+'</p>'
+  :'<p class="message">'+esc(cycleStory(s,at))+'</p>';
+ const context='<div class="riskNpc cycle-scene"><div>'+person+'</div><div><p class="kicker">'+esc(name)+'</p>'+talk+'</div></div>';
+ const nextLink=!checkpoint&&task.spot&&task.spot!==at?'<button type="button" class="back" data-cycle-rescue="'+esc(task.spot)+'">'+
+  (task.kind==='rescue'?'去談補款方案':'去找 '+esc(episode.name)+'・'+esc(task.kind==='story'?episode.title:'本週結算'))+'</button>':'';
  return header+(checkpoint?diary(s):context)+cycleCalendar(s)+liabilities(s)+
   (!checkpoint?'<p class="riskBalance '+(q.short?'short':'')+'">'+(q.short?'今天早上缺 '+m(q.short)+'；晚款不能補早帳。':'今天早上的帳已留足。')+
     (q.interest?' 早上帳單含利息 '+m(q.interest)+'。':'')+'</p>'+
@@ -70,5 +77,6 @@ export function renderCycle(s,at,name,person,id){
    '<div class="choices">'+(dropping?'<button class="back" id="cycle-cancel">回去找補款方法</button><button class="back" id="cycle-confirm">確定結束本局</button>':'<button id="cycle-confirm">確認</button><button class="back" id="cycle-cancel">再想一下</button>')+'</div>':
    rescueCard(s,routes)+'<div class="choices riskChoices">'+normal.map(a=>'<button class="back risk-option" data-cycle-choice="'+a.id+'" '+(a.reason?'disabled':'')+'><strong>'+esc(a.title)+'</strong><small>'+esc(a.desc)+'</small>'+(a.reason?'<small class="riskReason">'+esc(a.reason)+'</small>':'')+'</button>').join('')+'</div>'+
    (routes.length?'<details class="market-clue cycle-give-up"><summary>放棄尋找補款</summary><p>如果確定不嘗試補款，才記下這一次的斷款結果。</p><button class="back" data-cycle-choice="close">先看結束本局的影響</button></details>':''))+
-  (!checkpoint&&at==='home'?'<small>每週可做一個工作／營業決定，再做一個資金決定。用紫色標記拜訪其他 NPC。</small>':'');
+  (nextLink?'<div class="choices cycle-next">'+nextLink+'</div>':'')+
+  (!checkpoint&&at===host?'<small>每週可做一個工作／營業決定，再做一個資金決定。用紫色標記拜訪其他 NPC。</small>':'');
 }
