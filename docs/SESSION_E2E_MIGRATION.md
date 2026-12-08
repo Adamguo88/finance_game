@@ -46,3 +46,7 @@
 綜合操作發現並修正財務卡移月直接套用的舊例外，全部卡牌改為設定／完整預覽／確認。已走卡牌依原事件月份選擇原人生或另建分支；提前移動時，分支建於原月與候選月兩者之前，保留待編輯草稿與父人生，原分支既有鎖定不會被解除。
 
 完整長人生、跨瀏覽器、真人理解與硬體效能另列驗收。端對端遷移與單一瀏覽器自動化通過都不替代這些項目。
+
+## 合併遠端6bd48bd的舊驗收責任
+
+遠端10筆提交均早於本chat一次性決策dc30ae0，歷史以merge父提交保留。舊baselines與branch-management／scenario-undo由session-baseline、session-branches、session-goals等現行單元與UI驗收取代；strategy-board、journey-redesign的選牌／逐型設定／焦點／尺寸責任由session-game、session-notice、workspace與逐型套件承接，不恢復import-workspace或儲存流程。共同的EditorDock展開／收合、最上層模態Escape處理及回憶錄返回入口保留。多基線持久化舊模型不與SessionGame並存；遠端設計資料與歷史契約保留。

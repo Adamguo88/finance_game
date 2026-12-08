@@ -1,4 +1,5 @@
 'use client';
+import {EditorWidthControl} from './EditorDock';
 import {MonthInput} from './MonthInput';
 import {useEffect,useRef,useState} from 'react';
 import {getReferences,type Project,type Scenario} from '@/domain/model';
@@ -22,7 +23,7 @@ export function FamilyEventEditor({candidateOnly=false,project,scenario,event,is
  const source=event.type==='incomeStart'?event.income:event.type==='expenseStart'?event.expense:null;
  const referencedId=event.type==='memberStart'?event.memberId:source?.id??(event.type==='oneOffCashflow'?event.flowId:null);
  const refs=getReferences(scenario.profile,scenario.events).filter(r=>r.ownerEventId!==event.id&&(r.targetId===referencedId||r.targetKind==='event'&&r.targetId===event.id));
- return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除家庭事件':'設定家庭事件'}><div className="familyPanel">{candidateOnly&&<p role="status">正在設定危機候選草稿：此表單確認只加入草稿。返回後仍須預覽並確認整個危機方案，才會更新目前人生。</p>}<h2>{removing?'移除':isNew?'新增':'編輯'}{eventNames[event.type]}</h2><p>{scenario.name} · 預覽不改工作；確認後套用至本局。同月建立後使用的來源，須明確選擇建立事件作為先執行關聯。完整候選會檢查有效期間與分支鎖定。</p>
+ return <section ref={modal} className="editor" role="dialog" aria-modal="true" aria-label={removing?'移除家庭事件':'設定家庭事件'}><div className="familyPanel"><EditorWidthControl/>{candidateOnly&&<p role="status">正在設定危機候選草稿：此表單確認只加入草稿。返回後仍須預覽並確認整個危機方案，才會更新目前人生。</p>}<h2>{removing?'移除':isNew?'新增':'編輯'}{eventNames[event.type]}</h2><p>{scenario.name} · 預覽不改工作；確認後套用至本局。同月建立後使用的來源，須明確選擇建立事件作為先執行關聯。完整候選會檢查有效期間與分支鎖定。</p>
  {removing?<><p>移除前需明確處理全部引用與關聯，不會一併刪除其他事件。</p>{refs.map((r,i)=><p key={i}>第 {scenario.events.find(e=>e.id===r.ownerEventId)?.month} 月 · {eventNames[scenario.events.find(e=>e.id===r.ownerEventId)!.type]}仍引用此事件／來源。</p>)}<button onClick={preview}>預覽移除影響</button></>:<form ref={form} noValidate onChange={invalidate} onSubmit={e=>{e.preventDefault();preview();}}>
  <MonthInput startAge={scenario.profile.age} minimum={(scenario.forkMonth??0)+1} defaultValue={event.month} label="發生月份"/>
  {(event.type==='memberStart'||event.type==='oneOffCashflow'||source)&&<label>名稱<input name="name" maxLength={80} defaultValue={source?.name??('name' in event?event.name:'')}/></label>}

@@ -1,4 +1,5 @@
 'use client';
+import {EditorDock} from './components/EditorDock';
 import {sourceNames as names} from './source-names';
 import {RecurringEventEditor} from './components/RecurringEventEditor';
 import {RecurringWorkspace} from './components/RecurringWorkspace';
@@ -151,6 +152,7 @@ export default function Studio(){
  {family&&<FamilyWorkspace key={epoch+':'+scenario.id} project={project} scenario={scenario} snapshot={current} returnFocus={opener.current} onClose={()=>setFamily(false)} onConfigureEducation={()=>{setFamily(false);setMode('編輯');setLibraryQuery('');setCategory('教育');setLibrary(true);}} onConfigure={()=>{setFamily(false);setMode('編輯');setLibraryQuery('');setCategory('家庭');setLibrary(true);}} onApply={apply} onLocate={m=>{closeModals();setPlaying(false);setMonth(m);}}/>}
  {profileEditor&&<ProfileEditor key={epoch+':'+scenario.id} scopeLabel="目前模擬（不修改本局起點）" project={project} scenario={scenario} onApply={apply} onClose={()=>setProfileEditor(false)} returnFocus={opener.current}/>}
  {appearanceEditor&&<AppearanceEditor project={project} scenario={scenario} onApply={apply} onClose={()=>setAppearanceEditor(false)} returnFocus={opener.current}/>}
+ {editor&&<EditorDock key={scenario.id+':'+editor.event.id}>
  {editor&&isRecurringEvent(editor.event)&&<RecurringEventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
  {editor&&isInvestmentEvent(editor.event)&&<InvestmentEventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
  {editor&&isInsuranceEvent(editor.event)&&<InsuranceEventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
@@ -159,6 +161,7 @@ export default function Studio(){
  {editor&&isPlanCard(editor.event)&&<FamilyPlanEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
  {editor&&isFamilyCard(editor.event)&&<FamilyEventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
   {editor&&isFinancialEvent(editor.event)&&<EventEditor key={epoch+':'+editor.event.id} project={project} scenario={scenario} {...editor} event={editor.event} onApply={apply} onClose={()=>setEditor(null)} returnFocus={opener.current}/>}
+ </EditorDock>}
  {library&&<EventLibrary query={libraryQuery} onQuery={setLibraryQuery} selected={librarySelection} onCategory={setCategory} initialCategory={category} currentMonth={at} scenario={scenario} onChoose={add} onClose={()=>setLibrary(false)} returnFocus={opener.current}/>}
  {inspecting&&<WorldInspector area={inspecting} snapshot={current} onClose={()=>setInspecting(null)} onConfigure={configure} onRetirement={()=>{setInspecting(null);setCareer(true);}} returnFocus={opener.current}/>}
  {memoir&&<LifeMemoir project={project} active={active} month={at} onJump={(id,m)=>{closeModals();setPlaying(false);setActive(id);setMode('體驗');setMonth(m);}} onClose={()=>setMemoir(false)} returnFocus={opener.current}/>}

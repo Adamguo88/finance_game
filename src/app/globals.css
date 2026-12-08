@@ -128,3 +128,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .housingCount{position:absolute;left:10px;top:8px;z-index:1;font-size:10px;padding:4px 8px;background:#10181de0;color:#dfbc82;border-radius:6px;pointer-events:none}
 .customCardsPanel form,.customPlayForm{width:100%!important;border:1px solid var(--border);padding:14px!important;margin:14px 0}.customCardsPanel textarea{width:100%;min-height:80px;background:#152229;border:1px solid #526872;border-radius:7px;color:var(--ink);font:inherit;padding:9px}.customCardsPanel .actions{flex-wrap:wrap}.customCardsPanel{overflow-wrap:anywhere}.customCardsPanel button{margin:5px 5px 0 0}.lifeCard .cardEffect{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.handHeading>div>button{font-size:11px;padding:4px 8px;margin-top:3px}.cardDetail .actions{flex-wrap:wrap}
 .cardDetail{max-height:720px;overflow:auto}
+/* Keep the reviewed expandable decision dock with the one-shot session editors. */
+.studio .eventDock>.editor{inset:16px 16px 16px auto;width:min(400px,calc(100vw - 32px));padding:0;background:transparent;display:block;overflow:hidden}
+.studio .eventDock>.editor>div{width:100%;height:100%;max-height:100%;overflow:auto;padding:18px}
+.studio .eventDock.isExpanded>.editor{width:min(880px,calc(100vw - 32px))}
+.studio .eventDock .editorWidthControl{position:sticky;top:0;float:right;z-index:2;background:#202d33;margin:0 0 10px 8px}
+@media(max-width:700px){.studio .eventDock>.editor,.studio .eventDock.isExpanded>.editor{inset:8px;width:auto}.studio .eventDock>.editor>div{max-height:100%}}

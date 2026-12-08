@@ -1,0 +1,58 @@
+{
+  "welcome": {
+    "draftId": "b4fca53e-b8b1-4ba9-a7ab-55688a394514",
+    "title": "遊戲入口：開始與繼續",
+    "currentVersion": 2,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-b4fca53e-b8b1-4ba9-a7ab-55688a394514",
+    "previewUrl": "https://p.superdesign.dev/draft/b4fca53e-b8b1-4ba9-a7ab-55688a394514"
+  },
+  "baseline": {
+    "draftId": "b59a4532-163b-48fb-907d-fc6721ecbdd0",
+    "title": "真實資料：基線與分項",
+    "currentVersion": 2,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-b59a4532-163b-48fb-907d-fc6721ecbdd0",
+    "previewUrl": "https://p.superdesign.dev/draft/b59a4532-163b-48fb-907d-fc6721ecbdd0"
+  },
+  "setup": {
+    "draftId": "2cc87a49-a7a9-48b7-a4ee-127e03f658a8",
+    "title": "建立模擬：來源與五步確認",
+    "currentVersion": 2,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-2cc87a49-a7a9-48b7-a4ee-127e03f658a8",
+    "previewUrl": "https://p.superdesign.dev/draft/2cc87a49-a7a9-48b7-a4ee-127e03f658a8"
+  },
+  "history": {
+    "draftId": "a48ec3e3-d40f-42c9-901b-a4bb4559894d",
+    "title": "人生歷程：時間與決策來源",
+    "currentVersion": 2,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-a48ec3e3-d40f-42c9-901b-a4bb4559894d",
+    "previewUrl": "https://p.superdesign.dev/draft/a48ec3e3-d40f-42c9-901b-a4bb4559894d"
+  },
+  "parallel": {
+    "draftId": "052e1126-3bf9-4aa3-a293-a522215f7b8c",
+    "title": "平行人生：兩種選擇比較",
+    "currentVersion": 2,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-052e1126-3bf9-4aa3-a293-a522215f7b8c",
+    "previewUrl": "https://p.superdesign.dev/draft/052e1126-3bf9-4aa3-a293-a522215f7b8c"
+  },
+  "storage-settings": {
+    "draftId": "19a3716a-d28b-43a4-b7a8-21645b0ad59e",
+    "title": "存檔與設定：保存及替換保護",
+    "currentVersion": 2,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-19a3716a-d28b-43a4-b7a8-21645b0ad59e",
+    "previewUrl": "https://p.superdesign.dev/draft/19a3716a-d28b-43a4-b7a8-21645b0ad59e"
+  },
+  "board": {
+    "draftId": "2ea1e50b-42e8-40a3-837d-82cbcf36ae30",
+    "title": "Life Studio - Immersive Strategy Board",
+    "currentVersion": 5,
+    "projectUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb",
+    "nodeUrl": "https://superdesign.dev/teams/56b04995-c825-48bf-8816-ae4226816a7c/projects/38cafe06-c5ee-4629-a973-c5913a8296fb?node=draft-variant-2ea1e50b-42e8-40a3-837d-82cbcf36ae30",
+    "previewUrl": "https://p.superdesign.dev/draft/2ea1e50b-42e8-40a3-837d-82cbcf36ae30"
+  }
+}
