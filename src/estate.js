@@ -11,6 +11,8 @@ const estateKinds={
  tower:{label:'出租公寓大樓',nextLabel:'複合住宅大樓',prep:38000,build:68000,duration:4320,rent:19300,hold:4600,upgrade:60000,upgradeDuration:5760,upgradeRent:8700,upgradeHold:2300,addedValue:125000,upgradeValue:71000,damage:43000,upgradeDamage:17000,marketDays:3},
  development:{label:'建商住宅案',nextLabel:'整棟建案',prep:47000,build:88000,duration:5760,rent:0,hold:5100,upgrade:78000,upgradeDuration:7200,upgradeRent:0,upgradeHold:2600,addedValue:163000,upgradeValue:108000,damage:52000,upgradeDamage:19000,marketDays:3}
 };
+function corpRentalApi(){return typeof module!=='undefined'&&module.exports?require('./corporate.js'):{corpAction,corpEvent};}
+function tenancyApi(){return typeof module!=='undefined'&&module.exports?require('./tenancy.js'):{tenancyAction,tenancyEvent};}
 const estateMoney=n=>Math.round(n).toLocaleString('zh-TW');
 function estateRent(s,target){
  const p=s.lots[target],f=estateSites[target];
@@ -36,6 +38,7 @@ function estateInfo(s,target){
    saleValue:p.stage==='empty'?0:Math.max(0,fullValue-p.damage),rent:estateRent(s,target),
    listing:p.listing||null,upgrade:p.upgrade||null,completionAt:p.upgrade?.at??p.completionAt??null,
    nextCost:p.stage==='land'?c.prep:p.stage==='prep'?c.build:0,
+   cancelRefund:p.stage==='prep'?Math.floor(c.prep*.4):0,
    canUpgrade:ready&&level<2&&!p.damage&&!p.listing&&!p.tenant&&!p.upgrade,upgradeCost:c.upgrade};
 }
 function estateQueue(s,target,k,at,h){
@@ -44,11 +47,13 @@ function estateQueue(s,target,k,at,h){
  h.event(s,id,at,k,{target,token});return id;
 }
 function estateAction(s,key,arg,h){
- if(!['lot','build','rent','sell','upgrade','stopRent'].includes(key))return null;
+ if(!['lot','build','rent','sell','upgrade','stopRent','cancelPrep','tenantCare','tenantExtend','tenantRenew','corpSign','corpFit','corpCancel'].includes(key))return null;
  const target=(typeof arg==='object'&&arg!==null)?arg.target:arg;
  if(!Object.hasOwn(estateSites,target))return '找不到地塊。';
  const p=s.lots[target],f=estateSites[target],info=estateInfo(s,target);
  const cfg=estateKinds[info.kind];
+ const corp=corpRentalApi().corpAction(s,key,arg,h,info);
+ if(corp!==null)return corp;
  if(key==='lot'){
    if(p.stage!=='empty')return '已買下此地。';
    if(!h.spend(s,f.price))return '購地金額不夠。';
@@ -56,6 +61,16 @@ function estateAction(s,key,arg,h){
    h.say(s,'買下'+f.name+'，在地圖上可以看到。','good');return '';
  }
  if(p.listing)return '物件已掛牌，等待交割；期間不能再施工、出租或重售。';
+ if(key==='cancelPrep'){
+   if(p.stage!=='prep')return '只有付了首期、尚未開工的計畫才能取消。';
+   const refund=info.cancelRefund,revision=p.revision??0;
+   s.cash+=refund;
+   s.estateRefunds=(s.estateRefunds||0)+refund;
+   s.agenda=s.agenda.filter(e=>!(e.k==='estateHold'&&e.target===target&&e.token===revision));
+   s.lots[target]={stage:'land',damage:0,tenant:false,policy:null,revision:revision+1};
+   h.say(s,'已取消'+cfg.label+'，退回首期款 '+estateMoney(refund)+'。土地仍歸你，往後不再扣此建案持有費；已欠費用照算。','bill');
+   return '';
+ }
  if(key==='build'){
    if(p.stage!=='land'&&p.stage!=='prep')return '先買地；施工不能重複發起。';
    const kindId=arg?.kind??p.kind??'house';
@@ -74,6 +89,10 @@ function estateAction(s,key,arg,h){
      h.say(s,k.label+'已開工，'+(k.duration/h.DAY)+' 天後完工。等待期間可做其他事。','good');
    }
    return '';
+ }
+ if(!s.week&&!s.orders){
+   const result=tenancyApi().tenancyAction(s,key,arg,h,info);
+   if(result!=null)return result;
  }
  if(key==='rent'){
    if(p.stage!=='ready'||p.tenant||p.damage||p.upgrade)return '須等完工修繕，且沒有租客或施工。';
@@ -104,10 +123,12 @@ function estateAction(s,key,arg,h){
  }
 }
 function estateEvent(s,e,h){
- if(!['build','tenant','estateSale','estateHold'].includes(e.k))return false;
+ if(e.k.startsWith('corp-')&&corpRentalApi().corpEvent(s,e,h))return true;
+ if(!['build','tenant','tenant-care','estateSale','estateHold'].includes(e.k))return false;
  const p=s.lots[e.target],f=estateSites[e.target];
  if(!p||!f||(p.revision??0)!==e.token)return true;
  const info=estateInfo(s,e.target);
+ if(tenancyApi().tenancyEvent(s,e,h,info))return true;
  if(e.k==='build'){
    if(p.upgrade?.at===e.at){
      p.upgrade=null;p.level=2;s.builds++;
@@ -131,7 +152,7 @@ function estateEvent(s,e,h){
  if(e.k==='estateSale'&&p.listing?.at===e.at){
    const value=Math.max(0,p.listing.price-Math.max(0,p.damage-p.listing.damage));
    h.income(s,value);
-   s.agenda=s.agenda.filter(z=>!(z.target===e.target&&z.token===e.token&&['build','tenant','estateSale','estateHold'].includes(z.k)));
+   s.agenda=s.agenda.filter(z=>!(z.target===e.target&&z.token===e.token&&['build','tenant','tenant-care','estateSale','estateHold'].includes(z.k)));
    s.lots[e.target]={stage:'empty',damage:0,tenant:false,policy:null,revision:p.revision};
    h.say(s,'已交割，實收 '+estateMoney(value)+'。本地塊不再產生租金或持有費；舊事故與理賠紀錄保留。','good');
  }

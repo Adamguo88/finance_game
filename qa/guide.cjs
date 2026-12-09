@@ -35,7 +35,7 @@ const home=e.newState();
 for(const action of ['lot','build','build'])doIt(home,action,'high');
 A.equal(guideStep(home,'house').title,'等待完工');
 e.advance(home,home.agenda.find(x=>x.k==='build').at);
-A.equal(guideStep(home,'house').title,'掛出租招牌');
+A.equal(guideStep(home,'house').title,'選擇出租方式');
 doIt(home,'rent','high');
 A.equal(guideStep(home,'house').done,false);
 e.advance(home,home.agenda.find(x=>x.k==='tenant').at);

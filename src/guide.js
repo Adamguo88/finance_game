@@ -61,7 +61,8 @@ const {guideCards,guideStep,guideBrief}=(()=>{
    }
    if(p.upgrade)return make('等升級完工','預計 '+e.moment(p.upgrade.at)+'；背景施工會繼續。',k,3,4);
    if(p.damage)return make('修好出租屋','須先修復 '+m(p.damage)+'；損壞不會假裝有租金。',k,p.tenant?4:3,4);
-   if(!p.tenant)return make('掛出租招牌','房屋已完工。掛招牌後一週才會收到第一筆 '+m(e.estateInfo(s,k).rent)+'。',k,3,4);
+   if(!p.tenant)return make('選擇出租方式',s.week||s.orders?'房屋已完工，掛招牌一週後才收租。':'房屋已完工。委託房仲省時間；自主管理租金較高，要先做入住點交。',k,3,4);
+   if(p.lease?.mode==='direct'&&!p.lease.careDone)return make('完成入住點交','須於 '+e.moment(p.lease.careAt)+' 前完成。沒買車也可請師傅帶料。',k,4,4);
    const r=s.agenda.find(a=>a.k==='tenant'&&a.target===k);
    return make('查看租金何時入帳',r?'下次計租：'+e.moment(r.at)+'。房屋需保持可用；已排入不等於入帳。':'租客已入住，先看帳本安排周轉。',k,4,4);
  }

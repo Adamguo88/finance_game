@@ -55,6 +55,7 @@ function marketPanel(a){
  const k=ingredientMode;
  const blocked=!dutyAllowed(s,30);
  a.append(E('p',{className:'state',textContent:modes[k].name+'生食材 '+(qty(s,k)-qty(s,k,'ready'))+' 份（優選 '+qty(s,k,'premium')+'）｜冰櫃 '+qty(s)+'／72 份'+(blocked?' · 先休息再進貨。':'')}));
+ if(eqCold(s))a.append(E('p',{className:'marketNote',textContent:'自用冰櫃供電中：本次生食材保存期由兩天延長到三天。這是遊戲規則。'}));
  const choices=[];
  for(const q of ['basic','premium'])for(const n of (q==='basic'?[12,24,36]:[12,24])){
    const prem=q==='premium', cost=(prem?premiumCost(k):modes[k].cost)*n;

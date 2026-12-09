@@ -11,6 +11,11 @@ function batchValue(b){
  if(b.q==='ready')return mealApi().MEALS[b.id].cost;
  return b.q==='premium'?premiumCost(b.m):modes[b.m].cost;
 }
+const orderApi=()=>typeof module!=='undefined'&&module.exports?require('./orders.js'):{startOrders,ordersAction,ordersEvent};
+function newOrderTrial(){const s=newState();orderApi().startOrders(s);return s;}
+function orderHelpers(){return {DAY,WEEK,dutyAllowed,spend,income,settle,event,advance,duty,say,qty};}
+const carsApi=()=>typeof module!=='undefined'&&module.exports?require('./cars.js'):{carAction,carEvent};
+function carHelpers(){return {DAY,WEEK,dutyAllowed,spend,income,settle,event,advance,duty,say};}
 const mealApi=()=>typeof module!=='undefined'&&module.exports?require('./shop.js'):{MEALS,PREPARED_BUY_MINUTES,PREPARED_BATCHES};
 const cashFmt=n=>new Intl.NumberFormat('zh-TW').format(Math.round(n));
 const hh=t=>String(Math.floor((t%DAY)/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
@@ -23,7 +28,7 @@ const modes={
  dinner:{name:'晚餐',start:1050,end:1230,prep:15,staff:2400,peak:m=>m>=1080&&m<=1170},
  pm:{name:'宵夜',start:1260,end:1560,price:1150,cost:520,prep:30,staff:3800,peak:m=>m>=1290||m<=60}
 };
-const places={job:{n:'麵包坊',x:3,y:3,i:'🧺'},market:{n:'批發市場',x:8,y:3,i:'🌽'},shop:{n:'河岸攤位',x:15,y:3,i:'🍳'},cover:{n:'互助保險所',x:20,y:3,i:'☂'},low:{n:'河岸空地',x:6,y:8,i:'🌱'},high:{n:'坡地空地',x:20,y:9,i:'🏡'},hall:{n:'小鎮公所',x:12,y:8,i:'🛎'}};
+const places={job:{n:'麵包坊',x:3,y:3,i:'🧺'},market:{n:'批發市場',x:8,y:3,i:'🌽'},shop:{n:'河岸攤位',x:15,y:3,i:'🍳'},cover:{n:'互助保險所',x:20,y:3,i:'☂'},low:{n:'河岸空地',x:6,y:8,i:'🌱'},high:{n:'坡地空地',x:20,y:9,i:'🏡'},hall:{n:'小鎮公所',x:12,y:8,i:'🛎'},dealer:{n:'中古車行',i:'車'},garage:{n:'獨立檢測所',i:'驗'}};
 const newState=()=>({t:300,cash:60000,due:0,agenda:[{id:'living:1',at:WEEK+300,k:'living'},{id:'storm:1',at:WEEK+540,k:'storm'}],claims:[],damage:[],weather:0,floods:0,power:0,stock:[],shop:{leased:false,damage:0,raised:false,policy:null},lots:{low:{stage:'empty',damage:0,tenant:false,policy:null},high:{stage:'empty',damage:0,tenant:false,policy:null}},open:null,shifts:{am:null,noon:null,dinner:null,pm:null},lastSale:null,receipts:[],lastWork:0,streak:0,workDay:0,shift:null,lastShift:null,aidDay:0,aidWeek:-1,aidCount:0,restUntil:0,loan:null,payroll:0,earn:0,paid:0,builds:0,log:[{t:300,s:'你帶著 60,000 來到溪谷小鎮。今天要先打工、開攤，還是看地？',k:'news'}],seen:0});
 function say(s,txt,k='news'){s.log.unshift({t:s.t,s:txt,k});s.log=s.log.slice(0,60);}
 function event(s,id,at,k,extra={}){if(!s.agenda.some(a=>a.id===id))s.agenda.push({id,at,k,...extra});}
@@ -70,6 +75,7 @@ function broke(s,target,amount){
  const o=target==='shop'?s.shop:s.lots[target];
  if(o.damage>0)return;
  o.damage=amount;
+ if(target==='shop'){equipmentApi().eqDropCold(s);expire(s);}
  const valid=o.policy&&s.t>=o.policy.from&&s.t<o.policy.until;
  s.damage.push({id:'storm:'+s.floods+':'+target,target,amount,cover:valid?Math.min(20000,Math.max(0,amount-6000)):0,claimed:false});
  say(s,(target==='shop'?'河岸攤位':floors[target].name)+'進水，需修繕 '+cashFmt(amount)+'。尚未扣修繕費。','bad');
@@ -78,8 +84,16 @@ function estateApi(){
  return typeof module!=='undefined'&&module.exports?require('./estate.js'):
    {estateInfo,estateDamage,estateAction,estateEvent};
 }
-function estateHelpers(){return {DAY,WEEK,dutyAllowed,spend,income,settle,event,advance,duty,say};}
+function estateHelpers(){return {DAY,WEEK,dutyAllowed,spend,income,settle,event,advance,duty,say,expire};}
+function workshopApi(){return typeof module!=='undefined'&&module.exports?require('./workshop.js'):{wsAction,wsEvent};}
+function haulApi(){return typeof module!=='undefined'&&module.exports?require('./haul.js'):{haulAction,haulEvent};}
+function equipmentApi(){return typeof module!=='undefined'&&module.exports?require('./equipment.js'):{eqAction,eqEvent,eqCold,eqDropCold,eqRemove};}
 function process(s,e){
+ if(e.k.startsWith('eq-')&&equipmentApi().eqEvent(s,e,estateHelpers()))return;
+ if(e.k.startsWith('haul-')&&haulApi().haulEvent(s,e,estateHelpers()))return;
+ if(e.k.startsWith('ws-')&&workshopApi().wsEvent(s,e,estateHelpers()))return;
+ if(e.k==='car-sale'&&carsApi().carEvent(s,e,carHelpers()))return;
+ if(s.orders&&orderApi().ordersEvent(s,e,orderHelpers()))return;
  if(estateApi().estateEvent(s,e,estateHelpers()))return;
  switch(e.k){
  case 'weekHousehold':{
@@ -121,11 +135,11 @@ function forecast(s){return s.agenda.find(e=>e.k==='storm'&&e.at>=s.t&&e.at-s.t<
 function advance(s,to,stopStorm=false){
  if(to<s.t)return;
  while(true){
-   const priority=e=>e.k==='weekClose'?3:e.k==='staff-sale'||e.k==='estateSale'?2:e.k==='storm'?1:0;
+   const priority=e=>e.k==='weekClose'||e.k==='orderReport'||e.k==='ws-review'||e.k==='corp-end'?3:e.k==='corp-check'||e.k==='corp-pay'||e.k==='eq-hire-pay'||e.k==='corp-fitted'||e.k==='staff-sale'||e.k==='estateSale'||e.k==='tenant'||e.k==='tenant-care'?2:e.k==='storm'?1:0;
    const p=s.agenda.filter(e=>e.at<=to).sort((a,b)=>a.at-b.at||priority(a)-priority(b)||a.id.localeCompare(b.id))[0];
    if(!p)break;
    s.t=p.at;expire(s);s.agenda.splice(s.agenda.indexOf(p),1);process(s,p);
-   if(stopStorm&&(p.k==='storm'||p.k==='weekClose'))return;
+   if(stopStorm&&(p.k==='storm'||p.k==='weekClose'||p.k==='orderReport'))return;
  }
  s.t=to;expire(s);
 }
@@ -306,6 +320,25 @@ function action(s,key,v){
    finishWork(s,'aborted');return '';
  }
  if(s.shift)return '先完成麵包坊差事，或取消這一班。';
+ if(typeof key==='string'&&key.startsWith('car')){
+  if(s.week||s.orders)return '回到自由探索後才能進行中古車交易。';
+  const answer=carsApi().carAction(s,key,v,carHelpers());
+  if(answer!==null&&answer!==undefined)return answer;
+ }
+ if(typeof key==='string'&&key.startsWith('eq')){
+  const result=equipmentApi().eqAction(s,key,v,estateHelpers());
+  if(result!=null)return result;
+ }
+ if(typeof key==='string'&&key.startsWith('ws')){
+  const haul=haulApi().haulAction(s,key,v,estateHelpers());
+  if(haul!=null)return haul;
+  const result=workshopApi().wsAction(s,key,v,estateHelpers());
+  if(result!=null)return result;
+ }
+ if(s.orders&&key.startsWith('order')){
+  const result=orderApi().ordersAction(s,key,v,orderHelpers());
+  if(result!==null&&result!==undefined)return result;
+ }
  if(key==='wait'){if(!Number.isFinite(v)||v<s.t||v>s.t+31*DAY)return '時間不正確。';advance(s,v,true);return '';}
  if(key==='rest'){advance(s,s.t+360);s.restUntil=Math.min(s.restUntil,s.t);return '';}
  if(key==='work')return startWork(s);
@@ -320,6 +353,7 @@ function action(s,key,v){
    if(s.open)return '請先收攤，再辦理退租。';
    const repair=s.shop.damage;
    if(repair)s.due+=repair;
+   equipmentApi().eqRemove(s);expire(s);
    s.shop={leased:false,damage:0,raised:false,policy:null};
    s.agenda=s.agenda.filter(x=>x.k!=='lease');
    say(s,'已退租。未來不再扣攤租，開攤費不退。'+(repair?'現有修繕 '+cashFmt(repair)+' 列為未付。':''),'bill');return '';
@@ -346,7 +380,9 @@ function action(s,key,v){
    if(!spend(s,cost))return '手上的錢不夠配這批貨。';
    measureWeek(s,'stock',cost);
    const at=s.t;advance(s,s.t+30);duty(s,at,s.t);
-   s.stock.push({m,n,q,exp:s.t+2*DAY});say(s,'進了 '+n+' 份'+modes[m].name+(q==='premium'?'優選':'')+'食材，兩天內用掉。','bill');return '';
+   const cold=equipmentApi().eqCold(s),base=s.t+2*DAY;
+   s.stock.push({m,n,q,exp:base+(cold?DAY:0),...(cold?{coldBase:base}:{})});
+   say(s,'進了 '+n+' 份'+modes[m].name+(q==='premium'?'優選':'')+'食材，'+(cold?'冰櫃供電時可存三天。':'兩天內用掉。'),'bill');return '';
  }
  if(key==='open'||key==='hire')return openShop(s,v,key==='hire');
  if(key==='raise'){
@@ -374,7 +410,10 @@ function action(s,key,v){
    const p=v==='shop'?s.shop:s.lots[v];if(!p||!p.damage)return '地點沒有待修。';
    if(!dutyAllowed(s,120))return '先安排休息，修理需要兩小時。';
    if(!spend(s,p.damage))return '現金不足。先等入帳、上班或找其他周轉。';
-   const start=s.t;p.damage=0;advance(s,s.t+120);duty(s,start,s.t);say(s,'修好了，可以再營業或繼續出租。','good');return '';
+   const start=s.t;p.damage=0;advance(s,s.t+120);duty(s,start,s.t);
+   if(p.damage) say(s,'原有損傷已修復，但施工途中再遇暴雨，新增 '+cashFmt(p.damage)+' 待修；目前仍不能營業或出租。','bad');
+   else say(s,'修好了，可以再營業或繼續出租。','good');
+   return '';
  }
  if(key==='loan'){
    if(s.loan&&(s.loan.left>0||s.loan.late>0))return '之前的款還未清償。';
@@ -391,4 +430,4 @@ function action(s,key,v){
  return '這個行動沒有開放。';
 }
 function resale(s,v){return estateApi().estateInfo(s,v)?.saleValue??0;}
-if(typeof module!=='undefined')module.exports={newState,newWeek,action,shopTick,qty,cashFmt,hh,day,moment,nextClock,dutyAllowed,fit,weather,forecast,places,modes,floors,resale,DAY,WEEK,advance,canStartWork,nextWorkClock,getWorkState,canAid,blocksPlayer,restStatus,shiftPrep,staffFee,premiumCost,premiumPrice};
+if(typeof module!=='undefined')module.exports={newState,newWeek,newOrderTrial,action,shopTick,qty,cashFmt,hh,day,moment,nextClock,dutyAllowed,fit,weather,forecast,places,modes,floors,resale,DAY,WEEK,advance,canStartWork,nextWorkClock,getWorkState,canAid,blocksPlayer,restStatus,shiftPrep,staffFee,premiumCost,premiumPrice};

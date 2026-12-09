@@ -1,0 +1,20 @@
+#deliveryBtn{min-height:30px;background:#f4e3b7;border:1px solid #886948;color:#4d3828;border-radius:4px;padding:3px 6px;font-size:.70rem;font-weight:840;white-space:nowrap}
+#deliveryBtn:hover,#deliveryBtn:focus-visible,#deliveryBtn[data-active=true]{background:#f9db91;color:#443221}
+.deliveryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+.deliveryCard{background:#efe4c1;border:1px solid #b9a070;padding:7px;border-radius:5px;margin:5px 0;min-width:0}
+.deliveryCard[data-state=accepted]{border-left:4px solid #719567;background:#e8eac9}
+.deliveryCard[data-state=missed],.deliveryCard[data-state=cancelled]{border-left:4px solid #af7350;background:#f1e1c4}
+.deliveryCard h3{color:#405643;font-size:.92rem;line-height:1.28;overflow-wrap:anywhere}
+#action .deliveryCard p,#action .deliveryNote{font-size:.74rem;line-height:1.4;overflow-wrap:anywhere}
+#action .deliveryBridge,#action .deliveryPlaceTip{background:#f7edcd;border-left:4px solid #af8e57;padding:5px 7px;font-weight:750}
+#action .deliveryPlaceTip{font-size:.78rem;margin:3px 0 5px}
+@media(max-width:660px){
+ #deliveryBtn{min-height:34px;padding-inline:4px}
+ #game[data-menu=delivery] #overlay{max-height:min(620px,calc(100dvh - 118px))}
+}
+@media(max-width:359px){#deliveryBtn[data-active=true]{font-size:.62rem}#weekBtn{padding-inline:4px}}
+@media(min-width:367px) and (max-width:420px){
+ .topMenu{display:grid;grid-template-columns:repeat(2,44px)}
+ .topMenu button{padding:1px 3px}.topMenu span{height:17px}
+ #game #minimap{top:max(106px,calc(env(safe-area-inset-top) + 100px))}
+}

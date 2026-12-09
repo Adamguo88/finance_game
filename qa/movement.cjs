@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {passable}=require('../src/map.js');
 const {chromium}=require('playwright');
-const url=pathToFileURL(path.resolve(process.argv[2]??path.join(__dirname,'../dist/溪谷小鎮-收攤通知與系統試玩-離線試玩.html'))).href;
+const url=pathToFileURL(path.resolve(process.argv[2]??path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html'))).href;
 const pos=p=>p.locator('#world').getAttribute('data-pos');
 const stable=async(p,ms=185)=>{const a=await pos(p);await p.waitForTimeout(ms);assert.equal(await pos(p),a);};
 const opts=p=>p.locator('#action');
@@ -85,11 +85,20 @@ async function stalls(browser,errors,staff){
  await go(p,'shop');await p.locator('#action [data-key="'+(staff?'hire':'open')+'"][data-value=am]').click();
  assert.match(await p.locator('#action .saleBox strong').innerText(),/營業中/);
  await p.locator('#close').click();
- const old=await pos(p),[x,y]=old.split(',').map(Number),oldClock=await clock(p);
+ const old=await pos(p),[x,y]=old.split(',').map(Number);
  const [key,dx,dy]=[['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0]].find(([,dx,dy])=>passable(x+dx,y+dy));
+ // Sample the same trusted key event, not the gap between remote calls: a self-run stall has its own ticking sales clock.
+ await p.evaluate(()=>{
+  const read=()=>[document.querySelector('#world').dataset.pos,document.querySelector('#clock').textContent];
+  const trace=[];
+  document.addEventListener('keydown',()=>trace.push(read()),{capture:true,once:true});
+  document.addEventListener('keydown',()=>trace.push(read()),{once:true});
+  window.stallKeyTrace=trace;
+ });
  await p.keyboard.press(key);
- assert.equal(await pos(p),staff?[x+dx,y+dy].join(','):old);
- assert.equal(await clock(p),oldClock);
+ const [before,after]=await p.evaluate(()=>window.stallKeyTrace);
+ assert.equal(after[0],staff?[x+dx,y+dy].join(','):old);
+ assert.equal(after[1],before[1]);
  await p.close();
  console.log('PASS stall movement '+(staff?'allowed when staffed':'blocked when self-run'));
 }

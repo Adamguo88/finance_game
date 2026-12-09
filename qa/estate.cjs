@@ -26,7 +26,7 @@ op(s,'rent','low');err(s,'rent','low');err(s,'sell','low');err(s,'upgrade','low'
 s.lots.low.damage=18000;A.equal(estateDamage(s,'low'),0);
 h.advance(s,s.lots.low.rentAt);A.equal(s.cash,20000);
 s.lots.low.damage=0;
-h.advance(s,s.lots.low.rentAt);A.equal(s.cash,24400);
+h.advance(s,s.lots.low.rentAt);A.equal(s.cash,23520);
 op(s,'stopRent','low');err(s,'stopRent','low');
 A.equal(s.agenda.some(e=>e.k==='tenant'),false);
 }
@@ -35,12 +35,12 @@ const s=mk(300000);project(s,'high','office');A.equal(estateDamage(s,'high'),0);
 op(s,'upgrade','high');err(s,'upgrade','high');err(s,'rent','high');err(s,'sell','high');
 h.advance(s,estateInfo(s,'high').completionAt);
 A.equal(estateInfo(s,'high').level,2);A.equal(estateInfo(s,'high').rent,16400);
-op(s,'rent','high');const due=s.lots.high.rentAt;h.advance(s,due);A.equal(s.earn,16400);
+op(s,'rent','high');const due=s.lots.high.rentAt;h.advance(s,due);A.equal(s.earn,13120);
 op(s,'stopRent','high');op(s,'sell','high');const listing=s.lots.high.listing;
 A.equal(listing.at-s.t,2*DAY);err(s,'rent','high');err(s,'upgrade','high');err(s,'sell','high');
-h.advance(s,listing.at-1);A.equal(s.earn,16400);
-h.advance(s,listing.at);A.equal(s.earn,16400+listing.price);
-h.advance(s,s.t+3*WEEK);A.equal(s.earn,16400+listing.price);A(!s.agenda.length);
+h.advance(s,listing.at-1);A.equal(s.earn,13120);
+h.advance(s,listing.at);A.equal(s.earn,13120+listing.price);
+h.advance(s,s.t+3*WEEK);A.equal(s.earn,13120+listing.price);A(!s.agenda.length);
 }
 {
 const s=mk(300000);project(s,'low','tower');A.equal(estateInfo(s,'low').rent,19300);

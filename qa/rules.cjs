@@ -70,7 +70,7 @@ g.advance(s,s.agenda.find(e=>e.k==='build').at);A.equal(s.lots.low.stage,'ready'
 doIt(s,'rent','low');const due=s.agenda.find(e=>e.k==='tenant').at;
 g.advance(s,g.WEEK+540);A.equal(s.lots.low.damage,18000);
 g.advance(s,due);A.equal(s.cash,12000);doIt(s,'aid');doIt(s,'repair','low');A.equal(s.cash,0);A.equal(s.lots.low.damage,0);
-g.advance(s,s.agenda.find(e=>e.k==='tenant').at);A(s.log.some(e=>e.s.includes('租金 4,400')));
+g.advance(s,s.agenda.find(e=>e.k==='tenant').at);A(s.log.some(e=>e.s.includes('租金 3,520')));
 }
 {
 const s=g.newState();doIt(s,'loan');A(g.action(s,'loan'));A.equal(s.cash,78000);A.equal(s.earn,0);

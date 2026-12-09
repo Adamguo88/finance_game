@@ -62,7 +62,7 @@ function cashflowProject(kind,level,target){
    act(s,'rent',target);bad(s,'rent',target);bad(s,'sell',target);bad(s,'upgrade',target);
    const prior=s.earn,when=s.lots[target].rentAt;wait(s,when-1);A.equal(s.earn,prior);
    wait(s,when);
-   A.equal(s.earn,prior+(s.lots[target].damage?0:i.rent));
+   A.equal(s.earn,prior+(s.lots[target].damage?0:Math.floor(i.rent*.8)));
    act(s,'stopRent',target);A(!s.agenda.some(z=>z.target===target&&z.k==='tenant'));
  }else bad(s,'rent',target);
  act(s,'sell',target);const p=s.lots[target].listing;bad(s,'sell',target);bad(s,'rent',target);
@@ -110,18 +110,41 @@ passiveTower();
  const t1=s.agenda.find(x=>x.k==='storm').at;
  wait(s,t1);A.equal(s.shop.damage,24000);
  const t2=s.agenda.find(x=>x.k==='storm').at;
- capitalize(s,48000);wait(s,t2-60);
+ capitalize(s,76000);wait(s,t2-60);
+ const cash=s.cash,paid=s.paid;
  act(s,'repair','shop');
- A.equal(s.t,t2+60);A.equal(s.shop.damage,24000);
- A.match(s.log[0].s,/修好了/);
- console.log('KNOWN BUG: repair finishing during a second storm logs success while shop remains broken',g.moment(s.t));
+ A.equal(s.t,t2+60);A.equal(s.shop.damage,24000);A.equal(s.cash,cash-24000);A.equal(s.paid,paid+24000);
+ A.match(s.log[0].s,/施工途中再遇暴雨，新增 24,000 待修/);
+ A.equal(s.log[0].k,'bad');
+ A.deepEqual(s.damage.map(x=>x.id),['storm:1:shop','storm:2:shop']);
+ act(s,'repair','shop');A.equal(s.shop.damage,0);A.match(s.log[0].s,/修好了/);
+ console.log('repair storm race: previous repair paid once, new damage kept and reported, subsequent normal repair works');
+}
+{
+ const s=g.newState();bad(s,'cancelPrep','low');act(s,'lot','low');bad(s,'cancelPrep','low');
+ act(s,'build',{target:'low',kind:'office'});
+ A.equal(s.cash,15500);bad(s,'build','low');bad(s,'sell','low');
+ wait(s,3*WEEK+300);
+ A(s.due>0);const oldDue=s.due,oldPay=s.paid,oldEarn=s.earn;
+ const oldHold=s.agenda.find(x=>x.k==='estateHold'&&x.target==='low').at;
+ A.equal(estateInfo(s,'low').cancelRefund,9000);
+ act(s,'cancelPrep','low');A.equal(s.cash,9000);A.equal(s.due,oldDue);A.equal(s.paid,oldPay);A.equal(s.earn,oldEarn);
+ A.equal(s.estateRefunds,9000);A.equal(s.lots.low.stage,'land');A.equal(estateInfo(s,'low').cancelRefund,0);
+ bad(s,'cancelPrep','low');A.equal(s.cash,9000);A(!s.agenda.some(x=>x.k==='estateHold'&&x.target==='low'));
+ wait(s,oldHold);A.equal(s.cash,9000);A.equal(s.due,oldDue);
+ act(s,'sell','low');const close=s.lots.low.listing.at;
+ wait(s,close);A.equal(s.cash,26000);A.equal(s.lots.low.stage,'empty');A.equal(s.due,oldDue);
+ console.log('cancel prep: refund once, historic dues retained, later holding canceled, land remains tradable');
 }
 {
  const s=g.newState();act(s,'lot','low');act(s,'build',{target:'low',kind:'office'});
- A.equal(s.cash,15500);bad(s,'build','low');bad(s,'sell','low');
- wait(s,s.agenda.find(x=>x.k==='estateHold').at);
- A(s.log.some(x=>x.s.includes('每週持有費')));
- console.log('BALANCE GAP: irrevocable first installment has weekly bills, no path to cancel/liquidate, must raise second payment. cash='+s.cash);
+ act(s,'cancelPrep','low');
+ const oldWeek=s.t+WEEK;
+ act(s,'build',{target:'low',kind:'house'});act(s,'build','low');bad(s,'cancelPrep','low');
+ wait(s,oldWeek);
+ A.equal(s.lots.low.kind,'house');A.equal(s.lots.low.stage,'ready');
+ A(!s.agenda.some(x=>x.k==='estateHold'&&x.target==='low'));
+ A.equal(s.estateRefunds,9000);
 }
 {
  const s=g.newState(),c=estateKinds.development,goal=g.floors.high.price+c.prep+c.build+24000;
@@ -172,4 +195,4 @@ passiveTower();
  act(s,'repair','low');
  console.log('claim boundaries: 1 minute late = 0; exact 1-day lead = 20,000 on damage 28,000; no credit before 7 days');
 }
-console.log('PASS: all 4 building types × 2 grades × 2 elevations, recurrent rent/cost, gated repeatable 80 weeks, arrears recovery, and documented known defects reproduced.');
+console.log('PASS: all 4 building types × 2 grades × 2 elevations, recurrent rent/cost, gated repeatable 80 weeks, arrears recovery, and repair and cancellation regressions.');

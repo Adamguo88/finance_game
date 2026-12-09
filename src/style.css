@@ -57,3 +57,12 @@
 @media(max-width:366px){#game #minimap{top:max(106px,calc(env(safe-area-inset-top) + 100px))}.topMenu{display:grid;grid-template-columns:repeat(2,44px)}.topMenu button{padding:1px 3px}.topMenu span{height:17px}}
 
 .bagGrid > :only-child{grid-column:1/-1}
+
+.tenancyCard{margin:8px 0;overflow-wrap:anywhere}.tenancyCard strong{display:block;color:#254038}.tenancyCard small{display:block;margin-top:5px;line-height:1.4}
+
+.topMenu button[data-due=true]{position:relative}.topMenu button[data-due=true]::after{content:'';position:absolute;right:4px;top:4px;width:7px;height:7px;border:1px solid #77330d;border-radius:50%;background:#ffd06f;pointer-events:none}
+
+.workshopJobActions{margin-top:6px}.workshopJobActions button{min-height:42px}
+
+.corpFlow summary{cursor:pointer;font-weight:760;color:inherit}
+.corpFlow[open] summary{margin-bottom:8px}

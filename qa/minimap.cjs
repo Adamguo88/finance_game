@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..'),workspace=path.dirname(root);
 const playwright=()=>{for(const mod of ['playwright','playwright-core',path.join(workspace,'finance-game-integration/node_modules/playwright-core')]){try{return require(mod);}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}}throw Error('Install Playwright or playwright-core to run browser QA.');};
-const {chromium}=playwright(),target=process.argv[2]??path.join(root,'dist','溪谷小鎮-收攤通知與系統試玩-離線試玩.html'),url=pathToFileURL(path.resolve(target)).href;
+const {chromium}=playwright(),target=process.argv[2]??path.join(root,'dist','溪谷小鎮-市場設備行-離線試玩.html'),url=pathToFileURL(path.resolve(target)).href;
 assert.ok(fs.existsSync(target),'Build the current offline HTML before running QA');
 const intersects=(a,b)=>a&&b&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
 (async()=>{
@@ -17,7 +17,8 @@ const intersects=(a,b)=>a&&b&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height
    assert.equal(await toggle.getAttribute('aria-expanded'),String(expanded));assert.equal(await body.isVisible(),expanded);
    if(!expanded)await toggle.click();
    assert.equal(await body.isVisible(),true);
-   assert.equal(await body.locator('[data-mini-slot]').count(),7);
+   assert.equal(await body.locator('[data-mini-slot]').count(),9);
+   assert.equal(await body.locator('[data-mini-slot=dealer], [data-mini-slot=garage]').count(),2);
    assert.equal(await body.locator('svg').getAttribute('viewBox'),'0 0 31 22');
    for(const selector of ['.topMenu','#lessonBar','#guideBtn','.hud','.pad','#interact'])assert.ok(!intersects(await page.locator('#minimap').boundingBox(),await page.locator(selector).boundingBox()),'Mini-map overlaps '+selector+' @ '+width+'x'+height);
    const readPosition=()=>body.locator('.mini-player').getAttribute('transform');

@@ -7,14 +7,14 @@ const names={empty:'待售',land:'我的空地',prep:'首期已付',build:'施�
 const pad={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
 const km={ArrowUp:pad.u,ArrowLeft:pad.l,ArrowDown:pad.d,ArrowRight:pad.r,w:pad.u,a:pad.l,s:pad.d,d:pad.r};
 const option=(title,hint,key,v,enabled=true,style='')=>({title,hint,key,v,enabled,style});
-const travel=(id)=>option('去 '+places[id].n,'步行不消耗遊戲時間。','travel',id,true,'primary');
+const travel=(id)=>option('去 '+nameOf(id),'步行不消耗遊戲時間。','travel',id,true,'primary');
 const toward=(h,t)=>option(t+' '+hh(nextClock(s,h)),moment(nextClock(s,h))+'；途中照樣處理事件。','wait',nextClock(s,h));
 const money=cashFmt;
 const selfBusy=()=>blocksPlayer(s);
 const townStatus=()=>getWorkState(s)?'你在麵包坊上班':s.open?.staff?'員工顧攤，你可自由行動':'你可以自由行動';
-const tags={job:['工作委託','clerk'],market:['熟食與備料','neighbor'],shop:['24H 開店','service'],cover:['保障與理賠','agent'],hall:['小鎮事務','bookkeeper'],low:['地產','broker'],high:['地產','broker']};
-const pinTags={job:'工',market:'貨',shop:'攤',cover:'保',hall:'所',low:'地',high:'地'};
-function nameOf(k){if(k==='shop'&&s.shop.leased)return '我的攤位'; if(floors[k]&&s.lots[k].stage==='ready'){const kind=s.lots[k].kind;return !kind||kind==='house'?(k==='low'?'河岸屋':'坡地屋'):(k==='low'?'河岸':'坡地')+(estateKinds[kind]?.label||'大樓');}return places[k].n;}
+const tags={job:['工作委託','clerk'],market:['熟食與備料','neighbor'],shop:['24H 開店','service'],cover:['保障與理賠','agent'],hall:['小鎮事務','bookkeeper'],low:['地產','broker'],high:['地產','broker'],dealer:['車況與交易','mediator'],garage:['第三方檢測','doctor']};
+const pinTags={job:'工',market:'貨',shop:'攤',cover:'保',hall:'所',low:'地',high:'地',dealer:'車',garage:'驗'};
+function nameOf(k){if(s.orders&&k==='hall')return '公所・學校收貨'; if(s.orders&&k==='shop'&&!s.shop.leased)return '河岸・夜市收貨'; if(k==='shop'&&s.shop.leased)return '我的攤位'; if(floors[k]&&s.lots[k].stage==='ready'){const kind=s.lots[k].kind;return !kind||kind==='house'?(k==='low'?'河岸屋':'坡地屋'):(k==='low'?'河岸':'坡地')+(estateKinds[kind]?.label||'大樓');}return places[k].n;}
 
 function saleBlock(){
  const t=E('div',{className:'saleBox'});
@@ -32,8 +32,15 @@ function placeOptions(a,active){
   state('等時間與接班都沒有薪水，錯過的班不補發。');
   const next=nextWorkClock(s);
   opts=[canStartWork(s)?option('接早班','占用 3 小時。先在麵包坊取貨。','work',null,true,'primary'):next!==null?option('等下一個排班：'+moment(next),'只推進時鐘，不會領錢。','wait',next):option('今天不開放接班','可先到公所做備援工作。','noop',null,false),travel('hall')];
+ }else if(active==='garage'&&workshopOpen&&!s.week&&!s.orders){
+  return workshopPanel(a);
+ }else if(active==='dealer'||active==='garage'){
+  const parts=active==='dealer'&&!s.week&&!s.orders?workshopParts(a):[];
+  const open=active==='garage'&&!s.week&&!s.orders?[option('去隔壁志偉修車廠','可接手、合夥或只接代修；仍是本局現金。','wsOpen',null,true,'primary')]:[];
+  return [...parts,...open,...carPlace(a,active)];
  }else if(active==='market'){
-  return marketPanel(a);
+  if(eqOpen&&s.gear&&!s.week&&!s.orders)return eqPanel(a);
+  return [...eqEntry(),...marketPanel(a)];
  }else if(active==='shop'){
   explain('開門後客人會走過來，時鐘每半小時推進。碰到食材售完、天氣變差或臨時關門，實際收入都會跟著變。');
   if(s.open){
@@ -58,12 +65,13 @@ function placeOptions(a,active){
    if(!s.shop.raised)opts.push(option('加高收納｜4,500','使用 2 小時。下次淹水的示例修繕費從 24,000 減到 12,000。','raise',null,s.cash>=4500&&dutyAllowed(s,120)));
    opts.push(travel('market'));
   }
+  if(s.shop.leased&&!s.open)opts.push(...eqShop(a));
   if(s.shop.leased&&!s.open)opts.push(option('退租攤位','停止往後的攤租；開攤費不退，未修的損失仍列欠款。','release',null));
  }else if(['low','high'].includes(active)){
   const k=active,p=s.lots[k],v=floors[k],i=estateInfo(s,k);
   const mode=estateKinds[i.kind]||estateKinds.house;
   explain(k==='low'?'河岸地便宜、人潮多；同一場暴雨會影響這區的建築。':'坡地成本高一點，但可避開這次河岸積水。');
-  state((i.kind?i.label+' Lv.'+i.level+'｜':'')+(names[p.stage]||p.stage)+(i.tenant?' · 出租中':'')+(i.damage?' · 待修 '+money(i.damage):''));
+  state((i.kind?i.label+' Lv.'+i.level+'｜':'')+(names[p.stage]||p.stage)+(i.tenant?(p.corp?.status==='setup'||p.corp?.status==='fitting'?' · 等待企業驗收':p.lease?.mode==='direct'&&!p.lease.careDone?' · 等待點交':' · 出租中'):'')+(i.damage?' · 待修 '+money(i.damage):''));
   if(i.listing){
     const ev=s.agenda.find(e=>e.target===k&&String(e.k).includes('sale'));
     const at=i.listing.at??ev?.at,quote=i.listing.amount??i.listing.price??i.saleValue;
@@ -77,9 +85,12 @@ function placeOptions(a,active){
   }else{
     if(p.stage==='empty')opts.push(option('買下空地｜'+money(v.price),'買了只是空地。用途、成本和能否出租由你決定。','lot',k,s.cash>=v.price,'primary'));
     if(p.stage==='land')for(const [kind,def] of Object.entries(estateKinds)){
-      opts.push(option('開建 '+def.label+'｜'+money(def.prep),'首期 '+money(def.prep)+'，第二期 '+money(def.build)+'。'+(kind==='development'?'整棟待售，不用靠租金。':'完工後可收租或整棟出售。'),'build',{target:k,kind},s.cash>=def.prep&&dutyAllowed(s,60),kind==='house'?'primary':''));
+      opts.push(option('開建 '+def.label+'｜'+money(def.prep),'總工程款 '+money(def.prep+def.build)+'（首期 '+money(def.prep)+'、第二期 '+money(def.build)+'）；未含地價。'+(s.cash<def.prep+def.build?' 現金不足以一次備齊兩期。':'')+(kind==='development'?'整棟待售，不用靠租金。':'完工後可收租或整棟出售。'),'build',{target:k,kind},s.cash>=def.prep&&dutyAllowed(s,60),kind==='house'?'primary':''));
     }
-    if(p.stage==='prep')opts.push(option('付第二期並開工｜'+money(i.nextCost),'付清後排入施工；可以離開做別的。','build',{target:k,kind:i.kind},s.cash>=i.nextCost&&dutyAllowed(s,60),'primary'));
+    if(p.stage==='prep'){
+      opts.push(option('付第二期並開工｜'+money(i.nextCost),'付清後排入施工；可以離開做別的。','build',{target:k,kind:i.kind},s.cash>=i.nextCost&&dutyAllowed(s,60),'primary'));
+      opts.push(option('取消首期建案｜退 '+money(i.cancelRefund),'首期其餘款項不退。停止未來持有費，保留空地，可另選建案或掛牌出售。','cancelPrep',k,true,'destructive'));
+    }
     if(p.stage==='build'){
       const at=i.completionAt??s.agenda.find(x=>x.k==='build'&&x.target===k)?.at;
       if(at!=null)opts.push(option('等到完工',moment(at)+'；施工期間可先上班或休息。','wait',at));
@@ -87,13 +98,17 @@ function placeOptions(a,active){
     if(i.damage)opts.push(option('修理｜'+money(i.damage),'修好才能正常使用或收租。','repair',k,s.cash>=i.damage,'primary'));
     if(p.stage==='ready'&&!i.damage){
       if(i.canUpgrade&&!i.tenant)opts.push(option('升級 '+i.label+'｜'+money(i.upgradeCost),'施工後樓層與收益會變；不會當下完成。','upgrade',k,s.cash>=i.upgradeCost&&dutyAllowed(s,60),'primary'));
-      if(!i.tenant&&i.rent>0)opts.push(option('掛出租招牌','第一筆 '+money(i.rent)+'／週不會現在入帳。','rent',k,true,'primary'));
-      if(i.tenant)opts.push(option('停止出租','先結束租用，才能升級或整棟掛牌。','stopRent',k));
+      if((s.week||s.orders)&&!i.tenant&&i.rent>0)opts.push(option('掛出租招牌','第一筆 '+money(i.rent)+'／週不會現在入帳。','rent',k,true,'primary'));
+      if((s.week||s.orders)&&i.tenant)opts.push(option('停止出租','先結束租用，才能升級或整棟掛牌。','stopRent',k));
     }
-    const rentDue=i.tenant&&!i.damage?s.agenda.find(e=>e.k==='tenant'&&e.target===k):null;
+    if(!s.week&&!s.orders&&p.stage==='ready'){
+      opts.push(...(corpPanel(a,k,i)||[]));
+      if(!p.corp&&(!i.damage||i.tenant))opts.push(...(tenantOptions(a,k,i)||[]));
+    }
+    const rentDue=(s.week||s.orders)&&i.tenant&&!i.damage?s.agenda.find(e=>e.k==='tenant'&&e.target===k):null;
     if(rentDue)opts.push(option('等到下筆租金',moment(rentDue.at)+'；天災途中會先停。','wait',rentDue.at));
     if(['land','ready'].includes(p.stage)&&!i.tenant)opts.push(option(p.stage==='land'?'掛牌賣地｜'+money(i.saleValue):'整棟掛牌出售｜'+money(i.saleValue),'不是即時變現；交割才入帳，先確認你能等。','sell',k));
-    if(p.stage==='ready')state(i.label+' Lv.'+i.level+(i.rent?'｜租金 '+money(i.rent)+'／週':'｜只作整棟出售')+'｜維護 '+money(i.hold||0)+'／週');
+    if(p.stage==='ready')state(i.label+' Lv.'+i.level+(i.rent?'｜基準租金 '+money(i.rent)+'／週':'｜只作整棟出售')+'｜維護 '+money(i.hold||0)+'／週');
   }
  }else if(active==='cover'){
   explain('試玩保障：淹水直接損失減自負額 6,000、最高 20,000。不是營收補貼。投保隔天生效，申請後一週撥款。');
@@ -122,7 +137,31 @@ function btn(x){
  b.append(document.createTextNode(x.title));if(x.hint)b.append(E('small',{textContent:x.hint}));
  b.dataset.key=x.key;
  if(typeof x.v==='string')b.dataset.value=x.v;
+ if(x.v&&typeof x.v==='object'&&x.v.target&&['rent','tenantCare'].includes(x.key)){
+  b.dataset.value=x.v.target;
+  if(x.v.mode)b.dataset.mode=x.v.mode;
+  if(x.v.route)b.dataset.route=x.v.route;
+ }
+ if(x.key.startsWith('eq')&&x.v?.id)b.dataset.value=x.v.id;
+ if(x.key.startsWith('corp')&&x.v){
+  if(x.v.target)b.dataset.value=x.v.target;
+  if(x.v.mode)b.dataset.mode=x.v.mode;
+  if(x.v.by)b.dataset.by=x.v.by;
+ }
  if(x.key==='buyMeal'){b.dataset.value=x.v.id;b.dataset.qty=x.v.n;}
+ if(x.key.startsWith('ws')&&x.v&&typeof x.v==='object'){
+  if(x.v.id)b.dataset.value=x.v.id;
+  if(x.v.terms)b.dataset.terms=x.v.terms;
+  if(x.v.by)b.dataset.by=x.v.by;
+ }
+ if(x.key.startsWith('car')&&x.v&&typeof x.v==='object'){
+  if(x.v.id)b.dataset.value=x.v.id;
+  if(x.v.part)b.dataset.part=x.v.part;
+  if(x.v.kind)b.dataset.kind=x.v.kind;
+ }
+ if(x.key.startsWith('order')&&x.v&&typeof x.v==='object'){
+   if(x.v.id)b.dataset.value=x.v.id;if(x.v.route)b.dataset.route=x.v.route;if(x.v.n)b.dataset.qty=x.v.n;
+ }
  b.onclick=()=>perform(x.key,x.v);
  return b;
 }
@@ -198,6 +237,12 @@ function followLesson(){
 }
 
 function stat(){
+ if(deliveryTrip&&deliveryDisplay){
+  $('clock').textContent=hh(deliveryDisplay.time);$('balance').textContent=money(deliveryDisplay.cash);
+  const o=$('objective');o.hidden=false;
+  o.textContent='配送中｜'+deliveryDisplay.route+' → '+nameOf(walkTo)+'（'+moment(s.t)+' 到貨）';
+  return;
+ }
  $('dateText').textContent='第 '+day(s.t)+' 天 · 週'+['一','二','三','四','五','六','日'][(day(s.t)-1)%7];
  $('clock').textContent=hh(s.t);$('balance').textContent=money(s.cash);
  const f=forecast(s),news=weekNews(s);
@@ -205,18 +250,35 @@ function stat(){
  $('weekBtn').textContent=s.week?(s.week.report?'看七天結算':day(s.t)>7?'營運週・待結算':'營運週・第 '+day(s.t)+' 天'):'七天營運週';
  $('weekBtn').dataset.active=String(!!s.week&&!s.week.report);
  $('where').textContent=active?nameOf(active):'溪谷街區 · 自由養成';
- const x=getWorkState(s),o=$('objective');o.hidden=!(x||walkTo||s.open);
+ const nextLease=leaseFindJobs(s).find(j=>j.kind==='care'||j.opens<=s.t);
+ const nextHaul=haulDeadline(s);
+ const leaseUrgent=nextLease&&nextLease.at-s.t<=DAY;
+ const haulUrgent=nextHaul!==null&&nextHaul-s.t<=DAY;
+ const nextCorp=corpAgenda(s).find(j=>j.kind==='fit');
+ const corpUrgent=nextCorp&&nextCorp.at-s.t<=DAY;
+ const urgent=leaseUrgent||haulUrgent||corpUrgent;
+ const corpFirst=corpUrgent&&(!leaseUrgent||nextCorp.at<=nextLease.at)&&(!haulUrgent||nextCorp.at<=nextHaul);
+ const haulFirst=haulUrgent&&(!leaseUrgent||nextHaul<=nextLease.at);
+ const timeMenu=document.querySelector('button[data-menu="time"]');
+ timeMenu.dataset.due=String(!!urgent);
+ timeMenu.setAttribute('aria-label',urgent?'時鐘與排程，有承諾即將到期':'時鐘與排程');
+ const x=getWorkState(s),o=$('objective');o.hidden=!(x||walkTo||s.open||urgent);
  if(x)o.textContent='麵包坊早班 '+x.step+'／4｜'+x.label+' → '+nameOf(x.expectedSite)+(s.open?.staff?'；員工攤位已收 '+money(s.open.total):'');
  else if(s.open)o.textContent=(walkTo?'正往 '+nameOf(walkTo)+' · ':'')+(s.open.staff?'員工顧':'你的')+modes[s.open.m].name+'攤｜已收 '+money(s.open.total);
  else if(walkTo)o.textContent='正在前往 '+nameOf(walkTo);
+ else if(corpFirst)o.textContent='企業驗收｜'+nameOf(nextCorp.target)+' '+moment(nextCorp.at)+' 前';
+ else if(haulFirst)o.textContent='社區工單｜'+moment(nextHaul)+' 前交貨';
+ else if(leaseUrgent)o.textContent='房東待辦｜'+nameOf(nextLease.target)+(nextLease.kind==='care'?'點交 ':'續租 ')+moment(nextLease.at)+' 前';
  lessonMini();receiptSync();
+ $('deliveryBtn').setAttribute('aria-label',s.orders?(s.orders.day4?'跑單結算與回訪委託':'跑單，第 '+day(s.t)+' 天'):'跑單試玩');
+ $('deliveryBtn').dataset.active=String(!!s.orders);
 }
 function near(){
  let best=null,min=2;for(const k in mapSlots){const o=mapSlots[k],d=Math.abs(p[0]-o.x)+Math.abs(p[1]-o.y);if(d<min){min=d;best=k;}}return best;
 }
 function controls(){
- document.querySelectorAll('.pad button').forEach(b=>b.disabled=auto||selfBusy()||!!menu);
- const n=near(),b=$('interact');b.querySelector('strong').textContent=selfBusy()?'看營業':n?'互動':'找地點';b.disabled=!!menu;
+ document.querySelectorAll('.pad button').forEach(b=>b.disabled=auto||selfBusy()||deliveryTrip||!!menu);
+ const n=near(),b=$('interact');b.querySelector('strong').textContent=selfBusy()?'看營業':n?'互動':'找地點';b.disabled=deliveryTrip||!!menu;
  $('keysHelp').textContent=auto?'自動尋路｜點人物或用地點選單':'方向鍵／WASD 移動 · E 互動';
  $('game').dataset.menu=menu||'map';paintMinimap(s,p,walkTo);
 }
@@ -224,7 +286,7 @@ function cues(){
  const n=near(),goal=getWorkState(s)?.expectedSite;
  for(const k in mapSlots){
   const b=$('pins').querySelector('[data-pin="'+k+'"]');if(!b)continue;
-  b.disabled=selfBusy()||!!menu;b.className='pin'+(k===n?' nearby':'')+(k===goal?' task':'');
+  b.disabled=selfBusy()||deliveryTrip||!!menu;b.className='pin'+(k===n?' nearby':'')+(k===goal?' task':'');
   if(b.dataset.label!==nameOf(k)){b.dataset.label=nameOf(k);b.replaceChildren(E('span',{textContent:pinTags[k]}),document.createTextNode(nameOf(k)));}
  }
 }
@@ -270,13 +332,18 @@ function terrain(){
  view();
 }
 function stopWalk(){if(walking!==null)clearTimeout(walking);walking=null;walkTo=null;}
-function arrive(k){stopWalk();active=k;openMenu('place');}
+function arrive(k){
+ const parcel=deliveryDisplay;stopWalk();deliveryTrip=false;deliveryDisplay=null;active=k;
+ if(parcel)redraw();
+ openMenu('place');
+ if(parcel)toast(parcel.arrival);
+}
 function hop(path,k){
  if(!path.length){walking=null;arrive(k);return;}
- pos(path.shift());walking=setTimeout(()=>hop(path,k),reduced?18:88);
+ pos(path.shift());walking=setTimeout(()=>hop(path,k),reduced?18:deliveryTrip?53:88);
 }
 function visit(k){
- if(selfBusy()||!mapSlots[k])return;
+ if(deliveryTrip||selfBusy()||!mapSlots[k])return;
  closeBox(false);stopWalk();
  if(near()===k){arrive(k);return;}
  const o=mapSlots[k],way=route(p,[o.x,o.y]);
@@ -284,7 +351,7 @@ function visit(k){
  walkTo=k;stat();hop(way,k);
 }
 function step(d){
- if(!d||auto||selfBusy()||menu)return false;
+ if(!d||auto||selfBusy()||deliveryTrip||menu)return false;
  const hadRoute=walkTo!==null;stopWalk();
  const q=[p[0]+d[0],p[1]+d[1]];
  if(!passable(...q)){if(hadRoute)stat();return false;}
@@ -292,6 +359,8 @@ function step(d){
 }
 function toast(str){const a=$('toast');a.textContent=str;a.hidden=!str;if(toastTimer!==null)clearTimeout(toastTimer);if(str)toastTimer=setTimeout(()=>{a.hidden=true;toastTimer=null;},2800);}
 function openMenu(k){
+ if(deliveryTrip)return;
+ if(s.orders&&k==='week'){toast('先從跑單返回原本的遊戲，再開營運週。');return;}
  if(k==='place'&&!active)return;stopWalk();msg='';
  if(k==='place'&&active==='market')marketCategory=null;
  if(k==='bag'&&menu!=='bag'){bagTab='items';itemChoice=null;}
@@ -310,6 +379,8 @@ function renderPanel(initial=false){
  let t='',sub='',face=null,choices=[];
  if(menu==='place'){
   t=nameOf(active);[sub,face]=tags[active];
+  if(active==='garage'&&workshopOpen&&!s.week&&!s.orders){t='志偉修車廠';sub='小鎮生意與合約';face='doctor';}
+  if(active==='market'&&eqOpen&&s.gear&&!s.week&&!s.orders){t='市場設備行';sub='查驗、代售與自用';face='neighbor';}
   const sh=getWorkState(s);
   if(s.open&&active==='shop'&&!sh){
    a.append(saleBlock());choices=[option('提早收攤',s.open.staff?'保留已售收入與剩貨；員工薪資不退。':'保留已售收入與剩貨。','stop',null,true,'primary')];
@@ -317,12 +388,14 @@ function renderPanel(initial=false){
    a.append(E('p',{textContent:'當班差事正在進行。走完四個步驟才能領薪。'}),E('p',{className:'state',textContent:sh.label+'｜下一站：'+nameOf(sh.expectedSite)}));
    choices.push(active===sh.expectedSite?option(sh.label,'照順序完成。最後回麵包坊簽收才發薪。','workTask',active,true,'primary'):travel(sh.expectedSite));
    choices.push(option('取消本班','不領薪；今天這班不能重接。','abortWork',null,true,'destructive'));
-  }else choices=placeOptions(a,active);
+  }else {const business=deliveryPlace(a,active);choices=[...business,...placeOptions(a,active)];}
  }else if(menu==='travel'){
   t='附近的地點';sub='鄉里地圖';
-  a.append(E('p',{textContent:'走路不推進時鐘。點目的地會走過去，或靠近建物再按 E。'}));
+  a.append(E('p',{textContent:'走路不推進時鐘。點目的地會走過去，或靠近建物再按 E。自由探索新增中古車行與獨立檢測所。'}));
   choices=Object.keys(places).map(k=>option(nameOf(k),tags[k][0],'travel',k,true));
   choices.push(option('自動尋路：'+(auto?'開':'關'),auto?'停用後恢復手動方向。':'開啟後優先引導差事下一站，不會替你領薪。','auto',null,true));
+ }else if(menu==='delivery'){
+  const d=deliveryPanel(a);t=d.title;sub=d.subtitle;face='bookkeeper';choices=d.opts;
  }else if(menu==='notices'){
   const r=receiptsPanel(a);t=r.title;sub=r.sub;face='bookkeeper';choices=r.choices;
  }else if(menu==='week'){
@@ -343,10 +416,11 @@ function renderPanel(initial=false){
   a.append(E('p',{textContent:(f?'暴雨預報：'+moment(f.at)+'。':'現在 '+moment(s.t)+'。')+'快轉不會替你接班或給薪。'}));
   if(getWorkState(s))a.append(E('p',{className:'state',textContent:'麵包坊班中不能快轉。先做完或取消。'}));
   else if(selfBusy())a.append(E('p',{className:'state',textContent:'你正在顧攤，完成這班後可以休息；員工顧攤則不占你的時間。'}));
-  else choices=[s.week&&!s.week.report?option('等到七天結算','跳過這段工作與開攤機會；已排帳單照付。','wait',s.week.at):null,option('過 1 小時','途中照常處理事件。','wait',s.t+60),option('休息 6 小時','施工、租金、員工開店照常結算；你不接新工作。','rest',null),option('到明早 05:00','不會自動上班。','wait',nextClock(s,300)),rain?option('下場雨：第 '+day(rain.at)+' 天','暴雨出現時先停下。','wait',rain.at):null].filter(Boolean);
+  else choices=[...tenantClock(a),...corpClock(a),...eqAgenda(a),...haulClock(a),...workshopClock(a),s.orders&&!s.orders.day4?option('等到第三天結算','尚未完成的訂單會到期，不能靠快轉領錢。','wait',ordersMark(s).day4At):null,s.week&&!s.week.report?option('等到七天結算','跳過這段工作與開攤機會；已排帳單照付。','wait',s.week.at):null,...(haulDeadline(s)!=null||leaseFindJobs(s).some(j=>j.kind==='care')?[option('過 15 分鐘','需要安排兩件事時，用較短的時間慢慢排。','wait',s.t+15)]:[]),option('過 1 小時','途中照常處理事件。','wait',s.t+60),option('休息 6 小時','施工、租金、員工開店照常結算；你不接新工作。','rest',null),option('到明早 05:00','不會自動上班。','wait',nextClock(s,300)),rain?option('下場雨：第 '+day(rain.at)+' 天','暴雨出現時先停下。','wait',rain.at):null].filter(Boolean);
  }else{
   t='我的帳本';sub='錢袋與紀錄';
   const loan=s.loan?3500*s.loan.left+s.loan.late:0;
+  carLedger(a);workshopLedger(a);corpLedger(a);eqLedger(a);
   a.append(E('p',{className:'state',textContent:'可用 '+money(s.cash)+'｜未付 '+money(s.due)+'｜待付週款 '+money(loan)+'｜待理賠 '+money(s.claims.reduce((sum,x)=>sum+x.amount,0))}));
   for(const e of s.log.slice(0,11)){const l=E('div',{className:'ledgerLine'});l.dataset.kind=e.k;l.append(E('small',{textContent:moment(e.t)}),E('span',{textContent:e.s}));a.append(l);}
   choices=[option('重開一局','離線原型沒有存檔。','restart',null,true,'destructive')];
@@ -370,12 +444,78 @@ function saleMotion(){
  timer=setTimeout(()=>{shopTick(s);redraw();saleMotion();},reduced?95:255);
 }
 function playInteract(){
+ if(deliveryTrip)return;
  if(menu){closeBox();return;}
  if(selfBusy()){active='shop';openMenu('place');return;}
  const k=near();if(k)arrive(k);else openMenu('travel');
 }
 function perform(key,v){
+ if(deliveryTrip)return;
  firstGuideHint=false;
+ if(key==='wsOpen'||key==='wsBack'){
+  if(menu!=='place'||active!=='garage'||s.week||s.orders)return;
+  workshopOpen=key==='wsOpen';msg='';renderPanel(true);return;
+ }
+ if(key==='wsGo'){
+  if(s.week||s.orders)return;
+  workshopOpen=true;visit('garage');return;
+ }
+ if(key.startsWith('ws')){
+  if(menu!=='place'||v?.site!==active||near()!==active)return;
+  if(key==='wsHaulSend'){
+   const r=haulRoute(s,haulFocus(s),v.by,dutyAllowed), j=r?.leasing.find(x=>x.carLost&&x.hiredLost)??r?.leasing[0];
+   if(j&&!confirm(nameOf(j.target)+'的點交在 '+moment(j.at)+' 截止；'+(j.carLost&&j.hiredLost?'照目前時間與現金，兩種點交方式都不可行。':j.carLost?'可能得改請師傅。':'可能得自己點交。')+'確定派車？'))return;
+  }
+  if(key==='wsHaulExtend'&&!confirm('實收會減少，下一張只可接小額試送。確定改期？'))return;
+  if((key==='wsSign'||key==='wsExit'||key==='wsDelay')&&!confirm(key==='wsSign'?'確定照畫面條件選擇？這一局不能重簽起始條件。':key==='wsDelay'?'改期雖多兩天，總額減 3,200，回款也可能更晚。確定改期？':'兩天後才交割，既有訂單應收與未付款照算。確定退出？'))return;
+ }
+ if(key==='eqGo'){
+  if(s.gear&&!s.week&&!s.orders){eqOpen=true;visit('market');}
+  return;
+ }
+ if(key==='eqOpen'||key==='eqBack'){
+  if(menu!=='place'||active!=='market'||near()!=='market'||s.week||s.orders)return;
+  if(key==='eqOpen')msg=action(s,'eqStart',{site:'market'})||'';else msg='';
+  eqOpen=key==='eqOpen';renderPanel(true);return;
+ }
+ if(key.startsWith('eq')){
+  const site=['eqInstall','eqUninstall','eqResume'].includes(key)?'shop':'market';
+  if(menu!=='place'||active!==site||v?.site!==site||near()!==site)return;
+  if(key==='eqUninstall'&&!confirm('拆下冰櫃會讓尚存的食材失去額外保存期。確定嗎？'))return;
+  if(key==='eqDeal'&&v.id==='buy'&&!confirm('確定買斷？設備是資產，不會立刻增加現金。'))return;
+  if(key==='eqHire'&&!confirm('確定保留冰櫃出租？保養費先扣，兩週不能再拿去賣。'))return;
+ }
+ if(key.startsWith('corp')){
+  if(menu!=='place'||v?.target!==active||near()!==active)return;
+  if(key==='corpFocus'){corpFocus=v;msg='';renderPanel(true);return;}
+  if(key==='corpSign'){
+   const i=estateInfo(s,v.target),d=corpOffer(s,i,v.mode);
+   const f=corpForecast(s,v.target,d,estateInfo);
+   const warning=f.first?' 按固定帳估算，'+moment(f.first.at)+' 時現金會差 '+money(-f.first.amount)+'。':'';
+   if(!confirm('簽下「'+d.label+'」，現在先付 '+money(d.fitCost)+'。'+warning+'確定嗎？'))return;
+   corpFocus=null;
+  }
+  if(key==='corpCancel'&&!confirm('撤回不退款，也不會收到租金。確定撤回？'))return;
+ }
+ if(key==='carFocus'){garageFocus=v;msg='';renderPanel(true);return;}
+ if(key.startsWith('car')){
+  if(menu!=='place'||!v||v.site!==active||near()!==active)return;
+  if(key==='carBuy'&&!confirm('確定用本局現金成交？未確認車況仍有風險。'))return;
+  if(key==='carAbort'&&!confirm('不買也能繼續生活。確定結束本次看車？已付檢測費不退。'))return;
+  if(key==='carSale'&&!confirm('確定接受轉售條件？款項於交車時才入帳。'))return;
+ }
+ if(key==='deliveryStart'){beginDelivery();return;}
+ if(key==='deliveryExit'){exitDelivery();return;}
+ if(key==='deliveryContinue'){closeBox();return;}
+ if(key==='orderAccept'||key==='orderShip'||key==='orderNegotiate'||key==='orderCancel'||key==='orderSalvage'){
+  if(menu!=='place'||!v||v.site!==active||near()!==active)return;
+  if(key==='orderCancel'&&!confirm('取消後會失去這張單，未抵扣訂金須退還。確定取消？'))return;
+ }
+ if(key==='cancelPrep'){
+  if(menu!=='place'||active!==v||near()!==v)return;
+  const i=estateInfo(s,v);
+  if(!i?.cancelRefund||!confirm('只退 '+money(i.cancelRefund)+'，其餘首期沉沒。保留土地，停止後續持有費。確定取消？'))return;
+ }
  if(key==='noticeBack'){noticeSelection=null;renderPanel(true);return;}
  if(key==='weekStart'){weekChange(v);return;}
  if(key==='weekReturn'){weekReturn();return;}
@@ -403,17 +543,57 @@ function perform(key,v){
  if(key==='backBrief'){guideTab='brief';openMenu('guide');return;}
  if(key==='travel'){visit(v);return;}
  if(key==='auto'){auto=!auto;stopWalk();controls();msg=auto?'自動尋路開啟。':'可以用方向鍵移動了。';renderPanel();return;}
+ if(key==='restart'&&s.orders){beginDelivery();return;}
  if(key==='restart'&&s.week){weekChange(s.week.id,true);return;}
  if(key==='restart'){
   if(!confirm('重開會清除這一局，確定嗎？'))return;
-  if(timer!==null)clearTimeout(timer);timer=null;stopWalk();closeBox(false);s=newState();p=mapSpawn.slice();rx=mx(p[0]);ry=my(p[1]);active=null;auto=false;lessonId=null;guideTab='lesson';guideSeen.clear();firstGuideHint=true;redraw();return;
+  if(timer!==null)clearTimeout(timer);timer=null;stopWalk();closeBox(false);s=newState();eqOpen=false;p=mapSpawn.slice();rx=mx(p[0]);ry=my(p[1]);active=null;auto=false;lessonId=null;guideTab='lesson';guideSeen.clear();firstGuideHint=true;redraw();return;
+ }
+ if(['tenantCare','tenantExtend','tenantRenew','rent','stopRent'].includes(key)){
+  const target=v?.target??v;
+  if(menu!=='place'||target!==active||near()!==target)return;
+  if(key==='tenantExtend'&&!confirm('改約多一天，但本期每週租金會減少。確定改約？'))return;
+  if(key==='tenantCare'){
+   const x=TENANCY_TRIP[v?.route],risk=x?haulAfterTask(s,x.minutes,x.cost):null;
+   if(risk&&!risk.labels.length&&!confirm('現在點交，將無法按照原期限交修車廠工單。確定照常點交？'))return;
+  }
+ }
+ if(!selfBusy()&&(key==='wait'||key==='rest')){
+  const until=key==='wait'?v:s.t+360;
+  const pause=key==='wait'?s.agenda.filter(e=>['storm','weekClose','orderReport'].includes(e.k)&&e.at<=until).reduce((first,e)=>Math.min(first,e.at),Infinity):Infinity;
+  const missed=leaseFindJobs(s).find(j=>j.at<=until&&j.at<pause);
+  const missedJob=wsUpcoming(s).find(j=>j.k==='ws-deadline'&&j.at<=until&&j.at<pause);
+  const nextCorp=corpAgenda(s).find(j=>j.kind==='fit'&&s.lots[j.target].corp.status==='setup'&&j.at<=until&&j.at<pause);
+  if(nextCorp&&!confirm('繼續會錯過'+nameOf(nextCorp.target)+'的企業驗收，已付訂料不退。還要跳過嗎？'))return;
+  const nextHaul=haulDeadline(s);
+  if(nextHaul!=null&&nextHaul<=until&&nextHaul<pause&&!confirm('繼續會錯過社區工單交貨截止，買方將另找人。仍要繼續？'))return;
+  if(missedJob&&!confirm('繼續會跨過「'+WS_JOBS[missedJob.job].name+'」的交件期限；已付零件費不退。還要跳過嗎？'))return;
+  if(missed&&!confirm('跳過 '+moment(missed.at)+' 會錯過'+nameOf(missed.target)+(missed.kind==='care'?'的點交，租客將取消。':'的續租期，租約將自然到期。')+'仍要繼續？'))return;
  }
  if((key==='sell'||key==='stopRent')&&!confirm(key==='sell'?'掛牌後要等成交，不會立即拿到現金。確定掛牌？':'確定按遊戲約定結束目前的出租安排？'))return;
  if(key==='release'&&!confirm('退租後不再扣租，開攤費不退。確定退租？'))return;
  if(key==='abortWork'&&!confirm('取消今天這班，不能領薪或重接。確定取消？'))return;
  if((key==='work'||key==='workTask')&&(near()!==active||key==='workTask'&&v!==active))return;
- const n=s.floods,hadWeekReport=s.week?.report;msg=action(s,key,v);
+ const n=s.floods,hadWeekReport=s.week?.report,hadDeliveryReport=s.orders?.day4;
+ const beforeCash=s.cash,beforeTime=s.t;
+ msg=action(s,key,v);
+ if(key==='repair'&&!msg){
+  const x=v==='shop'?s.shop:s.lots[v];
+  msg=x?.damage?'原有損傷處理完畢，但途中再遇暴雨，新損害 '+money(x.damage)+' 尚未修復。':'修好了，可以再營業或繼續出租。';
+ }
+ if(key.startsWith('eq')&&!msg)msg=s.gear?.note||'';
+ if(key.startsWith('corp')&&!msg)msg=s.log[0]?.s||'';
+ if(key.startsWith('ws')&&!msg)msg=(key.startsWith('wsHaul')?s.haul?.note:s.workshop?.log[0]?.msg)||'';
+ if(key.startsWith('car')&&!msg)garageFeedback(key,beforeCash,s.cash);
+ if(!msg&&['rent','stopRent','tenantCare','tenantRenew','tenantExtend'].includes(key))msg=s.log[0]?.s||'';
+ if(key==='cancelPrep'&&!msg)msg='首期已取消。現金退款 '+money(s.cash-beforeCash)+'，土地仍是你的。';
+ if(key==='orderAccept'&&!msg)msg='已接單。到批發市場備貨並選擇出貨路線。';
+ if(key==='orderNegotiate'&&!msg)msg='已和買方改期。請按新期限送貨。';
+ if(key==='orderCancel'&&!msg)msg='已取消。本次未交的存貨仍由你處理。';
+ if(key==='orderShip'&&!msg){deliveryArrival(v.id,v.route,beforeCash,beforeTime);return;}
+
  if(s.floods>n&&!msg)msg='暴雨到了。看看河岸和帳本。';
+ if((key==='wait'||key==='rest')&&!msg&&s.log[0]?.t>=beforeTime&&/租期|租約|點交/.test(s.log[0]?.s??''))msg=s.log[0].s;
  if(!msg&&key==='work')msg='已接班。現在沒有入帳，先完成差事。';
  if(!msg&&key==='hire')msg='員工已到班。你可回地圖去工作、施工或休息。';
  if(!msg&&key==='buyMeal')msg='已進貨：'+MEALS[v.id].name+' '+v.n+' 份。到'+modes[MEALS[v.id].m].name+'時段開攤販售。';
@@ -425,6 +605,7 @@ function perform(key,v){
  }
  redraw();
  if(s.week?.report&&!hadWeekReport)weekShowReport();
+ if(s.orders?.day4&&!hadDeliveryReport)openMenu('delivery');
  if(key==='open'&&!msg)saleMotion();
  if(!s.open&&timer!==null){clearTimeout(timer);timer=null;}
 }
@@ -432,7 +613,7 @@ $('receiptOpen').onclick=openReceiptBanner;$('receiptDismiss').onclick=clearRece
 $('lessonNext').onclick=followLesson;
 $('dockGuide').onclick=()=>{guideTab='lesson';openMenu('guide');};
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>menu===b.dataset.menu?closeBox():openMenu(b.dataset.menu));
-const movementInput=makeTownMovement({step,canMove:()=>!auto&&!selfBusy()&&!menu,buttons:document.querySelectorAll('.pad button'),dirs:pad});
+const movementInput=makeTownMovement({step,canMove:()=>!auto&&!selfBusy()&&!deliveryTrip&&!menu,buttons:document.querySelectorAll('.pad button'),dirs:pad});
 $('close').onclick=()=>closeBox();$('interact').onclick=playInteract;
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;

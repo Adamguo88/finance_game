@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-收攤通知與系統試玩-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
 const cmd=(p,k,v)=>p.locator('#action [data-key="'+k+'"]'+(v?'[data-value="'+v+'"]':''));
 const go=async(p,k)=>{if(await p.locator('#game').getAttribute('data-menu')!=='travel')await p.locator('[data-menu=travel]').click();
  await cmd(p,'travel',k).click();await p.locator('#action[data-at="'+k+'"]').waitFor();};
@@ -30,7 +30,7 @@ async function project(b,kind,label,goal,rentable){
  for(let i=0;i<3&&await p.getByRole('button',{name:/等到完工/}).count();i++)await p.getByRole('button',{name:/等到完工/}).click();
  assert.match(await p.locator('#action').textContent(),new RegExp(label+' Lv.1'));
  if(rentable){
-  await cmd(p,'rent','high').click();
+  await cmd(p,'rent','high').filter({hasText:'委託房仲代管'}).click();
   const before=await cash(p);
   for(let i=0;i<3;i++){
    const wait=p.getByRole('button',{name:/等到下筆租金/});if(!await wait.count())break;

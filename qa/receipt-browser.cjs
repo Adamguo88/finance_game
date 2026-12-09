@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-收攤通知與系統試玩-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
 const loc=(p,q)=>p.locator(q);
 const key=(p,k,v)=>loc(p,'#action [data-key="'+k+'"]'+(v?'[data-value="'+v+'"]':''));
 async function run(b,phone){

@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const A=require('assert/strict');
 const path=require('path');
 const {pathToFileURL}=require('url');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-收攤通知與系統試玩-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
 const logs=[];
 const menu=async(p,id)=>{if(await p.locator('#game').getAttribute('data-menu')!==id)await p.locator('[data-menu="'+id+'"]').click();await p.locator('#overlay').waitFor({state:'visible'});};
 const go=async(p,id)=>{await menu(p,'travel');await p.locator('#action [data-key=travel][data-value="'+id+'"]').click();await p.locator('#action[data-at="'+id+'"]').waitFor({state:'visible'});};

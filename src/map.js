@@ -88,7 +88,7 @@ function building(id){
 const GX=31,GY=22,SZ=32,WORLD_W=GX*SZ,WORLD_H=GY*SZ;
 const mx=x=>(x+.5)*SZ,my=y=>(y+.5)*SZ;
 const mapSpawn=[8,9];
-const mapSlots={job:{x:5,y:10},market:{x:7,y:14},shop:{x:25,y:7},cover:{x:12,y:7},low:{x:16,y:15},high:{x:27,y:13},hall:{x:25,y:13}};
+const mapSlots={job:{x:5,y:10},market:{x:7,y:14},shop:{x:25,y:7},cover:{x:12,y:7},low:{x:16,y:15},high:{x:27,y:13},hall:{x:25,y:13},dealer:{x:22,y:4},garage:{x:17,y:7}};
 const mapBuildings=[
  ['bread',3,6,5,4],['market',4,15,7,5],['market',23,3,6,4,'shop'],
  ['office',10,3,6,4],['office',23,14,6,5],['lodge',3,1,5,4],
@@ -103,7 +103,7 @@ const mapInside=(x,y,box)=>x>=box.x&&x<box.x+box.w&&y>=box.y&&y<box.y+box.h;
 const mapInteriors=mapBuildings.map(b=>({x:b[1],y:b[2],w:b[3],h:b[4]}));
 const mapTrees=mapTreeCoordinates.filter(([x,y])=>!Object.values(mapSlots).some(p=>p.x===x&&p.y===y)&&!Object.values(mapPlots).some(p=>mapInside(x,y,p))&&!mapInteriors.some(b=>mapInside(x,y,b)));
 const mapTrunks=new Set(mapTrees.map(x=>x.join()));
-const mapStands=['mother','neighbor','clerk','agent','service','broker','bookkeeper'];
+const mapStands=['mother','neighbor','clerk','agent','service','broker','bookkeeper','mediator','doctor'];
 function mapTerrain(x,y){
  if(x===18||x===19)return [8,9,16,17].includes(y)?'bridge':'water';
  if(x>=20&&x<=21&&y>=6&&y<=7||x>=14&&x<=16&&y===18||y===8||y===9||y===16||y===17||x>=11&&x<=13&&y>5&&y<19||x>=24&&x<=26&&y>6&&y<15||x>=4&&x<=6&&y>3&&y<15||x>=6&&x<=8&&y===14)return 'road';
@@ -264,8 +264,9 @@ function mapArt(s){
  const t=s.t%1440,night=t<300||t>=1230?.32:t<390||t>=1140?.15:0;
  const wet=s.weather>s.t;
  const drops=wet?Array.from({length:97},(_,i)=>'<path class="rain" style="animation-delay:-'+(i*131%1300)+'ms" d="M'+(2+i*157%WORLD_W)+' '+(3+i*167%WORLD_H)+'l-6 13" stroke="#d9f5ff" opacity=".45"/>').join(''):'';
+ const owned=typeof mapCarMarker==='function'?mapCarMarker(s):'';
  const shop=townFacade('market',23,3,6,4)+(s.shop.leased?mRect(25*32,6*32+4,29,8,s.shop.damage?'#b67268':'#72976c'):'')+(s.shop.damage?'<path d="M748 220q18-9 39 0t40 0 41 0h44v8H748z" fill="#629ba6" opacity=".8"/>':'');
- return '<svg width="'+WORLD_W+'" height="'+WORLD_H+'" viewBox="0 0 '+WORLD_W+' '+WORLD_H+'" aria-hidden="true" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">'+mapStaticGround+mapStaticProps+mapStaticBuildings+shop+markedLot(s,'low')+markedLot(s,'high')+mapStaticTrees+mapStaticLamps+mapNpcArt+townLifeArt()+'<g id="patrons"></g><rect id="dark" width="'+WORLD_W+'" height="'+WORLD_H+'" fill="#1e355b" opacity="'+(night+(wet?.09:0))+'" pointer-events="none"/><g id="drops" pointer-events="none">'+drops+'</g><g id="player">'+townActor('player',-13,-21,26,35)+'</g></svg>';
+ return '<svg width="'+WORLD_W+'" height="'+WORLD_H+'" viewBox="0 0 '+WORLD_W+' '+WORLD_H+'" aria-hidden="true" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">'+mapStaticGround+mapStaticProps+mapStaticBuildings+shop+markedLot(s,'low')+markedLot(s,'high')+mapStaticTrees+mapStaticLamps+mapNpcArt+owned+townLifeArt()+'<g id="patrons"></g><rect id="dark" width="'+WORLD_W+'" height="'+WORLD_H+'" fill="#1e355b" opacity="'+(night+(wet?.09:0))+'" pointer-events="none"/><g id="drops" pointer-events="none">'+drops+'</g><g id="player">'+townActor('player',-13,-21,26,35)+'</g></svg>';
 }
 function crowd(n){
  const o=mapSlots.shop;
