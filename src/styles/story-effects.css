@@ -147,3 +147,5 @@
 .riskSeasonActs li{text-align:center;border:1px solid #d8c3a1;border-radius:.35rem;padding:.3rem .1rem;background:#f6ebd2;color:#746649;font-size:.75rem}
 .riskSeasonActs li[data-past]{background:#e0ebd5;border-color:#c0d3ae;color:#466a43}
 .riskSeasonActs li[aria-current="step"]{background:#32563f;border-color:#32563f;color:#fff9e8;font-weight:800}
+
+.navigation .riskHandoff{color:#ffe0a1}

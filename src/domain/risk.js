@@ -21,7 +21,7 @@ const lastWeek=()=>cfg.length-1;
 const isExtension=s=>s.week>=cfg.length && !!s.extension;
 const scene=s=>isExtension(s)?seasonScene(s):cfg[s.week];
 function start(weather=Math.random()<.5?'wet':'clear',client=Math.random()<.5?'late':'steady',seed=Math.floor(Math.random()*2**32)){
- return {week:0,cash:58,debt:0,trust:2,weather,client,seed,prep:null,contract:null,loss:0,bridgeUsed:false,actionUsed:false,receipts:[],bills:[],history:[],events:[],ended:null,lateGap:0};
+ return {week:0,cash:58,debt:0,trust:2,weather,client,seed,prep:null,contract:null,loss:0,bridgeUsed:false,actionUsed:false,receipts:[],bills:[],history:[],events:[],summaries:[],ended:null,lateGap:0};
 }
 const rumor=s=>[
  s.weather==='wet'?'河川警戒：第 3 週有積水風險，第 5 週可能還有一筆臨時冷藏費。':'河川警戒已下修，交通仍要處理；第 5 週冷藏費可能比較低。',
@@ -50,7 +50,7 @@ function checklist(s){
  return {cash:s.cash>=params.target,trust:s.trust>=params.trust,debt:s.debt===0};
 }
 function outline(s){
- if(isExtension(s))return seasonOutline(s.lastSeason?.endWeek===s.week&&s.ended?{...s,week:s.week-1}:s,money);
+ if(isExtension(s))return seasonOutline(s,money);
  const w=s.week;
  return [
  '房租在第 3、6 週**早上**各到期 NT$15,000，另有每週基本支出 NT$8,000。',
@@ -143,19 +143,22 @@ function commit(s,id){
   n.extension={...s.extension,...x.seasonPatch};
   const c=riskSeason(s);
   if(c.act===3){
-   n.lastSeason={season:c.season,level:c.level,name:c.name,endWeek:n.week,delta:n.cash-s.extension.openCash,target:c.target,reserve:c.reserve,
-     original:n.extension.shipped==='full',passed:n.cash-s.extension.openCash>=c.target&&n.cash>=c.reserve};
-   n.ended='season';
+   const delta=n.cash-s.extension.openCash;
+   return nextChapter(n,{season:c.season,name:c.name,delta,target:c.target,reserve:c.reserve,
+    original:n.extension.shipped==='full',passed:delta>=c.target&&n.cash>=c.reserve});
   }
  }
- if(w===lastWeek()){const ch=checklist(n);n.ended=ch.cash&&ch.trust&&ch.debt?'win':'short';}
+ if(w===lastWeek()){
+  const goals=checklist(n);
+  return nextChapter(n,{season:0,name:'前八週合約',goals,passed:goals.cash&&goals.trust&&goals.debt});
+ }
  return n;
 }
-function continueContract(s){
- if(!['win','short','season'].includes(s.ended)||s.debt!==0||s.bills.length||s.receipts.length)return null;
- return {...s,ended:null,extension:{openCash:s.cash},actionUsed:false};
+function nextChapter(s,summary){
+ // Advancing never settles a later week's obligations or rerolls prior choices.
+ return {...s,extension:{openCash:s.cash},summaries:[...s.summaries,{...summary,endWeek:s.week,cash:s.cash}]};
 }
-const api={cfg,params,start,scene,isExtension,riskSeason,continueContract,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
+const api={cfg,params,start,scene,isExtension,riskSeason,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
 return api;
 })();
 

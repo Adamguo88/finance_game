@@ -12,13 +12,13 @@ assert.ok(g.levers(partial).some(x=>x.id==='factor'));
 assert.equal(g.lever(partial,'factor').cash,partial.cash+30);
 assert.ok(g.lever(partial,'factor').receipts.every(x=>x.label!=='第二段確定款'));
 const wet=play(g.start('wet','late'),['cash','small','walk','skipspace','delay','wages','steadyFestival','repairTools']);
-assert.equal(wet.ended,'win');assert.ok(wet.cash>=88&&wet.trust>=4&&wet.debt===0);
+assert.equal(wet.ended,null);assert.equal(wet.summaries[0].passed,true);assert.ok(wet.cash>=88&&wet.trust>=4&&wet.debt===0);
 assert.equal(g.commit(wet,'help'),null);
 let checked=0,wins=0,missed=0;
 for(const weather of ['wet','clear'])for(const client of ['late','steady']){
  let routes=0,good=0;
  function scan(s){
-  if(s.ended){routes++;if(s.ended==='win')good++;if(s.ended==='late')missed++;return;}
+  if(s.ended||s.summaries.length){routes++;if(s.summaries[0]?.passed)good++;if(s.ended==='late')missed++;return;}
   if(g.windowOf(s).gap)scan(g.commit(s,'break'));
   for(const x of g.decisions(s)){const n=g.commit(s,x.id);if(n)scan(n);}
  }

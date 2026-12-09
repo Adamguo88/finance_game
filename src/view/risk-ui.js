@@ -7,7 +7,7 @@ const mod = (function(){
  const due=x=>'<div class="riskLine"><span>'+esc(x.label)+'</span><b>'+R.money(x.amount)+'</b></div>';
  const list=(rows,empty='無')=>rows.map(due).join('')||'<p class="muted">'+empty+'</p>';
  const check=(k,pass)=>'<div class="riskCheck '+(pass?'pass':'fail')+'"><span>'+esc(k)+'</span><b>'+(pass?'達成':'未達成')+'</b></div>';
- const week=s=>s.ended==='season'?s.week:R.isExtension(s)?s.week+1:Math.min(s.week+1,R.cfg.length);
+ const week=s=>s.week+1;
  const acts=['議約','準備','交貨','結算'];
  function forecast(s){
   const w=R.windowOf(s);if(!w)return '';
@@ -21,25 +21,20 @@ const mod = (function(){
  }
  function render(s,opts){
   if(s.ended){
-   const good=s.ended==='win',gap=s.ended==='late',a=R.checklist(s),tail=s.history.at(-1),ext=R.isExtension(s),finished=s.ended==='season'?s.lastSeason:null;
-   const completedTitle=finished?(finished.passed?'續約達標':'本季結清，未達挑戰'):(good?'合約站穩了':gap?'現金斷在第 '+week(s)+' 週':'活下來了，但仍未過關');
+   const a=R.checklist(s),tail=s.history.at(-1),ext=R.isExtension(s);
    const review=s.history.slice(-8).map(x=>'<div class="riskLine"><span>第 '+(x.week+1)+' 週・'+esc(x.name)+'</span><b>'+R.money(x.after)+'</b></div>').join('');
    const trace=s.events.filter(e=>e.week>=Math.max(0,s.week-8)).map(e=>'<p>第 '+(e.week+1)+' 週・'+esc(e.name)+'</p>').join('');
-   const next=R.continueContract(s);
-   return '<div class="riskHead"><div><p class="kicker">'+(ext?'硬核篇・續約':'硬核篇・八週')+'結算</p><h2 tabindex="-1">'+completedTitle+'</h2></div><button class="back" id="risk-close">收起</button></div>'+
-    (gap?'<p class="riskBalance short">早上欠 '+R.money(s.lateGap)+'，傍晚原本有 '+R.money(s.failure.income)+' 會入帳，但你沒能撐到那時候。</p>'+list(s.failure.bills):'')+
-    (finished?'<p class="message">「'+esc(finished.name)+'」的'+(finished.original?'原量交付':'縮量交付')+'的貨款已結清。現金結餘 '+R.money(s.cash)+'；本季淨變動 '+R.money(finished.delta)+'。</p>'+
-     check('本季淨增加至少 '+R.money(finished.target),finished.delta>=finished.target)+check('留存現金至少 '+R.money(finished.reserve),s.cash>=finished.reserve):
-     !ext?check('八週現金至少 '+R.money(R.params.target),a.cash)+check('街坊信任至少 '+R.params.trust,a.trust)+check('無短借未清款',a.debt):'')+
-    (gap&&tail?'<p class="risk-note">上一個決定：「'+esc(tail.name)+'」。做完後剩下 '+R.money(tail.after)+'。可從帳本回查當時留下的承諾。</p>':'')+
-    (next?'<p class="risk-note">這筆已結清，可以停在這裡，也可帶著原本的現金與職涯繼續。下一輪是壓力 '+R.riskSeason(next).level+'/5。</p><div class="choices"><button id="risk-continue">'+(finished?'接受下一輪續約':'續約：前往第 9 週')+'</button></div>':'')+
-    '<details'+(gap?' open':'')+'><summary>最近八週現金軌跡</summary>'+review+trace+'</details><div class="choices"><button id="risk-replay" class="back">同一局條件，從頭重玩</button><button id="risk-roll" class="back">重抽天氣、客戶與續約變數</button></div>';
+   return '<div class="riskHead"><div><p class="kicker">硬核篇・結算</p><h2 tabindex="-1">現金斷在第 '+week(s)+' 週</h2></div><button class="back" id="risk-close">收起</button></div>'+
+    '<p class="riskBalance short">早上欠 '+R.money(s.lateGap)+'，傍晚原本有 '+R.money(s.failure.income)+' 會入帳，但你沒能撐到那時候。</p>'+list(s.failure.bills)+
+    (!ext?check('八週現金至少 '+R.money(R.params.target),a.cash)+check('街坊信任至少 '+R.params.trust,a.trust)+check('無短借未清款',a.debt):'')+
+    (tail?'<p class="risk-note">上一個決定：「'+esc(tail.name)+'」。做完後剩下 '+R.money(tail.after)+'。</p>':'')+
+    '<details open><summary>最近八週現金軌跡</summary>'+review+trace+'</details><div class="choices"><button id="risk-replay" class="back">同一局條件，從頭重玩</button><button id="risk-roll" class="back">重抽天氣、客戶與後續變局</button></div>';
   }
   const w=R.windowOf(s),[,title,story]=R.scene(s),choices=R.decisions(s),funding=R.levers(s),sel=opts.pick&&R.simulate(s,opts.pick);
   const season=R.isExtension(s)?R.riskSeason(s):null;
   const progress=season?'<ol class="riskSeasonActs" aria-label="本季進度">'+acts.map((a,i)=>'<li'+(i===season.act?' aria-current="step"':i<season.act?' data-past="true"':'')+'>'+a+'</li>').join('')+'</ol>':'';
   const foo=choices.map(x=>{const p=R.simulate(s,x.id);return '<button type="button" class="back risk-option" data-risk="'+x.id+'" '+(!p.can?'disabled':'')+'><strong>'+esc(x.name)+'</strong><small>'+esc(x.desc)+'</small>'+(!p.can?'<small class="riskReason">'+esc(p.reason)+'</small>':'')+'</button>';}).join('');
-  return '<div class="riskHead"><div><p class="kicker">第 '+week(s)+(season?' 週　／　續約 '+season.season+' · 壓力 '+season.level+'/5':'/8 週　／　起始合約')+'</p><h2>'+esc(title)+'</h2></div><button class="back" id="risk-close">收起</button></div>'+
+  return '<div class="riskHead"><div><p class="kicker">第 '+week(s)+(season?' 週　／　後續委託 '+season.season+' · 壓力 '+season.level+'/5':'/8 週　／　起始合約')+'</p><h2>'+esc(title)+'</h2></div><button class="back" id="risk-close">收起</button></div>'+
    progress+'<div class="riskNpc"><div>'+opts.portrait+'</div><div><p class="kicker">'+esc(opts.name)+'</p><p class="message">'+esc(story)+'</p></div></div>'+
    forecast(s)+'<details '+(s.week===0||!!season?'open':'')+'><summary>查看天候、客戶及未來帳單</summary>'+notice(s)+'</details>'+
    (funding.length?'<details '+(w.gap?'open':'')+'><summary>有限的週轉工具</summary><div class="riskTools">'+funding.map(v=>'<button type="button" class="back risk-option" data-tool="'+v.id+'"><strong>'+esc(v.name)+'</strong><small>'+esc(v.desc)+'</small></button>').join('')+'</div></details>':'')+
@@ -48,7 +43,22 @@ const mod = (function(){
     w.gap?'<div class="choices"><button id="risk-break">無法籌到現金，查看斷款原因</button></div>':
     '<div class="choices riskChoices">'+foo+'</div>');
  }
- return {render,week};
+ function outcome(r){
+  return r.passed?'達標':'已結清，未達挑戰';
+ }
+ function summaries(s){
+  if(!s.summaries.length)return '';
+  return '<details><summary>歷次結算（'+s.summaries.length+'）</summary>'+[...s.summaries].reverse().map(r=>
+   '<section class="risk-note"><p><strong>第 '+r.endWeek+' 週｜'+esc(r.name)+'：'+outcome(r)+'</strong></p>'+
+   '<p>留存現金 '+R.money(r.cash)+'</p>'+
+   (r.season?'<p>'+(r.original?'原量交付':'縮量交付')+'・本次淨變動 '+R.money(r.delta)+'（目標 '+R.money(r.target)+'、留存至少 '+R.money(r.reserve)+'）</p>':
+    check('現金至少 '+R.money(R.params.target),r.goals.cash)+check('街坊信任至少 '+R.params.trust,r.goals.trust)+check('無短借未清款',r.goals.debt))+'</section>').join('')+'</details>';
+ }
+ function handoff(s){
+  const r=s.summaries.at(-1);
+  return !s.ended&&r?.endWeek===s.week?'第 '+r.endWeek+' 週'+(r.passed?'結算達標':'已結清・未達標')+'，已接到第 '+week(s)+' 週。':'';
+ }
+ return {render,week,summaries,handoff};
 })();
 
 export default mod;

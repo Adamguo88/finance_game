@@ -151,7 +151,7 @@ function environment(){
  if(goal){goalDot.setAttribute('cx',allSpots[goal].x+.5);goalDot.setAttribute('cy',allSpots[goal].y+.5);}
  goalDot.style.display=goal?'':'none';
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
- el('walk').textContent=challenge?.ended&&challenge.ended!=='late'?'看結算':(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?({story:'前往劇情',rescue:'尋找補款方案',settle:'前往本週結算',checkpoint:'看季末帳本'}[cycleStep(cycleRun).kind]):'前往任務';
+ el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?({story:'前往劇情',rescue:'尋找補款方案',settle:'前往本週結算',checkpoint:'看季末帳本'}[cycleStep(cycleRun).kind]):'前往任務';
  el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending&&!cycleRun?.ended;
  refreshInteraction();
 }
@@ -172,10 +172,6 @@ function hardPanel(){
  const previous=dialog.scrollTop;dialog.innerHTML=view;dialog.scrollTop=previous;
  el('risk-close').onclick=()=>{if(s.ended){riskEndingDismissed=true;hardPanel();}else closeDialog();};
  if(s.ended){
-  if(el('risk-continue'))el('risk-continue').onclick=()=>{
-   const n=Risk.continueContract(s);if(!n)return;
-   challenge=n;active=null;riskEndingDismissed=false;dialog.scrollTop=0;paint();el('walk').focus({preventScroll:true});
-  };
   el('risk-replay').onclick=()=>resetHard(false);
   el('risk-roll').onclick=()=>resetHard(true);
   return;
@@ -184,19 +180,24 @@ function hardPanel(){
  for(const b of dialog.querySelectorAll('[data-tool]'))b.onclick=()=>{riskTool=b.dataset.tool;riskPick=null;hardHud();hardPanel();el('risk-fund')?.scrollIntoView({block:'nearest'});};
  if(el('risk-cancel'))el('risk-cancel').onclick=()=>{riskTool=null;riskPick=null;hardHud();hardPanel();};
  if(el('risk-fund'))el('risk-fund').onclick=()=>{const n=Risk.lever(s,riskTool);if(n){challenge=n;riskTool=null;hardHud();hardPanel();}};
- const finishWeek=id=>{const result=Risk.commit(s,id);if(result){challenge=result;active=null;riskPick=null;riskTool=null;dialog.scrollTop=0;paint();if(result.ended)dialog.querySelector('h2')?.focus({preventScroll:true});}};
+ const finishWeek=id=>{
+  const result=Risk.commit(s,id);if(!result)return;
+  challenge=result;active=null;riskPick=null;riskTool=null;dialog.scrollTop=0;paint();
+  if(result.ended)dialog.querySelector('h2')?.focus({preventScroll:true});
+  else el('walk').focus({preventScroll:true});
+ };
  if(el('risk-commit'))el('risk-commit').onclick=()=>finishWeek(riskPick);
  if(el('risk-break'))el('risk-break').onclick=()=>finishWeek('break');
 }
 function paintHard(){
  hardHud();environment();
- const w=RiskView.week(challenge),cfg=Risk.scene(challenge),season=Risk.isExtension(challenge)?Risk.riskSeason(challenge.ended==='season'?{...challenge,week:challenge.week-1}:challenge):null;
+ const w=RiskView.week(challenge),cfg=Risk.scene(challenge),handoff=RiskView.handoff(challenge),season=Risk.isExtension(challenge)?Risk.riskSeason(challenge):null;
  world.className=challenge.week>=5?'phase2':challenge.week>=2?'phase1':'phase0';
  rain.set(challenge.weather==='wet'&&(season ? !challenge.ended&&season.act===2&&season.needsSupply : challenge.week>=2&&challenge.week<7));
  el('weather').textContent='硬核篇・第 '+w+' 週';
  syncEstate();
- el('task').innerHTML='<p class="kicker">硬核合約'+(season?'・續約 '+season.season:'')+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+(season?season.name+'・壓力 '+season.level+'/5':'八週現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借')+'</p>';
- el('chapters').innerHTML='';el('journal-lines').innerHTML=Risk.outline(challenge).map(x=>'<p>'+x.replaceAll('**','')+'</p>').join('');
+ el('task').innerHTML='<p class="kicker">硬核合約'+(season?'・後續委託 '+season.season:'')+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+(season?season.name+'・壓力 '+season.level+'/5':'八週現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借')+'</p>'+(handoff?'<p class="routeLabel riskHandoff" role="status">'+handoff+'</p>':'');
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=RiskView.summaries(challenge)+Risk.outline(challenge).map(x=>'<p>'+x.replaceAll('**','')+'</p>').join('');
  hardPanel();
 }
 function resetHard(roll){

@@ -97,7 +97,7 @@ export function seasonDecisions(s, o, lab, money) {
 export function seasonOutline(s, money) {
  const c = riskSeason(s);
  return [
-  '續約 '+c.season+'・壓力 '+c.level+'/5。這一季從議約、準備到交貨結帳，處理的都是「'+c.name+'」。',
+  '後續委託 '+c.season+'・壓力 '+c.level+'/5。這一季從議約、準備到交貨結帳，處理的都是「'+c.name+'」。',
   '已知變數：'+c.twist+'；不會在看過選項後重抽。',
   '每週早上付 '+money(c.due)+'，每週傍晚基本收入 '+money(c.gain)+'。'+(c.level>=2?'第 2 幕早上另付排程與場地費 '+money(4+c.level)+'。':''),
   ...(c.overlap?['第 3 幕早上先付週轉箱使用費 '+money(c.overlap)+'；照原量交時，第 4 幕先扣驗收服務費 '+money(c.inspectionFee)+'，傍晚才收尾款。']:[]),
