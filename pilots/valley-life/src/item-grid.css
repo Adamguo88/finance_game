@@ -1,0 +1,44 @@
+/* The tray is separate from both character status and the economy inventory. */
+.inventoryBoard{display:grid;grid-template-columns:minmax(0,245px) minmax(0,1fr);gap:12px;align-items:start;margin:2px 0 5px}
+.inventorySlots{background:#3b5143;border:2px solid #344034;border-radius:8px;padding:7px;box-shadow:inset 0 0 0 1px #72856a;color:#fff1c9}
+.inventoryCounter{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 8px;font-size:.71rem;font-weight:800;padding:0 2px 6px}
+.itemGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.itemSlot{position:relative;display:grid;place-items:center;min-width:0;min-height:0;aspect-ratio:1;line-height:1;padding:0;border-radius:5px}
+.emptySlot{background:#465e4d;border:2px solid #31493a;box-shadow:inset 0 2px 0 #365140}
+.filledSlot{background:#f1dfb0;border-color:#a38153;box-shadow:inset 0 0 0 1px #fcf2cb}
+.filledSlot.stock{background:#dce5bd;border-color:#6d8563;box-shadow:inset 0 0 0 1px #eef3d0}
+.filledSlot.work{background:#dce2e7;border-color:#758896;box-shadow:inset 0 0 0 1px #f0f7f6}
+.filledSlot.premiumItem{border-color:#ce9d3b}
+.filledSlot:is(:hover,:focus-visible):not(:disabled),.filledSlot[aria-pressed=true]{color:#2a251e;background:#ffdfa0;border-color:#764722;box-shadow:inset 0 0 0 2px #fff0bd}
+.filledSlot:focus-visible{outline-color:#ffedb4;outline-offset:1px;z-index:1}
+.itemSprite{display:grid;place-items:center;width:32px;height:32px;line-height:1;pointer-events:none}
+.itemSprite svg{width:100%;height:100%;filter:drop-shadow(0 1px 0 #48312655)}
+.itemCount{position:absolute;right:2px;bottom:2px;min-width:14px;padding:2px 3px 1px;color:#fff3d1;background:#354136;border-radius:3px;text-align:center;font:800 .68rem/1 system-ui,sans-serif}
+.tierMark{position:absolute;top:2px;left:3px;padding:1px 0;color:#754a24;font-size:.62rem;font-weight:900}
+#action .gridHint{margin:5px 2px 0;font-size:.67rem;line-height:1.4;color:#fff1c9}
+.itemDetails{padding:9px 10px;background:#f0e6c5;border:1px solid #bea675;border-radius:6px;min-width:0}
+.itemDetails.noItem{border-style:dashed}
+.itemDetails h3{color:#38523d;font-size:1rem;overflow-wrap:anywhere}
+.itemDetailTitle{display:flex;align-items:center;gap:8px;margin:0 0 5px}
+.itemDetailTitle .itemSprite{background:#e2d3a0;border-radius:4px;flex:none}
+.itemDetailTitle small{font-size:.68rem;font-weight:800;color:#745a3c}
+#action .itemDetails p{font-size:.78rem;line-height:1.46}
+#action .itemMeta{margin:6px 0 4px;color:#634a31;font-size:.73rem;font-weight:750}
+.itemDetails button{margin-top:4px;text-align:left;font-size:.81rem;font-weight:800}
+.itemDetails button small{display:block;font-size:.71rem;font-weight:600;margin-top:2px}
+#itemTip{pointer-events:none;position:fixed;z-index:9;width:min(226px,calc(100vw - 16px));padding:8px 10px;background:#2c4236;color:#fff2cc;border:2px solid #ddba73;border-radius:6px;box-shadow:0 3px 12px #242d2790;font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}
+#itemTip strong,#itemTip small{display:block}
+#itemTip strong{font-size:.93rem;color:#fff1ca;margin:1px 0 4px}
+#itemTip small{font-size:.68rem;color:#e8d5a9;font-weight:700}
+#itemTip p{margin:0 0 5px;color:#fff4d9}
+@media(max-width:600px) and (min-width:461px){.inventoryBoard{grid-template-columns:minmax(0,234px) minmax(0,1fr)}}
+@media(max-width:460px){
+ .inventoryBoard{grid-template-columns:1fr;gap:8px}
+ .inventorySlots{width:min(100%,252px)}
+ .itemSlot{max-height:53px}
+}
+@media(pointer:coarse){#action .gridHint{font-size:0}#action .gridHint::after{content:'點選道具，可查看詳情與用途。';font-size:.7rem}}
+@media(max-width:460px) and (orientation:portrait){
+ #game[data-menu=bag] #overlay{max-height:min(580px,calc(100dvh - 118px))}
+ .inventorySlots{margin-inline:auto}
+}

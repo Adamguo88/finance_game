@@ -1,0 +1,25 @@
+.hudTools{display:flex;align-items:center;gap:5px;margin-top:4px}
+.hudTools #weekBtn{margin:0;min-width:0;white-space:nowrap}
+#noticeBtn{display:inline-flex;align-items:center;gap:3px;position:relative;flex:none;min-height:30px;background:#f4e5be;border:1px solid #90774f;color:#4b3b2c;padding:3px 5px;font-size:.70rem;font-weight:850}
+#noticeBtn:hover,#noticeBtn:focus-visible{background:#ffe6a5;color:#4b3b2c}
+#noticeCount{background:#a7492d;color:#fff7dc;display:grid;place-items:center;position:absolute;top:-7px;right:-5px;min-width:17px;height:17px;padding:1px 3px;border-radius:9px;font-size:.64rem;border:1px solid #fff0c3}
+#receiptToast{position:absolute;z-index:8;top:max(13px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(335px,calc(100vw - 18px));display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:7px 8px;background:#2e4c3b;color:#fff1c8;border:2px solid #ebca88;border-radius:7px;box-shadow:0 3px #383e2b98,0 7px 16px #3e37288c}
+#receiptToast strong,#receiptToast small{display:block;line-height:1.32}
+#receiptToast strong{font-size:.88rem}
+#receiptToast small{font-size:.72rem;color:#eedbaa}
+#receiptToast button{min-height:35px;padding:3px 7px;background:#f0d79b;border:1px solid #af914f;font-weight:820;font-size:.76rem}
+#receiptToast button:hover{background:#fff0c6}
+#receiptDismiss{min-width:30px}
+.receiptList{display:grid;gap:6px}
+.receiptRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;text-align:left;background:#f2e5c4;border-color:#ad9468;min-height:49px}
+.receiptRow.unread{border-left:4px solid #4d734d;background:#e5e9c6}
+.receiptRow.unread:hover,.receiptRow.unread:focus-visible{background:#dbe6be}
+.receiptRow strong,.receiptRow small{display:block}
+.receiptRow small{color:#604d37;line-height:1.28;font-size:.72rem}
+.receiptMoney{color:#37543e;font-size:.90rem;font-weight:800;white-space:nowrap}
+#action .receiptNote,#action .receiptGoods{font-size:.78rem;line-height:1.4;margin-top:6px}
+@media(max-width:660px){
+ #noticeBtn{min-height:34px}
+ #receiptToast{top:max(153px,calc(env(safe-area-inset-top) + 141px))}
+}
+@media(max-width:359px){#noticeBtn{padding-inline:4px;gap:2px}#noticeBtn svg{display:none}}

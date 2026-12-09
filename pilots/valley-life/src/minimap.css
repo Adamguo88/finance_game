@@ -1,0 +1,28 @@
+#minimap{position:absolute;z-index:3;top:max(220px,calc(env(safe-area-inset-top) + 208px));right:max(12px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;color:#3e3a2e}
+#game[data-menu]:not([data-menu=map]) #minimap{visibility:hidden}
+#minimap .mini-toggle,#minimap .mini-body{pointer-events:auto;border:2px solid #68503b;border-radius:7px;background:#fff4d8;box-shadow:0 3px #40382b65}
+#minimap .mini-toggle{min-height:36px;display:flex;align-items:center;gap:5px;padding:3px 8px;font-weight:800;font-size:.76rem}
+#minimap .mini-toggle:focus-visible{outline:3px solid #faf6bb;outline-offset:2px}
+#minimap .mini-icon{color:#4b6547;font-size:1rem;line-height:1}
+#minimap .mini-arrow{transform:rotate(-90deg)}
+#minimap .mini-toggle[aria-expanded=true] .mini-arrow{transform:none}
+#minimap .mini-body{width:154px;padding:4px;pointer-events:none}
+#minimap svg{display:block;width:100%;height:auto;border:1px solid #41523e;border-radius:3px;background:#66834d}
+#minimap .mini-marker path{fill:#fff0ac;stroke:#51351e;stroke-width:.22}
+#minimap .mini-marker[data-target] path{fill:#ffac49;stroke:#532707;stroke-width:.33;transform:scale(1.25)}
+#minimap .mini-player circle:first-child{fill:#faf7e7;stroke:#2d2a27;stroke-width:.18}
+#minimap .mini-player circle:last-child{fill:#dc5146}
+#minimap .mini-caption{display:flex;align-items:center;flex-wrap:wrap;gap:1px 6px;font-size:.61rem;line-height:1.25;font-weight:750;margin:3px 0 0}
+#minimap .mini-caption i{display:inline-block;width:.48rem;height:.48rem;margin-right:3px;border:1px solid #654731;vertical-align:1px}
+#minimap .mini-you{border-radius:50%;background:#dc5146}
+#minimap .mini-spot{transform:rotate(45deg);background:#ffeb9f}
+#minimap .mini-destination{color:#80512f}
+@media(max-width:600px){
+ #minimap{top:max(59px,calc(env(safe-area-inset-top) + 53px));right:max(8px,env(safe-area-inset-right))}
+ #minimap .mini-toggle{min-height:40px}
+ #minimap .mini-body{width:min(137px,39vw)}
+}
+@media(max-height:460px) and (min-width:601px){
+ #minimap{top:max(130px,calc(env(safe-area-inset-top) + 117px));right:max(8px,env(safe-area-inset-right))}
+ #minimap .mini-body{width:119px}
+}

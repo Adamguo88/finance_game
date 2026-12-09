@@ -1,0 +1,21 @@
+#weekBtn{display:block;text-align:left;background:#405e43;color:#fff4cf;border:1px solid #36513c;box-shadow:0 2px #46362b88;border-radius:4px;min-height:30px;margin:4px 0 0;padding:4px 7px;font-size:.72rem;font-weight:820;letter-spacing:.03em}
+#weekBtn:hover,#weekBtn:focus-visible{background:#2e4938;border-color:#cdb47c;color:#fff4cf}
+#weekBtn[data-active=true]{background:#f6dda1;color:#443123;border-color:#855f3c}
+#objective{top:166px}
+.weekForecasts,.weekTotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.weekForecast,.weekTotal{padding:7px 8px;border:1px solid #c4b07d;border-radius:5px;background:#f0e7c5}
+.weekEyebrow,.weekTotal small{font-weight:800;color:#705737;font-size:.72rem}
+.weekForecast h3{font-size:.92rem;color:#375540}
+#action .weekForecast p,#action .weekTotal p,#action .weekFootnote{font-size:.73rem;line-height:1.38}
+.weekDemand{list-style:none;padding:0;margin:5px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px}
+.weekDemand li{padding:4px 3px;border-top:1px solid #c7b98c;color:#455642;font-size:.69rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 3px}
+.weekDemand b{color:#3e4b34;white-space:nowrap}
+.weekTotal strong{display:block;color:#365442;font-variant-numeric:tabular-nums;font-size:1.05rem}
+#action[data-at=week] .commands button{min-height:45px}
+@media(max-width:600px){
+ #weekBtn{min-height:34px}
+ #objective{top:149px}
+ #game[data-menu=week] #overlay{max-height:min(620px,calc(100dvh - 118px))}
+ .weekForecast,.weekTotal{padding:5px 6px}
+}
+@media(max-height:460px){#objective{top:149px}}
