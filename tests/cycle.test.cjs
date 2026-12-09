@@ -136,7 +136,7 @@ test('第一週不足時，主線先導航到真能補款的 NPC，補足後才�
 });
 
 test('故事先走五位 NPC，不再每回合找同一人；核對出貨簿降低後續分潤',()=>{
- const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const {cycleEpisode}=require('../src/content/dialogue/market/cycle.js');
  let s=startCycle('gap',{cash:22000,seed:7,profile:'coop'});
  const people=[];
  for(let r=1;r<=5;r++){
@@ -167,7 +167,7 @@ test('故事先走五位 NPC，不再每回合找同一人；核對出貨簿降�
 });
 
 test('第六週驗班表才生成後續談判，合併守位要先備貨與保留下一週時間',()=>{
- const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const {cycleEpisode}=require('../src/content/dialogue/market/cycle.js');
  let s=startCycle('gap',{cash:40000,seed:7});
  while(s.round<6)s=close(s);s=ready(s);
  assert.match(cycleEpisode(s).title,/誰|哪一攤/);
@@ -192,7 +192,7 @@ test('第六週驗班表才生成後續談判，合併守位要先備貨與保�
 });
 
 test('讓出時段換錢，才會在後兩週少收入，兩條方案不能同時拿',()=>{
- const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const {cycleEpisode}=require('../src/content/dialogue/market/cycle.js');
  let s=startCycle('gap',{cash:40000,seed:7});
  while(s.round<6)s=close(s);s=ready(s);
  s=close(act(s,'grocery','checkSlots'));
@@ -211,7 +211,7 @@ test('讓出時段換錢，才會在後兩週少收入，兩條方案不能同�
 
 test('固定班承接與轉班都同一份交接；相同種子的兩種合理變局在備料就有線索',()=>{
  const {bakeryArc}=require('../src/domain/cycle-bakery.js');
- const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const {cycleEpisode}=require('../src/content/dialogue/market/cycle.js');
  const cases=new Map();
  for(let seed=0;seed<50&&cases.size<2;seed++){
   const s=startCycle('gap',{seed,cash:25000,profile:'steady'});
@@ -249,7 +249,7 @@ test('固定班承接與轉班都同一份交接；相同種子的兩種合理�
 });
 
 test('縮量只拿部分獎金；不帶班薪水照常，沒有換不相關的擺攤路線',()=>{
- const {cycleEpisode}=require('../src/domain/cycle-episodes.js');
+ const {cycleEpisode}=require('../src/content/dialogue/market/cycle.js');
  const initial=startCycle('gap',{seed:7,cash:25000,profile:'steady'});
  const lead=close(act(initial,'bread','takeLead'));
  const short=close(close(lead));

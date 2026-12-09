@@ -1,5 +1,5 @@
 import Risk from '../domain/risk.js';
-import {npcResponse, openingSpeech, playerReply} from '../domain/campaign-dialogue.js';
+import {npcResponse, openingSpeech, playerReply} from '../content/dialogue/campaign/index.js';
 'use strict';
 const mod = (function(){
  const R=Risk;

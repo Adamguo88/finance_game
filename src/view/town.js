@@ -1,12 +1,15 @@
+import {npcs, spotTitle} from '../content/npcs/index.js';
+import {storyLine, storyQuestions} from '../content/dialogue/story/main.js';
+import {vendorLines} from '../content/dialogue/story/merchants.js';
 import {createDialoguePlayback} from './dialogue-playback.js';
 import {formatMoney as money} from '../domain/money.js';
-import {cycleEpisode} from '../domain/cycle-episodes.js';
+import {cycleEpisode} from '../content/dialogue/market/cycle.js';
 import {cycleApply, cycleGoal, cycleHost, cycleMeet, cycleQuote, cycleStep, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
 import {cycleCalendar, cycleCashEffect, cycleCommitments, cycleThread, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
 import TownSide from '../domain/side.js';
-import TownShops from '../domain/shops.js';
+import TownShops, {vendorAt} from '../domain/shops.js';
 import ValleyRisk from '../domain/risk.js';
 import RiskPanel from './risk-ui.js';
 import TownWeather from '../physics/rain.js';
@@ -15,8 +18,8 @@ import {destination, marketApply, seeOffer, startMarket} from '../domain/market.
 import {commitments as marketCommitments, forecast as marketForecast, marketGoal, marketStops, renderMarket, timeline, upcoming as marketUpcoming, weekTitle} from './market-ui.js';
 import {MARKET_WEEKS, nextConditions} from '../domain/night-market.js';
 'use strict';
-const {W,H,spawn,buildings,npcs,landmarks,trees,terrain,blocked,driveable,nearestPath,start,quest,options,quote,apply,note,target,phase,chapters,epilogue}=Town;
-const {cast,sprite,portrait,building,vehicle}=TownArt;
+const {W,H,spawn,buildings,landmarks,trees,terrain,blocked,driveable,nearestPath,start,quest,options,quote,apply,target,phase,chapters,epilogue}=Town;
+const {sprite,portrait,building,vehicle}=TownArt;
 const Side=TownSide,Shops=TownShops,Risk=ValleyRisk,RiskView=RiskPanel;
 let challenge=null,riskPick=null,riskTool=null,riskEndingDismissed=false;
 let marketRun=null,marketPick=null,marketEndingDismissed=false;
@@ -48,7 +51,6 @@ let state=makeRun(),pos={...spawn}, screen={...spawn}, active=null,selection=nul
 let player,worldDot,goalDot,unit=52,vw=0,vh=0,camera=null,step=null,auto=null,queuedDir=null,frame=0,last=0,lastActor='',lastCamera='',lastDot='';
 const roleName={full:'付清修車・麵包店夜班',credit:'分期修車・麵包店夜班',walk:'暫不修車・早市白班'};
 const nextNpc=()=>cycleRun?cycleGoal(cycleRun):marketRun?destination(marketRun):challenge?(!challenge.ended?Risk.scene(challenge)[0]:null):quest[state.step][0];
-const vendors={grocery:'market',dealer:'dealer',office:'office'};
 const isInsideLot=(x,y)=>x>=Shops.plot.x&&x<Shops.plot.x+Shops.plot.w&&y>=Shops.plot.y&&y<Shops.plot.y+Shops.plot.h;
 const canMove=(x,y)=>!(state.estate.house&&isInsideLot(x,y))&&(driving?driveable(x,y):!blocked(x,y));
 
@@ -84,7 +86,7 @@ function map(){
  html+=trees.map(([x,y],i)=>'<div class="tree tree'+i%3+'" aria-hidden="true" style="'+box(x,y,.95,.96)+'"></div>').join('');
  for(const [x,y] of [[5,11],[11,7],[13,8],[16,8],[20,8],[24,7],[28,8],[7,13],[11,16],[15,16],[17,17],[20,16],[23,13],[27,13],[28,20]])html+='<i class="lantern" aria-hidden="true" style="'+box(x,y)+'"></i>';
  for(const [x,y,typ] of [[2,10,'bed'],[8,4,'bench'],[9,7,'barrel'],[16,7,'crate'],[27,7,'bed'],[3,15,'crate'],[11,15,'crate'],[17,11,'reeds'],[20,11,'reeds'],[17,14,'reeds'],[21,15,'bench'],[26,12,'bed'],[29,15,'bed'],[23,19,'bench'],[8,20,'barrel']])html+='<i class="prop '+typ+'" aria-hidden="true" style="'+box(x,y)+'"></i>';
- for(const [id,n] of Object.entries(npcs))html+='<button type="button" class="actor" data-spot="'+id+'" aria-label="'+n.place+'：'+n.name+'" style="'+box(n.x,n.y)+'">'+sprite(id)+'<span class="npcName" aria-hidden="true">'+cast[id].name+'</span><span class="mark" aria-hidden="true">!</span><span class="side-mark" aria-hidden="true" hidden>◆</span></button>';
+ for(const [id,n] of Object.entries(npcs))html+='<button type="button" class="actor" data-spot="'+id+'" aria-label="'+n.place+'：'+n.title+'" style="'+box(n.x,n.y)+'">'+sprite(id)+'<span class="npcName" aria-hidden="true">'+n.name+'</span><span class="mark" aria-hidden="true">!</span><span class="side-mark" aria-hidden="true" hidden>◆</span></button>';
  for(const n of landmarks)html+='<button type="button" class="actor landmark" data-spot="'+n.id+'" aria-label="'+n.name+'告示" style="'+box(n.x,n.y)+'"><span aria-hidden="true">◆</span><span class="mark" aria-hidden="true" hidden>!</span><span class="side-mark" aria-hidden="true" hidden>◆</span></button>';
  const land=Shops.plot;
  html+='<div id="estatePlot" class="estatePlot" aria-hidden="true" style="'+box(land.x,land.y,land.w,land.h)+'"></div><button type="button" id="parkedTruck" class="actor parkedTruck" aria-label="走到自己的小貨車" hidden></button><div class="actor player" id="player" aria-hidden="true"></div>';
@@ -147,7 +149,7 @@ function assets(){
 function campaignNav(goal=nextNpc()){
  if(!challenge?.campaign)return;
  const button=el('walk');
- const npc=allSpots[goal]?.name.split('・').at(-1);
+ const npc=npcs[goal]?.name;
  const steps={接單:'談接單',備援:'談備援',交貨:'安排交貨',收款:'核對貨款',選貨:'談選貨',查證:'查證買家',交件:'安排交件',對帳:'對帳',排班:'談排班',調度:'安排人手',交班:'談交班',領薪:'核對薪資'};
  const verb=challenge.week===0?'談工作':steps[Risk.careerOf(challenge)?.steps[Risk.riskSeason(challenge).act]]??'談本週任務';
  button.textContent=challenge.ended?'看結局':auto?.goal===goal?'正在走去找'+npc:active===goal?'回到對話選項':npc?'找'+npc+verb:'找本週任務';
@@ -185,10 +187,10 @@ function hardPanel(){
  if((!active&&!s.ended)||(s.ended&&riskEndingDismissed)){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'前往本週任務地點中':s.campaign?(s.week===0?'點「找林姨談工作」，就會看到第 1 週的任務和選項。':'點地圖上的任務按鈕，就能去找這週的人看選項。'):'金色 ! 是本週要面對的帳與決定。';return;}
  dialog.hidden=false;hint.hidden=true;
  if(!s.ended&&goal!==active){
-  const place=allSpots[active];dialog.innerHTML='<div class="porthead"><h2>'+place.name+'</h2><button class="back close" id="risk-close">×</button></div><p class="message">本週的合約和帳單還沒處理。要繼續，先去 '+(allSpots[goal].place||allSpots[goal].name)+'。</p>';
+  const place=allSpots[active];dialog.innerHTML='<div class="porthead"><h2>'+spotTitle(place)+'</h2><button class="back close" id="risk-close">×</button></div><p class="message">本週的合約和帳單還沒處理。要繼續，先去 '+(allSpots[goal].place||allSpots[goal].name)+'。</p>';
   el('risk-close').onclick=closeDialog;return;
  }
- const view=RiskView.render(s,{pick:riskPick,tool:riskTool,name:goal?npcs[goal].name:'',portrait:goal?portrait(goal):'',compact:matchMedia('(max-width: 720px)').matches});
+ const view=RiskView.render(s,{pick:riskPick,tool:riskTool,name:spotTitle(npcs[goal]),portrait:goal?portrait(goal):'',compact:matchMedia('(max-width: 720px)').matches});
  const previous=dialog.scrollTop;dialog.innerHTML=view;dialog.scrollTop=previous;
  if(s.campaign)speechPlayback.mount(dialog);
  el('risk-close').onclick=()=>{if(s.ended){riskEndingDismissed=true;hardPanel();}else closeDialog();};
@@ -258,7 +260,7 @@ function marketPanel(){
   return;
  }
  dialog.hidden=false;hint.hidden=true;
- dialog.innerHTML=renderMarket(run,{at:active,name:allSpots[active]?.name||'街坊',portrait:cast[active]?portrait(active):'',pick:marketPick});
+ dialog.innerHTML=renderMarket(run,{at:active,name:spotTitle(allSpots[active])||'街坊',portrait:npcs[active]?portrait(active):'',pick:marketPick});
  const bind=(id,fn)=>{if(el(id))el(id).onclick=fn;};
  const focus=sel=>dialog.querySelector(sel)?.focus({preventScroll:true});
  bind('market-close',()=>{if(run.ending)marketEndingDismissed=true;active=null;marketPick=null;marketPanel();el('walk').focus({preventScroll:true});});
@@ -316,7 +318,7 @@ function cyclePanel(){
   return;
  }
  dialog.hidden=false;hint.hidden=true;
- dialog.innerHTML=renderCycle(s,active,allSpots[active]?.name||'街坊',cast[active]?portrait(active):'',cyclePick,cycleSceneEnter);
+ dialog.innerHTML=renderCycle(s,active,spotTitle(allSpots[active])||'街坊',npcs[active]?portrait(active):'',cyclePick,cycleSceneEnter);
  cycleSceneEnter=false;
  const bind=(id,fn)=>{if(el(id))el(id).onclick=fn;};
  const focus=sel=>dialog.querySelector(sel)?.focus({preventScroll:true});
@@ -367,12 +369,9 @@ function resetScene(){
  el('journal').open=false;el('side-nav').open=false;dialog.scrollTop=0;renderPosition(0);
 }
 function hud(){
- const p=shopPick?Shops.quote(state,shopPick,vendors[active]):sideFocus&&sidePick?Side.quote(state,sideFocus,sidePick,active,phase(state)):selection&&quote(state,selection),v=p||state;
+ const p=shopPick?Shops.quote(state,shopPick,vendorAt[active]):sideFocus&&sidePick?Side.quote(state,sideFocus,sidePick,active,phase(state)):selection&&quote(state,selection),v=p||state;
  hudEl.innerHTML=[['現金',v.cash],['支出',v.expense],['負債',v.debt],['入帳',v.income]].map(([k,n])=>'<div class="'+(p?'forecast':'')+'"><span>'+k+(p?'<small>試算</small>':'')+'</span><strong>'+money(n)+'</strong></div>').join('');
 }
-const askLines={
- start:'機車修不修會決定你是去麵包店，還是另外找白班。',quote:'分期會讓今天先少付，但後面兩次各要繳 6,500。先不修就去早市，不排夜班。',workNight:'薪水進來時，也要扣下一期生活費 19,000。',workDay:'白班入帳時也會扣下一期生活費 19,000。',repay:'只付一期會留下 6,500 的債；提前付清則要多拿出 6,500。',fullClose:'一次付清沒有分期，但維護會減少你現在手上的現金。',dayClose:'也可以先不買雨具、不做長期承諾。',park:'自備物資可能多賺，但要先墊貨本；幫忙排班只需要時間。',breadPrep:'雨大人少，現場多備的貨會剩。預訂數量小，但有訂金。',marketPrep:'自己付貨本就得等賣掉；如果是排班，事先知道會領多少。',detour:'推車和便道會讓你不必花錢請車，也不用拋掉一部分貨。',rush:'確定有買家才算訂單；加單要先墊款，不能把每個詢問都當收入。',lamps:'用借到的備用品能保住收入；沒有的話再比較縮攤和買燈。',light:'實收先入帳。如果還欠最後一期修車款，回家再結清。',homeward:'先把欠款付完，再決定要不要多出一筆。'
-};
 const toolbar=()=>'<div class="dialogTools"><button id="zoom-dialog" class="back" aria-pressed="'+expanded+'">'+(expanded?'縮回':'放大對話')+'</button><button id="close-dialog" class="back close" aria-label="關閉對話">×</button></div>';
 function bindPanel(){
  dialog.classList.toggle('expanded',expanded);
@@ -381,7 +380,7 @@ function bindPanel(){
  if(c)c.onclick=closeDialog;
 }
 function head(n,p){
- return '<div class="porthead">'+(p?portrait(active):'')+'<div><p class="kicker">'+(n.place||'街區探索')+'</p><h2>'+n.name+'</h2>'+(p?'<p class="muted">'+p.role+'</p>':'')+'</div>'+toolbar()+'</div>';
+ return '<div class="porthead">'+(p?portrait(active):'')+'<div><p class="kicker">'+(n.place||'街區探索')+'</p><h2>'+spotTitle(n)+'</h2>'+(p?'<p class="muted">'+p.role+'</p>':'')+'</div>'+toolbar()+'</div>';
 }
 function sideButtons(qs){
  return qs.length?'<div class="side-at"><p>這裡也有支線</p>'+qs.map(q=>'<button class="back side-pick" data-side="'+q.id+'">'+(q.stage?'繼續：':'聽聽：')+q.name+'</button>').join('')+'</div>':'';
@@ -417,10 +416,9 @@ function sidePanel(n,p){
  return true;
 }
 function shopPanel(n,p){
- const shop=vendors[active];if(!shop)return false;
+ const shop=vendorAt[active];if(!shop)return false;
  const preview=shopPick&&Shops.quote(state,shopPick,shop);
- const greetings={market:'「都是街坊會用得到的東西。先把必要現金留好，再選哪一樣值得先帶走。」',dealer:'「這輛小貨車雖然舊，還能跑。買下就停在門外，之後可以自己開去河邊。」',office:'「河畔有一塊宅地。可先買地、再選屋型蓋，也能直接買已蓋好的成屋。」'};
- dialog.innerHTML=head(n,p)+'<p class="message">'+greetings[shop]+'</p>'+
+ dialog.innerHTML=head(n,p)+'<p class="message">'+vendorLines[active]+'</p>'+
   (shopReceipt?'<p class="goalResult" role="status">'+shopReceipt+'</p>':'')+
   (preview?'<div class="message me">你：想買「'+preview.name+'」。</div><p class="message">'+preview.desc+' 這筆是試算，確認後會從現金扣 '+money(preview.cost)+'。</p>'+
    '<div class="choices"><button id="confirm-buy">確認購買</button><button id="cancel-buy" class="back">先不買</button></div>':
@@ -471,7 +469,7 @@ function panel(){
  }
  if(!active){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'走路中，按方向鍵可自己控制':'金色「!」是主線，紫色「◆」是街坊委託。';return;}
  dialog.hidden=false;hint.hidden=true;
- const n=allSpots[active],person=cast[active],sideHere=openSide().filter(q=>q.spot===active);
+ const n=allSpots[active],person=npcs[active],sideHere=openSide().filter(q=>q.spot===active);
  if(shopPanel(n,person))return;
  if(active==='estate'&&state.estate.plot){
   dialog.innerHTML=head(n,null)+'<p class="message">'+(state.estate.house?'這是你自己置下的住處。手上的現金和房屋是兩件事，房屋不會算進最後的現金目標。':'你買下這塊土地了。到地政站選屋型，完工後房子會出現在這裡。')+'</p>';bindPanel();return;
@@ -482,7 +480,7 @@ function panel(){
   dialog.innerHTML=head(n,person)+'<p class="message">'+(n.text||'「想繼續剛才的事，先到'+(allSpots[goal].place||allSpots[goal].name)+'找人吧。」')+'</p>'+sideButtons(sideHere);
   bindPanel();chooseSide(sideHere);return;
  }
- const hist=['<p class="message">'+note(state)+'</p>',...trails.map(([who,line])=>'<p class="message '+(who==='你'?'me':'')+'"><strong>'+who+'：</strong>'+line+'</p>')].join('');
+ const hist=['<p class="message">'+storyLine(state)+'</p>',...trails.map(([who,line])=>'<p class="message '+(who==='你'?'me':'')+'"><strong>'+who+'：</strong>'+line+'</p>')].join('');
  const preview=selection&&quote(state,selection);
  dialog.innerHTML=head(n,person)+'<div class="dialogbody">'+hist+'</div><div class="choices">'+
  (preview?'<button id="confirm">就照這個做</button><button class="back" id="backpick">再看看其他做法</button>':'<button class="back" id="ask">「這筆會影響下個月嗎？」</button>'+options(state).map(o=>'<button data-opt="'+o.id+'" '+(quote(state,o.id).can?'':'disabled title="現金不足以支付這個選項或下一筆必要開銷"')+'>'+o.text+'</button>').join(''))+'</div>'+(!preview?sideButtons(sideHere):'');
@@ -492,9 +490,9 @@ function panel(){
   el('confirm').onclick=()=>{const result=apply(state,selection);if(!result)return;state=result;active=null;selection=null;trails=[];paint();if(state.step==='finish')dialog.querySelector('h2').focus({preventScroll:true});};
   el('backpick').onclick=()=>{selection=null;trails.push(['你','我再考慮一下。']);hud();panel();};
  }else{
-  el('ask').onclick=()=>{trails.push(['你','這筆會影響下個月嗎？'],[n.name,askLines[state.step]]);panel();};
+  el('ask').onclick=()=>{trails.push(['你','這筆會影響下個月嗎？'],[spotTitle(n),storyQuestions[state.step]]);panel();};
   dialog.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{selection=b.dataset.opt;const p=quote(state,selection);
-   trails.push(['你',p.text],[n.name,'先看看帳：'+(p.lines.length?p.lines.map(([k,v])=>k+' '+money(v)).join('，'):'這次不用付錢')+'。你還沒確認。']);hud();panel();});
+   trails.push(['你',p.text],[spotTitle(n),'先看看帳：'+(p.lines.length?p.lines.map(([k,v])=>k+' '+money(v)).join('，'):'這次不用付錢')+'。你還沒確認。']);hud();panel();});
  }
 }
 function paint(){
@@ -646,7 +644,9 @@ const legacyCover=coverParams.get('legacy')==='1'&&['town','hard','market','gap'
 let enteredRun=false;
 const clearModeChoice=()=>{pendingMode=null;el('cover-leave').hidden=true;el('enter-campaign').disabled=false;};
 function showModeMenu(){
+ const wasWalking=!!auto;
  clearModeChoice();keys.clear();auto=null;queuedDir=null;
+ if(wasWalking){campaignNav();panel();}
  el('cover-return').hidden=false;
  title.showModal();
  el('cover-return').focus({preventScroll:true});

@@ -18,7 +18,7 @@
 
 在正式首頁及一般舊連結，封面只有統一戰役入口，不要求先選玩法。下文的舊版三模式仍保留供兼容及驗證，必須特別指定 `?legacy=1&mode=town|hard|market|gap|spiral`；既有獨立故事、商店資產與完整債務循環等玩法仍在舊路徑，並未全部搬進統一戰役。統一戰役沿用小鎮地圖、角色、早支晚收與現金預覽，合併接單、查證、排班及有限救急，不切換舊模式的狀態。
 
-- **封面。** 統一戰役只顯示「走進溪谷小鎮」。在局中打開封面可「回到這一局」；另開本局會清除進度，須先確認。舊版相容封面在窄螢幕維持單欄選單。
+- **封面。** 統一戰役只顯示「走進溪谷小鎮」。在局中打開封面可「回到這一局」；另開本局會清除進度，須先確認。移動中開啟封面會停止自動尋路；回到本局後可重新前往任務，不會卡在「正在走去」。舊版相容封面在窄螢幕維持單欄選單。
 
 - **純前端、單人、一局一人生。** 無登入、後端、存檔或跨局資產。重新整理或重開會重置本局財務、位置與任務；故事模式同一瀏覽器分頁只暫記最近抽過的支線／突發事件 ID，供下局避重，並非進度存檔。
 - **地圖與 NPC。** 共用 31 × 22 格小鎮。WASD／方向鍵／畫面方向鍵移動；靠近後以 E 或交談鍵互動，可直接點 NPC 或按「前往任務」自動尋路。金色點是主線，故事模式紫色點是街坊委託。步行不可穿過建物與河水；駕車只能走道路和橋面。
@@ -34,7 +34,7 @@
 
 | 層次 | 責任與邊界 | 主要實作位置 |
 | --- | --- | --- |
-| 共用小鎮 | 地圖、路徑、碰撞、NPC 與地標、天氣與人物演出、移動、對話與導航入口。共用的是世界與互動，不是同一本帳。 | [model.js](../src/domain/model.js)（地圖資料）、[pathfinding.ts](../src/world/pathfinding.ts)、[art.js](../src/view/art.js)、[town.js](../src/view/town.js) |
+| 共用小鎮 | 地圖、路徑、碰撞、NPC 與地標、天氣與人物演出、移動、對話與導航入口。共用的是世界與互動，不是同一本帳。 | [model.js](../src/domain/model.js)（地圖資料）、[npcs/](../src/content/npcs/)（角色名冊）、[pathfinding.ts](../src/world/pathfinding.ts)、[art.js](../src/view/art.js)、[town.js](../src/view/town.js) |
 | 任務與承諾 | 由本局路線、週／章、到場 NPC、已知線索、已做選擇及時間格，決定可做的行動。確認後才留下承諾，如未來應付、驗收後應收、不能同時去看單又去上工。條款是後續事件的前置條件，不只是對話文字。 | 各模式的領域規則：[model.js](../src/domain/model.js)、[side.js](../src/domain/side.js)、[risk.js](../src/domain/risk.js)、[market.js](../src/domain/market.js)、[night-market.js](../src/domain/night-market.js) |
 | 現金與帳本 | 已收已付更新現金與收支軌跡；未來帳單、約定應收和未查證邀約分開，不算成可用現金。以模式規則判定到期及入帳順序、信任、欠款與結局。MKT 與 HARD 都先檢查早上的應付，不能靠傍晚未到的款抵帳。現有模式各自保存狀態，未建共用金融帳本服務。 | 各模式領域模組；故事資產另由 [shops.js](../src/domain/shops.js) 管理 |
 | 畫面與進度 | 接收玩家動作、顯示預覽／可行性與 NPC 提示，確認後交由規則套用，回畫儀表板、焦點、下一站與結局。畫面不可在預覽時扣款、跳週或偷跑隱藏結果。 | [town.js](../src/view/town.js)、[risk-ui.js](../src/view/risk-ui.js)、[market-ui.js](../src/view/market-ui.js) |
@@ -42,6 +42,21 @@
 一局的資料流：**地圖對話 → 依本局狀態列出行動 → 預覽（不寫帳）→ 確認承諾或交易 → 到期扣付款／實際入帳 → 更新下一站、可走分支與結局**。切換模式或開新局時重新初始化，不轉移金錢、任務、信任或資產。同條件重玩可保留情境參數，不代表接續原本進度。
 
 **非目標。** 不引入後端、帳號、持久化存檔、HP／血量、戰鬥或獨立借貸中心。MKT 第 5 週短借是季末結帳前的限次事件，作用限於當天早上缺口與傍晚還款；不新增任何地方皆可貸款的通用系統。HARD 原有週轉機制與 STY 原有商店照各模式規則運作。
+
+### NPC-01｜人物、劇情與互動的分工
+
+所有 8 位地圖 NPC 各有一個既有的站點 ID；角色名、稱號和立繪由同一份名冊對應，不另建每種模式的名冊。地標仍是地點，不當成 NPC；阿岑（玩家）與小岑（早市攤主）是不同角色。
+
+| 名冊模組 | NPC（穩定 ID） | 現有用途 |
+| --- | --- | --- |
+| [主街](../src/content/npcs/main-street.js) | 林姨（`home`）、阿哲（`shop`）、宜君（`bread`） | 開場與住處、車況與設備、接單與排班 |
+| [市場](../src/content/npcs/market.js) | 小岑（`market`）、阿秀（`grocery`） | 分批交貨與查證、備品與共攤 |
+| [鎮上服務](../src/content/npcs/town-services.js) | 孟叔（`park`）、大維（`dealer`）、美伶（`office`） | 河岸活動、舊版買車、結算與土地 |
+
+- **角色設定與地圖座標**放 `src/content/npcs/` 對應街區。立繪色盤與剪影放 [character-looks.js](../src/view/character-looks.js)。兩者以角色 ID 連接，不在畫面複製名字或職稱。
+- **說什麼**：統一戰役台詞放 [dialogue/campaign/](../src/content/dialogue/campaign/)，分為開場、大單、合夥、白班；`story/` 放故事篇對白及商店開場，`market/` 放早市第一季、週轉與帶班劇情，`hard.js` 放舊八週。跨 NPC 的街坊委託以 [story-side.js](../src/content/quests/story-side.js) 保存整條委託的站點、敘事與選擇，不拆散到不同人物檔。
+- **何時出場、能做什麼**由 `src/domain/` 的各模式規則決定。續季 [cycle-beats.js](../src/domain/cycle-beats.js) 從遊戲狀態選場景 ID 及接待者，台詞不負責解鎖或改帳。商店的 NPC 和庫存以 [shops.js](../src/domain/shops.js) 的 `vendorAt` 連接；`market` 是舊庫存 ID，不是阿秀的 NPC ID。
+- **畫面**只負責顯示立繪、快速逐字與回覆氣泡。原有出場、確認及收付時點不因搬檔而改；請用 [npc-content.test.cjs](../tests/npc-content.test.cjs) 驗證名冊、站點、圖像與任務引用。稽核結果與重跑方式見[全玩法稽核](./PLAYTEST_AUDIT.md)，後續設計見[單機版開發路線](./SINGLE_PLAYER_ROADMAP.md)。
 
 ## 2. 故事模式 STY：雨後點燈
 
@@ -240,7 +255,7 @@
 | 故事主支線、購買與地圖 | [model.js](../src/domain/model.js)、[side.js](../src/domain/side.js)、[shops.js](../src/domain/shops.js)、[town.js](../src/view/town.js) | [town.test.cjs](../tests/town.test.cjs)：三條通勤線、不同天候結局、事件與備品連動、支線先後與不能重領、購物及車道。 |
 | 角色導航 | [pathfinding.ts](../src/world/pathfinding.ts) | [pathfinding.test.cjs](../tests/pathfinding.test.cjs)：合法入口、距離與同距偏好、車輛阻擋。 |
 | 八週合約 | [risk.js](../src/domain/risk.js)、[risk-ui.js](../src/view/risk-ui.js) | [risk.test.cjs](../tests/risk.test.cjs)：早帳晚款、短借成本與到期、折價提前收款、四種情境都有通關也有失敗。 |
-| 無限續季／週轉篇 | [market-cycle.js](../src/domain/market-cycle.js)・[cycle-episodes.js](../src/domain/cycle-episodes.js)・[cycle-bakery.js](../src/domain/cycle-bakery.js)・[cycle-threads.js](../src/domain/cycle-threads.js)・[cycle-ui.js](../src/view/cycle-ui.js)・[cycle.test.cjs](../tests/cycle.test.cjs) | 兩個開局依確定收入不同；早晚分帳、舊息進新債、停止續借、改期、轉行不清債、同種子不同承諾、五位劇情人物、工作時段與分潤連動、核班表後才解鎖換檔、固定班兩種種子、備援與縮量結薪、不串無關合約、跨 55 回合。 |
+| 無限續季／週轉篇 | [market-cycle.js](../src/domain/market-cycle.js)・[cycle.js](../src/content/dialogue/market/cycle.js)・[cycle-bakery.js](../src/domain/cycle-bakery.js)・[cycle-threads.js](../src/domain/cycle-threads.js)・[cycle-ui.js](../src/view/cycle-ui.js)・[cycle.test.cjs](../tests/cycle.test.cjs) | 兩個開局依確定收入不同；早晚分帳、舊息進新債、停止續借、改期、轉行不清債、同種子不同承諾、五位劇情人物、工作時段與分潤連動、核班表後才解鎖換檔、固定班兩種種子、備援與縮量結薪、不串無關合約、跨 55 回合。 |
 | 早市翻身 | [market.js](../src/domain/market.js)・[night-market.js](../src/domain/night-market.js)・[market-commitments.js](../src/domain/market-commitments.js)・[market-ui.js](../src/view/market-ui.js)・[market.test.cjs](../tests/market.test.cjs) | 覆蓋三條主路徑、真假買家、下午行動互斥、晚款不能補早租、重複付款保護、雨天成本、預付互斥、短借及退攤、盤點改期／未履約、驗貨互斥、固定班與合夥站點；枚舉四組條件，確認可達結局、現金守恆。重開、手機與模式切換走瀏覽器驗收。 |
 
 ### 模式與任務同步規約

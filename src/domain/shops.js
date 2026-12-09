@@ -1,4 +1,7 @@
 import {formatMoney} from './money.js';
+
+// Map actor IDs to inventory IDs. 阿秀 sells the legacy market inventory.
+export const vendorAt = Object.freeze({grocery:'market',dealer:'dealer',office:'office'});
 const mod = (function(){
  const plot={x:13,y:19,w:4,h:2};
  const bay={x:21,y:8};

@@ -1,17 +1,8 @@
+import {npcs, playerName} from '../content/npcs/index.js';
+import {looks} from './character-looks.js';
 
 'use strict';
 const mod = (function(){
-const cast={
- player:{name:'阿岑',initial:'岑',role:'剛搬來的打工族',skin:'#eabe93',shade:'#bc835f',hair:'#283637',coat:'#4d8d79',trim:'#ecd8a0',bg:'#345849',shape:'cap'},
- home:{name:'林姨',initial:'林',role:'房東・照顧街坊的人',skin:'#e3b28b',shade:'#af785e',hair:'#849292',coat:'#95677e',trim:'#e6bc93',bg:'#613f52',shape:'bun'},
- shop:{name:'阿哲',initial:'哲',role:'修車師傅・嘴硬心軟',skin:'#dcab83',shade:'#a67455',hair:'#232b31',coat:'#b4644f',trim:'#efab70',bg:'#71493d',shape:'beanie'},
- bread:{name:'宜君',initial:'君',role:'麵包店店長・夜班負責人',skin:'#efbc98',shade:'#c68b6d',hair:'#492f28',coat:'#637eaa',trim:'#f2d4a5',bg:'#3e536f',shape:'braid'},
- market:{name:'小岑',initial:'小',role:'早市攤主・知道巷子的捷徑',skin:'#d09575',shade:'#9b654b',hair:'#282d27',coat:'#d0a34d',trim:'#fbdf94',bg:'#735525',shape:'band'},
- grocery:{name:'阿秀',role:'雜貨舖店主・收著各種備品',skin:'#deb08a',shade:'#aa725e',hair:'#373b43',coat:'#8c627d',trim:'#eac383',bg:'#694954',shape:'bun'},
- dealer:{name:'大維',role:'小鎮車行老闆・愛找舊車的第二次機會',skin:'#c99673',shade:'#9d684e',hair:'#23363a',coat:'#3b83a3',trim:'#e8da9c',bg:'#3a606e',shape:'beanie'},
- office:{name:'美伶',role:'地政員・記得每一戶的門牌',skin:'#eaba96',shade:'#b27f67',hair:'#76583e',coat:'#6d8862',trim:'#ecd598',bg:'#495841',shape:'braid'},
- park:{name:'孟叔',initial:'孟',role:'河堤志工・點燈節召集人',skin:'#d8a982',shade:'#a4775b',hair:'#6e7168',coat:'#5f7e5a',trim:'#e8bb73',bg:'#3a553a',shape:'hat'}
-};
 const patterns={
  front:['....HHHH....','...HTTTHH...','..HHHHHHHH..','..HSSSSSSH..','..HSESESSH..','..HSSASSSH..','...SSSSSS...','...TTTTTT...','..OOTTTOOO..','..OOTTTOOO..','..SOCCCOOS..','...CCCCC....','...DDDDD....','...DD.DD....','..HHH.HHH...'],
  side:['....HHHH....','...HTTTTH...','..HHHHHHHH..','..HSSSSSHH..','..HSESSSHH..','...SSASSHH..','...SSSSSH...','...TTTTTT...','...OTTOOO...','...OTTOOO...','...OSOCCO...','...CCCCCO...','...DDDDD....','...DD.DD....','..HHH.HHH...'],
@@ -19,13 +10,13 @@ const patterns={
 const palette=c=>({H:c.hair,T:c.trim,S:c.skin,A:c.shade,O:c.coat,C:'#304747',D:'#273941',E:'#263332'});
 const blocks=(rows,colors)=>rows.map((r,y)=>[...r].map((p,x)=>colors[p]?'<path fill="'+colors[p]+'" d="M'+x+' '+y+'h1v1h-1z"/>':'').join('')).join('');
 function sprite(id,dir='down'){
- const c=cast[id],k=dir==='up'?'back':dir==='left'||dir==='right'?'side':'front';
+ const c=looks[id],k=dir==='up'?'back':dir==='left'||dir==='right'?'side':'front';
  return '<svg viewBox="0 0 12 16" class="sprite '+(dir==='right'?'flip':'')+'" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 14h8v2H2z" fill="#20322b" opacity=".30"/>'+blocks(patterns[k],palette(c))+'</svg>';
 }
 function portrait(id){
- const c=cast[id];
+ const c=looks[id];
  const hat=c.shape==='hat'?'<path fill="#4f6145" d="M19 20h48v14h10v9H12v-9h7z"/>':c.shape==='cap'?'<path fill="#386455" d="M21 22h43v17h10v7H15v-7h6z"/>':c.shape==='beanie'?'<path fill="#5b777a" d="M18 37v-9h5v-8h40v7h8v12z"/><path fill="#9cc1b4" d="M18 36h53v8H18z"/>':c.shape==='band'?'<path fill="#ba7155" d="M18 35h54v8H18z"/>':c.shape==='bun'?'<path fill="#a6aaa0" d="M30 17h22V7H33z"/><path fill="#a6aaa0" d="M16 37h23v-9h15v9h17V21H22v8h-6z"/>':'<path fill="#6e4d36" d="M61 46h12v32H61z"/><path fill="#e6ba72" d="M64 65h9v9h-9z"/>';
- return '<svg viewBox="0 0 88 88" class="portraitArt" role="img" aria-label="'+c.name+'的立繪" shape-rendering="crispEdges"><rect width="88" height="88" fill="'+c.bg+'"/><path fill="#e0d6a9" opacity=".19" d="M63 5h20v23H63zM5 61h10v13H5zM75 53h8v7h-8z"/><path fill="'+c.coat+'" d="M9 88V75h9v-8h17v-8h19v8h16v7h10v14z"/><path fill="'+c.shade+'" d="M36 58h17v10l-8 6-9-6z"/><path fill="'+c.hair+'" d="M17 56V27h7V18h40v7h8v27h-8V37H30v18z"/><path fill="'+c.skin+'" d="M26 36h36v22l-8 9H38l-12-9z"/>'+hat+'<path fill="#2f312e" d="M33 47h6v4h-6zM51 47h6v4h-6z"/><path fill="'+c.shade+'" d="M41 55h9v3h-9z"/><path fill="'+c.trim+'" d="M23 73h12v7h-5v8h-7zM54 73h11v15h-7v-8h-4z"/></svg>';
+ return '<svg viewBox="0 0 88 88" class="portraitArt" role="img" aria-label="'+(id==='player'?playerName:npcs[id].name)+'的立繪" shape-rendering="crispEdges"><rect width="88" height="88" fill="'+c.bg+'"/><path fill="#e0d6a9" opacity=".19" d="M63 5h20v23H63zM5 61h10v13H5zM75 53h8v7h-8z"/><path fill="'+c.coat+'" d="M9 88V75h9v-8h17v-8h19v8h16v7h10v14z"/><path fill="'+c.shade+'" d="M36 58h17v10l-8 6-9-6z"/><path fill="'+c.hair+'" d="M17 56V27h7V18h40v7h8v27h-8V37H30v18z"/><path fill="'+c.skin+'" d="M26 36h36v22l-8 9H38l-12-9z"/>'+hat+'<path fill="#2f312e" d="M33 47h6v4h-6zM51 47h6v4h-6z"/><path fill="'+c.shade+'" d="M41 55h9v3h-9z"/><path fill="'+c.trim+'" d="M23 73h12v7h-5v8h-7zM54 73h11v15h-7v-8h-4z"/></svg>';
 }
 const facades={
  home:`<path fill="#334b46" d="M14 55h88v10H14z"/><path fill="#bf9672" d="M25 32h58v27H25zM79 42h19v17H79z"/>
@@ -92,7 +83,7 @@ function building(id){
  if(id==='park')return '<svg viewBox="0 0 116 69" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges"><path fill="#527652" d="M4 10h108v55H4z"/><path fill="#b2bb83" d="M10 15h96v46H10z"/><path fill="#5f8a61" d="M16 20h84v37H16z"/><path fill="#425449" d="M40 26h38v6h9v15h-9v6H40v-6h-9V32h9z"/><path fill="#7ab0ad" d="M40 30h38v6h7v8h-7v5H40v-5h-6v-8h6z"/><path fill="#d4ce9c" d="M55 17h6v18h8v7H47v-7h8z"/><path fill="#e9d3a4" d="M20 30h10v3H20zm66 0h10v3H86z"/></svg>';
  return '<svg viewBox="0 0 116 69" aria-hidden="true"></svg>';
 }
-return {cast,sprite,portrait,building,vehicle};
+return {sprite,portrait,building,vehicle};
 })();
 
 export default mod;

@@ -2,7 +2,7 @@ import {formatMoney as nt} from './money.js';
 import {marketThread} from './cycle-threads.js';
 import {bakeryActions,bakeryApply,bakeryArc} from './cycle-bakery.js';
 import {slots,slotSurveyAvailable,slotDealAvailable,slotCovered,slotConceded} from './cycle-slots.js';
-import {cycleEpisode} from './cycle-episodes.js';
+import {cycleBeat} from './cycle-beats.js';
 // MKT-C: endless continuation. All amounts are fictional whole TWD.
 export const openings={
  gap:{title:'差一口氣',desc:'有一筆 13,000 已驗收的貨款下週才收，今天卻有舊債到期。'},
@@ -93,18 +93,8 @@ const orderTerms=s=>s.plan.tier>=4
  :s.plan.tier===3?{cost:4400,receipt:7250,advance:2100,net:6350,lag:3,exclusive:1}
  :{cost:2700,receipt:4150,advance:1500,net:3550,lag:2,exclusive:1};
 const partnerTerms=s=>({cash:3100,share:(s.renewals>=2?1150:950)-(s.recordHelp?200:0),tail:800});
-const narrate={
- office:'美伶先看你原本簽了哪些條件，再看新的一週有沒有空間。',
- shop:'阿哲捲起防水布，清點這週還能留下哪些設備。',
- home:'林姨把帳簿攤在門口：「天亮先付。傍晚才到的錢，等收到了再算。」',
- bread:'宜君還有一班能現領的盤點。不過你接了這個班，就不能同週去接大單或跟人改合約。',
- grocery:'阿秀說，縮攤能讓一週的固定費用變小，但貨種少了，收入也會少一些。她也願意收你一件設備。',
- market:'小岑願意先把到期日、實拿和要還多少全部寫清楚。「別因為這週有繳就以為洞補起來了。」',
- park:'孟叔把客人與攤主的兩張條件攤開。各自都有自己要保的錢。'
-};
-export const cycleHost=s=>cycleEpisode(s).npc;
+export const cycleHost=s=>cycleBeat(s).npc;
 export function cycleMeet(s,at){return !s.ended&&!s.nextCheckpoint&&at===cycleHost(s)&&s.sceneRound!==s.round?{...s,sceneRound:s.round}:s;}
-export function cycleStory(s,place){const e=cycleEpisode(s);return e.npc===place?e.lead+e.aside:narrate[place]||'今天這裡沒有新的安排，可去找方才帳本上提到的人。';}
 export function cycleActions(s,at){
  if(s.ended)return [];
  if(s.nextCheckpoint)return at===cycleHost(s)?[

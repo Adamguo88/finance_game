@@ -1,3 +1,4 @@
+import {npcs} from '../content/npcs/index.js';
 import {formatMoney} from './money.js';
 import { routeToNearest } from '../world/pathfinding.ts';
 
@@ -8,7 +9,6 @@ const mod = (function(){
  {x:23,y:3,w:6,h:4,name:'宜君的麵包店',key:'bread'},{x:4,y:15,w:7,h:5,name:'溪谷早市',key:'market'},
  {x:23,y:14,w:6,h:5,name:'河畔公園',key:'park'},{x:3,y:1,w:5,h:4,name:'北坡果園・山莊',key:'lodge',zone:'orchard'},
  {x:1,y:12,w:4,h:2,name:'檐下雜貨舖',key:'grocery'}, {x:22,y:0,w:7,h:3,name:'渡口二手車行',key:'dealer'}, {x:13,y:12,w:2,h:3,name:'溪谷地政站',key:'office'}];
- const npcs={home:{x:5,y:10,name:'房東・林姨',place:'家門口',icon:'姨'},shop:{x:12,y:7,name:'修車師傅・阿哲',place:'修車行',icon:'哲'},bread:{x:25,y:7,name:'店長・宜君',place:'麵包店',icon:'君'},market:{x:7,y:14,name:'攤主・小岑',place:'早市',icon:'岑'},park:{x:25,y:13,name:'河堤志工・孟叔',place:'河畔公園',icon:'孟'},grocery:{x:3,y:14,name:'店主・阿秀',place:'檐下雜貨舖',icon:'秀'},dealer:{x:21,y:7,name:'車行老闆・大維',place:'渡口二手車行外',icon:'維'},office:{x:14,y:15,name:'地政員・美伶',place:'溪谷地政站',icon:'伶'}};
  const landmarks=[
  {id:'orchard',x:5,y:5,name:'北坡果園',text:'工寮外掛著風乾的果皮。掛牌寫著：遇到大雨，請沿修車行右邊的街走下坡。'},
  {id:'bridge',x:17,y:16,name:'下游木橋',text:'木橋連著早市與河畔公園。水漲過橋腳時，孟叔會改讓大家從上游搬貨。'},
@@ -100,25 +100,6 @@ const mod = (function(){
    weather:s.step==='park'?(s.weather||'clear'):s.weather,last:id,ledger:[...s.ledger,...p.lines],
    journal:summary?[...s.journal,summary]:s.journal};
  }
- function note(s){
-   const texts={
-      start:'「你週五不是要去麵包店試工？阿哲說你的車還沒修。我陪你算過，現在手上只有 28,000。你要先去問問嗎？」',
-      quote:'「宜君要你能安全通勤才排夜班。一次修好 18,000；分期先收 7,000，之後兩期各 6,500。車不修也有別的活路。」',
-      workNight:s.route==='credit'?'「阿哲說車修好了，你可以來上夜班。只是薪水入帳後先留第一期修車款，別花完才想起來。」':'「聽說你一次付清修車了。現在你能接夜班，打工款會和下一期生活費同時結算。」',
-      workDay:'「你剛說不修車？沒關係，我們早市走路就到。白班沒麵包店多，但不用再付機車修理費。」',
-      repay:'「你上回用分期，第一期今天到期。先付一半或兩期清掉，都可以。不過留多少現金，要你自己拿捏。」',
-      fullClose:'「你上次把修車款付清，這個月就沒有修車分期。先看看扣掉生活費後，還要不要追加維護支出？」',
-      dayClose:'「白班走路就到。可是天又在變，先備雨具，還是暫時不綁長班？對了，孟叔在河邊貼了告示。」',
-      park:'「溪水昨晚又漲了。麵包、早市熟食和燈籠都得改地方。你前幾天的通勤安排我聽說了：想自己接攤，還是來跟我們一起做？」',
-      breadPrep:'「你修好車，今晚才有辦法送到河邊。我收到幾張訂單。要多備一批賭人潮，還是只按確定的數量做？」',
-      marketPrep:s.festival==='stall'?'「你沒騎車，但是我有推車。先看看手上的錢：要準備一車物資，還是把預約客人的貨跟我湊到同一攤？」':'「你來得正好。孟叔請我把橋邊的班排出來，不用你自己付貨錢。你能做到結束嗎？」',
-      detour:'「下游開始封貨道。你剛答應要出貨或幫忙顧攤；現在只能改路走。若事先借到推車或認得巡查便道，就不用放棄原本的份額。」',
-      rush:'「早市有人臨時多訂一批。你可以不接，也可以利用已確認的名單做一小批，別把每一份口頭詢問當作真的訂單。」',
-      lamps:'「剛試燈，有半排亮不起來。你若有預備燈泡，可以直接換；沒有的話，這時候得在成本和生意之間重選。」',
-      light:s.weather==='wet'?'「雨一直沒停，人少了些。孟叔把燈搬到有屋簷的位置，大家還是來了。現在照剛才講好的方式結帳吧。」':'「雨停了！沿河的客人把燈點起來了。你當初替我們留的那個位置，今天派上用場。來，結帳吧。」',
-      homeward:s.debt?'「你回來了。孟叔把一盞燈留在門口。阿哲的最後一期也在今天到期；先把答應過的錢付好，再看手上還剩多少。」':'「回來啦。你散場時做的選擇，我們在街口都看見了。你想把多出來的留給自己，還是補一點街坊用壞的工具？」'
-   };return texts[s.step]||'';
- }
  const target=21000;
  const phase=s=>['park','breadPrep','marketPrep','detour','rush','lamps'].includes(s.step)?1:['light','homeward','finish'].includes(s.step)?2:0;
  const chapters=[
@@ -132,7 +113,7 @@ const mod = (function(){
   const end=s.last==='homegift'?'林姨把你補上的工具收好，下回誰需要，就到門口來借。':'林姨把燈掛在門邊。「留點錢給自己，明天也有路可以走。」';
   return [job,light,end];
  }
- const api={W,H,spawn,buildings,npcs,landmarks,trees,terrain,blocked,driveable,path,nearestPath,start,quest,options,quote,apply,note,target,phase,chapters,epilogue};
+ const api={W,H,spawn,buildings,npcs,landmarks,trees,terrain,blocked,driveable,path,nearestPath,start,quest,options,quote,apply,target,phase,chapters,epilogue};
  return api;
 })();
 

@@ -1,5 +1,5 @@
-import {splitScene, splitDecisions, splitNotes, splitRouteResult} from './risk-split-route.js';
-import {dayScene, dayDecisions, dayNotes, dayRouteResult} from './risk-day-route.js';
+import {splitDecisions, splitNotes, splitRouteResult} from './risk-split-route.js';
+import {dayDecisions, dayNotes, dayRouteResult} from './risk-day-route.js';
 
 const FIRST_WEEK = 8;
 export const careers={
@@ -54,22 +54,6 @@ export function riskSeason(s) {
  const buyerReal=mix(s.seed,season+47)%3!==0;
  return {season, act, level, name, places:[host,scout,responder,clerk], twist, needsSupply, route,buyerReal,
   due, overlap, inspectionFee, gain, target, reserve: 20 + level * 4, quality: ['試接','預付','雙到期','高額承諾','壓力上限'][level-1]};
-}
-
-export function seasonScene(s) {
- const c = riskSeason(s);
- if(c.route==='small')return splitScene(s,c);
- if(c.route==='day')return dayScene(s,c);
- const intro=c.route==='big'&&c.season===1?'既然你願意做接單的人，宜君帶你見第一位客戶。':'上一張單已經結清。';
- const texts = [
-  [c.route==='big'?'這張單，要接多少？':'接下委託', c.route==='big'
-   ?intro+'「'+c.name+'」可以先試一小批，也可以整批接。兩種都還是你在承攬；差在墊多少錢、等多久才能收回。客戶另有一個變數：'+c.twist+'。'
-   :intro+'這一輪是「'+c.name+'」：要留在熟悉的做法，還是把規模做大？有個變數要先記下：'+c.twist+'。'],
-  ['確認備援與條款', '你剛接下「'+c.name+'」的'+(s.extension?.size==='full'?'整批':'小批')+'。我查到「'+c.twist+'」確實會影響同一筆單。今天只能優先處理'+(c.needsSupply?'備援運能或設備':'驗收與取貨條款')+'；也可以先留現金。'],
-  ['交貨當天', '「'+c.name+'」碰上的就是前面查到的「'+c.twist+'」。'+(s.extension?.protected?'你的準備已生效，現在要決定是否照原量交。':'備援沒備好，想按量交就要臨時付費；也可以談縮量。')],
-  ['回來對帳', '這是「'+c.name+'」的最後一張對帳單。'+(s.extension?.shipped==='full'?'貨已照量交付。':s.extension?.shipped==='staged'?'你已收第一段貨款，這是剩下的尾款。':'你已談妥縮量交付。')+'先把早上的帳付掉，傍晚驗收才會收尾款。這一輪結清，才能再接下一筆。'],
- ];
- return [c.places[c.act], ...texts[c.act]];
 }
 
 export function seasonWindow(s, lab) {

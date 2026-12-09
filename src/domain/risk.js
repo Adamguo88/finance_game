@@ -1,17 +1,10 @@
+import {hardScenes as cfg} from '../content/dialogue/hard.js';
+import {campaignScene} from '../content/dialogue/campaign/opening.js';
+import {seasonScene} from '../content/dialogue/campaign/index.js';
 import {formatMoney} from './money.js';
-import {careers, riskSeason, seasonScene, seasonWindow, seasonDecisions, seasonOutline, seasonResult} from './risk-seasons.js';
+import {careers, riskSeason, seasonWindow, seasonDecisions, seasonOutline, seasonResult} from './risk-seasons.js';
 
 const mod = (function(){
-const cfg=[
- ['home','封街前的存款','林姨在月底前提醒你：帳上有餘額，不代表每一筆錢都可以用。這八週，你想有能力自己接單、守住住處。'],
- ['bread','要不要簽這張大單？','宜君找到一筆節慶團購。金額很好看，但你得先墊貨，而且付款日不是交貨日。'],
- ['shop','雨水灌進工作車','阿哲把車推到屋簷下。你的送料動線出了問題，今天得決定要修車還是走替代路線。'],
- ['office','房租期限和工坊租約','美伶攤開租約：要先鎖下空間，可以；但押金不是下個月的現金。'],
- ['market','冷藏故障前的抉擇','早市的冷藏櫃停了。貨還在裡頭。現在少花，不一定代表最後虧得少。'],
- ['bread','要發工錢，還是先留週轉？','你想把合作關係做下去，宜君問你能不能照談好的方式付工錢。'],
- ['park','點燈節的最後一個名額','孟叔留下最後一張攤位單。要先付場地和訂貨的錢，不必把報酬最高的那一格當成答案。'],
- ['home','這一輪到底站穩了沒？','林姨先看最後一筆帳，再看還錢和報酬。她不在乎帳面上未收到的承諾是不是很好看。']
-];
 const contractNames={big:'整批接單',small:'兩段交貨',day:'固定白班'};
 const params={target:88,trust:4};
 const lab=(amount,label,week)=>({amount,label,week});
@@ -20,7 +13,6 @@ const o=(id,name,desc,out=0,x={})=>({id,name,desc,out,...x});
 const money=n=>formatMoney(Math.round(n*1000));
 const lastWeek=()=>cfg.length-1;
 const isExtension=s=>!!s.extension;
-const campaignScene=['home','林姨的三張便條','「你剛搬來，先別急著簽長約。宜君的早餐大單得先墊錢，小岑的鄰店預購可以一批一批收，麵包坊也缺白班。早上先留生活費，傍晚才拿到搬家前最後一筆工錢。你想先替自己做哪份工作？」'];
 const scene=s=>isExtension(s)?seasonScene(s):s.campaign?campaignScene:cfg[s.week];
 const careerOf=s=>s.campaign&&s.contract?careers[s.contract]:null;
 const campaignGoals={

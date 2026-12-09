@@ -2,7 +2,7 @@ const {test}=require('node:test'), assert=require('node:assert/strict');
 const Risk=require('../src/domain/risk.js').default;
 const View=require('../src/view/risk-ui.js').default;
 const {dialogueUnits,dialogueDuration}=require('../src/view/dialogue-playback.js');
-const {playerReply,npcResponse}=require('../src/domain/campaign-dialogue.js');
+const {playerReply,npcResponse}=require('../src/content/dialogue/campaign/index.js');
 const s=Risk.startCampaign('wet','steady',7);
 const html=(pick)=>View.render(s,{name:'林姨',portrait:'',compact:true,pick});
 
