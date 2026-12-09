@@ -162,7 +162,7 @@ function hardHud(){
 }
 function hardPanel(){
  const s=challenge, goal=nextNpc();
- if((!active&&!s.ended)||(s.ended&&riskEndingDismissed)){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'前往合約地點中':'金色 ! 是本週要面對的帳與決定。';return;}
+ if((!active&&!s.ended)||(s.ended&&riskEndingDismissed)){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'前往本週任務地點中':s.campaign&&s.week===0?'點林姨或按「前往任務」，和她聊聊第一週的工作。':'金色 ! 是本週要面對的帳與決定。';return;}
  dialog.hidden=false;hint.hidden=true;
  if(!s.ended&&goal!==active){
   const place=allSpots[active];dialog.innerHTML='<div class="porthead"><h2>'+place.name+'</h2><button class="back close" id="risk-close">×</button></div><p class="message">本週的合約和帳單還沒處理。要繼續，先去 '+(allSpots[goal].place||allSpots[goal].name)+'。</p>';
@@ -191,19 +191,24 @@ function hardPanel(){
 }
 function paintHard(){
  hardHud();environment();
- const w=RiskView.week(challenge),cfg=Risk.scene(challenge),handoff=RiskView.handoff(challenge),season=Risk.isExtension(challenge)?Risk.riskSeason(challenge):null;
- world.className=challenge.week>=5?'phase2':challenge.week>=2?'phase1':'phase0';
+ const w=RiskView.week(challenge),cfg=Risk.scene(challenge),handoff=RiskView.handoff(challenge);
+ const career=Risk.careerOf(challenge),season=Risk.isExtension(challenge)?Risk.riskSeason(challenge):null;
+ world.className=challenge.campaign?(season?.act===2?'phase1':season?.act===3?'phase2':'phase0'):challenge.week>=5?'phase2':challenge.week>=2?'phase1':'phase0';
  rain.set(challenge.weather==='wet'&&(season ? !challenge.ended&&season.act===2&&season.needsSupply : challenge.week>=2&&challenge.week<7));
- el('weather').textContent='硬核篇・第 '+w+' 週';
+ el('weather').textContent=(challenge.campaign?(career?.title??'初來乍到'):'硬核篇')+'・第 '+w+' 週';
  syncEstate();
- el('task').innerHTML='<p class="kicker">硬核合約'+(season?'・後續委託 '+season.season:'')+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+(season?season.name+'・壓力 '+season.level+'/5':'八週現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借')+'</p>'+(handoff?'<p class="routeLabel riskHandoff" role="status">'+handoff+'</p>':'');
+ const label=challenge.campaign?(career?career.title+'・第 '+season.season+' 章':'溪谷小鎮・序章'):'硬核合約'+(season?'・後續委託 '+season.season:'');
+ const goal=season?season.name+'・壓力 '+season.level+'/5':challenge.campaign?'先和林姨聊聊，再選你想做的工作。':'八週現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借';
+ el('task').innerHTML='<p class="kicker">'+label+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+goal+'</p>'+(handoff?'<p class="routeLabel riskHandoff" role="status">'+handoff+'</p>':'');
  el('chapters').innerHTML='';el('journal-lines').innerHTML=RiskView.summaries(challenge)+Risk.outline(challenge).map(x=>'<p>'+x.replaceAll('**','')+'</p>').join('');
  hardPanel();
 }
-function resetHard(roll){
+function resetHard(roll,campaign=!!challenge?.campaign){
  marketRun=null;cycleRun=null;cycleOrigin=null;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
- const old=challenge;state=makeRun();challenge=!roll&&old?Risk.start(old.weather,old.client,old.seed):Risk.start();
+ const old=challenge;state=makeRun();
+ const startRun=campaign?Risk.startCampaign:Risk.start;
+ challenge=!roll&&old?startRun(old.weather,old.client,old.seed):startRun();
  riskPick=null;riskTool=null;active=null;riskEndingDismissed=false;pos={...spawn};screen={...spawn};
  driving=false;camera=null;renderPosition(0);paint();
 }
@@ -574,13 +579,17 @@ el('vehicle').onclick=toggleDrive;
 el('restart').onclick=()=>{
  if(cycleRun){if(cycleRun.ended||confirm('用相同條件重開續季？本局帳本會清空。'))enterCycle(cycleOrigin.opening,cycleOrigin.opts);return;}
  if(marketRun){if(marketRun.ending||confirm('要清空五週帳本，用相同條件重玩嗎？'))resetMarket(false);return;}
- if(challenge){if(challenge.ended||confirm('硬核篇無法回到上一週。要清空本局從頭再試嗎？'))resetHard(false);return;}
+ if(challenge){if(challenge.ended||confirm('無法回到上一週。要清空本局並以相同條件重新開始嗎？'))resetHard(false);return;}
  if(state.step!=='start'&&state.step!=='finish'&&!confirm('要重開嗎？這一局的進度會清空。'))return;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
  state=makeRun();carPos={...Shops.bay};carFace='down';driving=false;houseDrawn=null;shopPick=null;shopReceipt=null;sideFocus=null;sidePick=null;sideReceipt=null;expanded=false;pos={...spawn};screen={...spawn};face='down';chapterSeen=-1;active=null;selection=null;trails=[];camera=null;renderPosition(0);paint();
 };
 let pendingMode=null;
-const clearModeChoice=()=>{pendingMode=null;el('cover-leave').hidden=true;};
+const coverParams=new URLSearchParams(location.search);
+const preferred=coverParams.get('mode');
+const legacyCover=coverParams.get('legacy')==='1'&&['town','hard','market','gap','spiral'].includes(preferred);
+let enteredRun=false;
+const clearModeChoice=()=>{pendingMode=null;el('cover-leave').hidden=true;el('enter-campaign').disabled=false;};
 function showModeMenu(){
  clearModeChoice();keys.clear();auto=null;queuedDir=null;
  el('cover-return').hidden=false;
@@ -588,12 +597,13 @@ function showModeMenu(){
  el('cover-return').focus({preventScroll:true});
 }
 function requestModeChange(enter){
- const played=cycleRun?!cycleRun.ended&&(cycleRun.paidRounds>0||cycleRun.log.length>0||cycleRun.sceneRound>0):
+ const played=challenge?.campaign?!challenge.ended:cycleRun?!cycleRun.ended&&(cycleRun.paidRounds>0||cycleRun.log.length>0||cycleRun.sceneRound>0):
   marketRun?!marketRun.ending&&(marketRun.week>1||marketRun.facts.length>0):
   challenge?!challenge.ended&&(challenge.week>0||challenge.events.length>0):
   state.step!=='start'&&state.step!=='finish';
  if(!played){enter();return;}
  pendingMode=enter;
+ el('enter-campaign').disabled=true;
  el('cover-leave').hidden=false;
  el('cover-cancel-switch').focus({preventScroll:true});
  el('cover-leave').scrollIntoView({block:'nearest',inline:'nearest'});
@@ -603,6 +613,7 @@ el('cover-return').onclick=()=>{clearModeChoice();title.close();el('choose-mode'
 el('cover-cancel-switch').onclick=()=>{clearModeChoice();el('cover-return').focus({preventScroll:true});};
 el('cover-confirm-switch').onclick=()=>{const enter=pendingMode;clearModeChoice();if(enter)enter();};
 title.addEventListener('close',clearModeChoice);
+title.addEventListener('cancel',e=>{if(!enteredRun){e.preventDefault();return;}if(pendingMode){e.preventDefault();clearModeChoice();el('cover-return').focus({preventScroll:true});}});
 document.querySelector('.home-link').addEventListener('click',e=>{
  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
  e.preventDefault();showModeMenu();
@@ -611,16 +622,26 @@ document.querySelector('.home-link').addEventListener('click',e=>{
 map();measure();paint();
 new ResizeObserver(measure).observe(mapEl);
 if(typeof title.showModal==='function'){
- const preferred=new URLSearchParams(location.search).get('mode');
- title.showModal();if(preferred==='hard'||preferred==='market')el('enter-'+preferred).focus({preventScroll:true});
- for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>requestModeChange(()=>{title.close();enterCycle(mode);});
- if(preferred==='gap'||preferred==='spiral'){el('cycle-entry').open=true;el('enter-'+preferred).focus({preventScroll:true});}
-
- el('enter-market').onclick=()=>requestModeChange(()=>{title.close();marketRun=null;resetMarket(true);});
- el('enter-hard').onclick=()=>requestModeChange(()=>{title.close();resetHard(true);el('walk').focus({preventScroll:true});});
- el('enter-town').onclick=()=>{
-  const enter=()=>{title.close();if(challenge||marketRun||cycleRun){challenge=null;marketRun=null;cycleRun=null;cycleOrigin=null;resetScene();paint();}
-   el('walk').focus({preventScroll:true});};
-  if(challenge||marketRun||cycleRun)requestModeChange(enter);else enter();
+ el('cover-start').hidden=legacyCover;
+ el('cover-legacy').hidden=!legacyCover;
+ el('cycle-entry').hidden=!legacyCover;
+ el('choose-mode').textContent=legacyCover?'玩法':'封面';
+ if(legacyCover)el('choose-mode').setAttribute('aria-label','切換玩法');
+ title.showModal();
+ const finishEntry=enter=>{
+  enteredRun=true;clearModeChoice();title.close();enter();
+  el('walk').focus({preventScroll:true});
  };
+ el('enter-campaign').onclick=()=>requestModeChange(()=>finishEntry(()=>resetHard(true,true)));
+ if(legacyCover){
+  if(preferred==='hard'||preferred==='market'||preferred==='town')el('enter-'+preferred).focus({preventScroll:true});
+  for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>requestModeChange(()=>finishEntry(()=>enterCycle(mode)));
+  if(preferred==='gap'||preferred==='spiral'){el('cycle-entry').open=true;el('enter-'+preferred).focus({preventScroll:true});}
+  el('enter-market').onclick=()=>requestModeChange(()=>finishEntry(()=>{marketRun=null;resetMarket(true);}));
+  el('enter-hard').onclick=()=>requestModeChange(()=>finishEntry(()=>resetHard(true,false)));
+  el('enter-town').onclick=()=>{
+   const enter=()=>finishEntry(()=>{if(challenge||marketRun||cycleRun){challenge=null;marketRun=null;cycleRun=null;cycleOrigin=null;resetScene();paint();}});
+   if(challenge||marketRun||cycleRun)requestModeChange(enter);else enter();
+  };
+ }
 }

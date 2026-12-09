@@ -128,3 +128,8 @@
 .coverLeave h2{font-size:1.13rem}
 .coverLead .coverLeave p{margin:4px 0 10px;font-size:.85rem;line-height:1.35}
 .coverLeave .cycleEntryGrid button{min-height:44px}
+
+.coverStart{width:min(100%,380px);min-width:0}
+.coverStart .coverMode{min-height:60px;padding-inline:14px}
+.coverStart .coverMode:disabled{cursor:default}
+.coverLead [hidden]{display:none}

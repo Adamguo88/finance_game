@@ -1,5 +1,5 @@
 import {formatMoney} from './money.js';
-import {riskSeason, seasonScene, seasonWindow, seasonDecisions, seasonOutline} from './risk-seasons.js';
+import {careers, riskSeason, seasonScene, seasonWindow, seasonDecisions, seasonOutline, seasonResult} from './risk-seasons.js';
 
 const mod = (function(){
 const cfg=[
@@ -19,10 +19,15 @@ const sum=a=>a.reduce((n,x)=>n+x.amount,0);
 const o=(id,name,desc,out=0,x={})=>({id,name,desc,out,...x});
 const money=n=>formatMoney(Math.round(n*1000));
 const lastWeek=()=>cfg.length-1;
-const isExtension=s=>s.week>=cfg.length && !!s.extension;
-const scene=s=>isExtension(s)?seasonScene(s):cfg[s.week];
+const isExtension=s=>!!s.extension;
+const campaignScene=['home','第一週：林姨放了三張便條','「你剛搬來，先別急著簽長約。宜君的早餐大單得先墊錢，小岑的鄰店預購可以一批一批收，麵包坊也缺白班。早上先留生活費，傍晚才拿到搬家前最後一筆工錢。你想先替自己做哪份工作？」'];
+const scene=s=>isExtension(s)?seasonScene(s):s.campaign?campaignScene:cfg[s.week];
+const careerOf=s=>s.campaign&&s.contract?careers[s.contract]:null;
 function start(weather=Math.random()<.5?'wet':'clear',client=Math.random()<.5?'late':'steady',seed=Math.floor(Math.random()*2**32)){
  return {week:0,cash:58,debt:0,trust:2,weather,client,seed,prep:null,contract:null,loss:0,bridgeUsed:false,actionUsed:false,receipts:[],bills:[],history:[],events:[],summaries:[],ended:null,lateGap:0};
+}
+function startCampaign(weather,client,seed){
+ return {...start(weather,client,seed),campaign:true,cash:28,jobFavor:0};
 }
 const rumor=s=>[
  s.weather==='wet'?'河川警戒：第 3 週有積水風險，第 5 週可能還有一筆臨時冷藏費。':'河川警戒已下修，交通仍要處理；第 5 週冷藏費可能比較低。',
@@ -41,7 +46,7 @@ function windowOf(s){
   return {week:w,bills,late,need:sum(bills),income:sum(late),gap:Math.max(0,sum(bills)-s.cash)};
  }
  const bills=[...baseBills(w,s.weather),...s.bills.filter(x=>x.week===w)];
- const late=[lab([17,15,13,10,8,11,12,14][w],'當週基礎收入・傍晚入帳',w),...s.receipts.filter(x=>x.week===w)].map(x=>{
+ const late=[lab(s.campaign?10:[17,15,13,10,8,11,12,14][w],s.campaign?'搬家前最後一筆工錢・傍晚入帳':'當週基礎收入・傍晚入帳',w),...s.receipts.filter(x=>x.week===w)].map(x=>{
   if(x.label.startsWith('整批尾款'))return {...x,amount:Math.max(0,x.amount-s.loss)};
   return x;
  });
@@ -52,6 +57,11 @@ function checklist(s){
 }
 function outline(s){
  if(isExtension(s))return seasonOutline(s,money);
+ if(s.campaign)return [
+  '第 1 週手上有 '+money(28)+'：早上先付 '+money(8)+'，搬家前的工錢 '+money(10)+' 傍晚才到。',
+  '第一個選擇才決定往後做什麼；不需在封面先選玩法。選定後接原路線的第一筆委託，不會重開帳本。',
+  '後面早上有缺款時才會出現可能的救急工具；看得到的晚款不等於已入帳。'
+ ];
  const w=s.week;
  return [
  '房租在第 3、6 週**早上**各到期 15,000，另有每週基本支出 8,000。',
@@ -63,6 +73,11 @@ function outline(s){
 }
 function decisions(s){
  if(isExtension(s))return seasonDecisions(s,o,lab,money);
+ if(s.campaign)return [
+  o('career-bulk','去找宜君，做大單承攬','先花 '+money(4)+' 跑供應與場地。從第 2 週起，要談驗收、準備運力，自己扛墊款。',4,{career:'big'}),
+  o('career-split','和小岑合作，分段交貨','先花 '+money(2)+' 整理首批備品。從第 2 週起，靠查證、驗收和分段收款周轉。',2,{career:'small'}),
+  o('career-day','去麵包坊排固定白班','今天不墊錢。從第 2 週起，靠排班、換班和交班賺薪水，不必代客墊貨。',0,{career:'day'})
+ ];
  const w=s.week;
  if(w===0)return [
   o('insurance','買一次性的雨季保障','付保費 10,000。有淹水且採正式修理，第 4 週傍晚退 14,000。別把它算成今天的折扣。',10,{prep:'insurance'}),
@@ -111,6 +126,13 @@ function decisions(s){
 function levers(s){
  if(s.ended||s.actionUsed)return [];
  const opts=[];
+ if(s.campaign){
+  if(!isExtension(s)||windowOf(s).gap===0)return opts;
+  const due=s.receipts.find(i=>i.week===s.week&&i.factorable);
+  if(due)opts.push({id:'campaign-factor',name:'讓已驗收貨款提早到帳',desc:'原本傍晚收 '+money(due.amount)+'，改成早上先收 '+money(Math.floor(due.amount*.8))+'。傍晚不會再收一次。'});
+  if(!s.bridgeUsed&&s.trust>=2)opts.push({id:'bridge',name:'啟用唯一一次短借',desc:'早上拿 18,000，兩週後早上還 21,000。這筆不會因為換章消失。'});
+  return opts;
+ }
  if(!s.bridgeUsed&&s.week<6&&s.trust>=2)opts.push({id:'bridge',name:'啟用唯一一次短借',desc:'現在拿 18,000；兩週後早上還 21,000，連本帶費。信用低於門檻就不能借。'});
  if(s.receipts.some(x=>x.week>=s.week&&x.label==='第二段確定款'))opts.push({id:'factor',name:'把已驗收的第二段款提前收',desc:'原 40,000 改成今天 30,000；後面不再入帳。整批未驗收尾款不能用這個方法。'});
  return opts;
@@ -119,6 +141,10 @@ function lever(s,id){
  const v=levers(s).find(x=>x.id===id);if(!v)return null;
  const n={...s,actionUsed:true,events:[...s.events,{week:s.week,name:v.name}]};
  if(id==='bridge')return {...n,bridgeUsed:true,cash:s.cash+18,debt:s.debt+21,bills:[...s.bills,{...lab(21,'短借還款（含費用）',s.week+2),owed:true}]};
+ if(id==='campaign-factor'){
+  const ix=s.receipts.findIndex(i=>i.week===s.week&&i.factorable);
+  return {...n,cash:s.cash+Math.floor(s.receipts[ix].amount*.8),receipts:s.receipts.filter((_,i)=>i!==ix)};
+ }
  return {...n,cash:s.cash+30,receipts:s.receipts.filter(x=>x.label!=='第二段確定款')};
 }
 function simulate(s,id){
@@ -133,9 +159,11 @@ function commit(s,id){
  if(p.bankrupt)return {...s,ended:'late',lateGap:p.timing.gap,failure:p.timing};
  const {timing,x,cash}=p,w=s.week;
  const n={...s,week:w+1,cash,actionUsed:false,debt:s.debt-sum(s.bills.filter(b=>b.week===w&&b.owed)),trust:s.trust+(x.billTrust||0),
-  prep:x.prep||s.prep,contract:x.contract||s.contract,loss:s.loss+(x.loss||0),space:!!(x.space||s.space),smallStall:!!(x.smallStall||s.smallStall),
+  prep:x.prep||s.prep,contract:x.career||x.contract||s.contract,loss:s.loss+(x.loss||0),space:!!(x.space||s.space),smallStall:!!(x.smallStall||s.smallStall),
   bills:s.bills.filter(b=>b.week>w),receipts:s.receipts.filter(b=>b.week>w),
   history:[...s.history,{week:w,begin:s.cash,due:timing.need,income:timing.income,after:cash,name:x.name}]};
+ if(s.campaign&&x.jobFavorDelta)n.jobFavor=Math.max(0,Math.min(1,s.jobFavor+x.jobFavorDelta));
+ if(s.campaign&&!isExtension(s))return {...n,extension:{openCash:n.cash}};
  if(x.future)n.bills.push(x.future);if(x.receive)n.receipts.push(x.receive);if(x.claim)n.receipts.push(lab(x.claim,'保險理賠・傍晚才到',3));
  if(x.contract==='big')n.receipts.push(lab(s.prep==='terms'?91:107,'整批尾款（驗收後）',s.prep==='terms'?3:s.client==='late'?5:4));
  if(x.contract==='small')n.receipts.push(lab(24,'第一段交件款',2),lab(40,'第二段確定款',5));
@@ -146,10 +174,10 @@ function commit(s,id){
   if(c.act===3){
    const delta=n.cash-s.extension.openCash;
    return nextChapter(n,{season:c.season,name:c.name,delta,target:c.target,reserve:c.reserve,
-    original:n.extension.shipped==='full',passed:delta>=c.target&&n.cash>=c.reserve});
+    original:n.extension.shipped==='full',result:seasonResult(n,c),career:careerOf(n)?.title,passed:delta>=c.target&&n.cash>=c.reserve});
   }
  }
- if(w===lastWeek()){
+ if(!s.campaign&&w===lastWeek()){
   const goals=checklist(n);
   return nextChapter(n,{season:0,name:'前八週合約',goals,passed:goals.cash&&goals.trust&&goals.debt});
  }
@@ -159,7 +187,7 @@ function nextChapter(s,summary){
  // Advancing never settles a later week's obligations or rerolls prior choices.
  return {...s,extension:{openCash:s.cash},summaries:[...s.summaries,{...summary,endWeek:s.week,cash:s.cash}]};
 }
-const api={cfg,params,start,scene,isExtension,riskSeason,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
+const api={cfg,params,start,startCampaign,scene,careerOf,isExtension,riskSeason,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
 return api;
 })();
 
