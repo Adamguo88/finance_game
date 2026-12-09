@@ -1,3 +1,4 @@
+import {formatMoney as nt} from './money.js';
 import {bakeryEligible, coopEligible} from './market-commitments.js';
 // MKT-02: operating terms, logistics and a last-resort cash bridge.
 export const MARKET_WEEKS=5;
@@ -33,7 +34,6 @@ export function nightProjection(s){
 
 const action=(id,label,desc,disable='')=>({id,label,desc,disabled:!!disable,reason:disable});
 const shortage=(s,n)=>s.cash<n?'現金不足以支付這筆費用。':'';
-const nt=n=>'NT$'+n.toLocaleString('zh-TW');
 export const nightDestination=s=>s.booth==='steady'?'bread':s.booth==='coop'?'grocery':'park';
 const originalBooths=['premium','shared','helper'];
 export function nightActions(s,at){

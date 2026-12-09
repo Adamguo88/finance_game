@@ -1,9 +1,8 @@
+import {formatMoney as m} from '../domain/money.js';
 import {slots} from '../domain/cycle-slots.js';
 import {cycleEpisode} from '../domain/cycle-episodes.js';
 import {cashCalendar,cycleActions,cycleHost,cyclePreview,cycleQuote,cycleRescues,cycleStep,cycleStops,cycleStory,openings,seasonOf,weekOf} from '../domain/market-cycle.js';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const moneyCycle=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
-const m=moneyCycle;
 const line=(k,v)=>'<div class="riskLine"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
 const on=(s,r)=>s.offset+r;
 export function cycleCalendar(s){

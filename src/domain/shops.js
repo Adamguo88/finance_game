@@ -1,5 +1,4 @@
-
-
+import {formatMoney} from './money.js';
 const mod = (function(){
  const plot={x:13,y:19,w:4,h:2};
  const bay={x:21,y:8};
@@ -24,7 +23,7 @@ const mod = (function(){
   if(id==='prefab'&&a.plot)return '已買這塊地，可以直接選屋型施工。';
   if(id==='pickup'&&a.car)return '已經有一輛小貨車。';
   if(e[4]&&s.flags[e[4]])return '已經有對應的道具或備品。';
-  if(s.cash-e[1]<reserve(s))return '現金不夠。這局至少保留 NT$'+reserve(s).toLocaleString('zh-TW')+' 支付已知開銷。';
+  if(s.cash-e[1]<reserve(s))return '現金不夠。這局至少保留 '+formatMoney(reserve(s))+' 支付已知開銷。';
   return '';
  }
  function goods(s,shop){
@@ -46,7 +45,7 @@ const mod = (function(){
   if(id==='pickup'){a.car=true;flags.cart=true;}
   if(events[id][4]){a.items.push(id);flags[events[id][4]]=true;}
   return {...s,estate:a,flags,cash:p.cash,expense:p.expense,income:0,
-   ledger:[...s.ledger,[p.name+'・付款',-p.cost]],journal:[...s.journal,'商店交易：'+p.name+'，NT$'+p.cost.toLocaleString('zh-TW')+'。']};
+   ledger:[...s.ledger,[p.name+'・付款',-p.cost]],journal:[...s.journal,'商店交易：'+p.name+'，'+formatMoney(p.cost)+'。']};
  }
  const names=s=>[
  ...(s.estate.plot?['河畔宅地']:[]),...(s.estate.house?[s.estate.house==='tile'?'磚瓦小宅':'溪邊木屋']:[]),

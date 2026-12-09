@@ -1,3 +1,4 @@
+import {formatMoney} from './money.js';
 import { routeToNearest } from '../world/pathfinding.ts';
 
 const mod = (function(){
@@ -32,55 +33,55 @@ const mod = (function(){
  const quest={start:['home','到家門口找房東林姨'],quote:['shop','到修車行聽阿哲估價'],workNight:['bread','去麵包店和宜君確認夜班'],workDay:['market','去早市跟小岑談白天的工作'],repay:['shop','薪水入帳了，回修車行處理分期'],fullClose:['home','領到夜班報酬後，回家處理下月的固定開銷'],dayClose:['market','回早市找小岑，談一個不需要機車的安排'],park:['park','去河畔公園看看孟叔貼的告示'],breadPrep:['bread','回麵包店和宜君確認點燈節的食材'],marketPrep:['market','到早市跟小岑一起清點物資'],detour:['bridge','去下游木橋確認臨時改道'],rush:['bread','宜君收到加單，去麵包店談條件'],lamps:['lookout','到河堤觀景台看看壞掉的燈具'],light:['park','穿過廣場，到河畔公園看點燈節'],homeward:['home','帶著點燈節的結果，回家找林姨'],finish:[null,'故事完成']};
  const item=(id,text,out=0,earn=0,d=0,next)=>({id,text,out,earn,d,next});
  const work=[
- item('full','我想修好，一次付 $18,000。',18000,0,0,'workNight'),
- item('credit','我先付 $7,000，後面分兩期。',7000,0,13000,'workNight'),
+ item('full','我想修好，一次付 18,000。',18000,0,0,'workNight'),
+ item('credit','我先付 7,000，後面分兩期。',7000,0,13000,'workNight'),
  item('walk','先不修。我去早市找不用騎車的工作。',0,0,0,'workDay')];
  function options(s){
    if(s.step==='start')return [item('accept','好，我先去問修車費。',0,0,0,'quote')];
    if(s.step==='quote')return work;
    if(s.step==='workNight')return [
-      item('shift','接有交通補貼的夜班，下月領 $30,000。',0,30000,0,s.route==='credit'?'repay':'fullClose'),
-      item('shortshift','只做半班，下月領 $17,000。',0,17000,0,s.route==='credit'?'repay':'fullClose')];
+      item('shift','接有交通補貼的夜班，下月領 30,000。',0,30000,0,s.route==='credit'?'repay':'fullClose'),
+      item('shortshift','只做半班，下月領 17,000。',0,17000,0,s.route==='credit'?'repay':'fullClose')];
    if(s.step==='workDay')return [
-      item('marketday','接早市白班，下月先領 $18,000。',0,18000,0,'dayClose'),
-      item('marketpart','接短班，下月領 $13,000。',0,13000,0,'dayClose')];
+      item('marketday','接早市白班，下月先領 18,000。',0,18000,0,'dayClose'),
+      item('marketpart','接短班，下月領 13,000。',0,13000,0,'dayClose')];
    if(s.step==='repay')return [
-      item('payone','照約定付第一期 $6,500，剩下留作備用金。',6500,0,-6500,'park'),
-      item('payall','兩期都繳清，這次付 $13,000。',13000,0,-13000,'park')];
+      item('payone','照約定付第一期 6,500，剩下留作備用金。',6500,0,-6500,'park'),
+      item('payall','兩期都繳清，這次付 13,000。',13000,0,-13000,'park')];
    if(s.step==='fullClose')return [
       item('reserve','先留現金，其他費用下次再說。',0,0,0,'park'),
-      item('monthly','先買 $8,000 的必要維護方案，車照常使用。',8000,0,0,'park')];
+      item('monthly','先買 8,000 的必要維護方案，車照常使用。',8000,0,0,'park')];
    if(s.step==='dayClose')return [
-      item('rain','付 $7,000 買雨具與月票，接下來能穩定開工。',7000,0,0,'park'),
+      item('rain','付 7,000 買雨具與月票，接下來能穩定開工。',7000,0,0,'park'),
       item('single','這次先不綁定班表，把現金留著。',0,0,0,'park')];
    if(s.step==='park')return [
       item('stall',s.route==='walk'?'我用推車送貨，先接早市的小攤。':'我有車，可以接原本要取消的麵包攤。',s.route==='walk'?6000:10000,0,0,s.route==='walk'?'marketPrep':'breadPrep'),
       item('join','我願意幫忙，但想用工時換報酬，不先墊錢。',0,0,0,'marketPrep')];
    if(s.step==='breadPrep')return [
-      {...item('large','多備一批，先墊 $9,000；賣完收 $48,000，雨大可能只收 $10,000。',9000,0,0,'light'),earnOn:'large'},
-      {...item('preorder','收預訂再準備；先收 $8,000 訂金，少做一些。',4000,8000,0,'light'),earnOn:'preorder'}];
+      {...item('large','多備一批，先墊 9,000；賣完收 48,000，雨大可能只收 10,000。',9000,0,0,'light'),earnOn:'large'},
+      {...item('preorder','收預訂再準備；先收 8,000 訂金，少做一些。',4000,8000,0,'light'),earnOn:'preorder'}];
    if(s.step==='marketPrep')return s.festival==='stall'?[
-      {...item('cart','做一小車物資，先墊 $4,000；視雨勢收 $14,000 到 $25,000。',4000,0,0,'light'),earnOn:'cart'},
+      {...item('cart','做一小車物資，先墊 4,000；視雨勢收 14,000 到 25,000。',4000,0,0,'light'),earnOn:'cart'},
       {...item('shared','把預約取貨和原攤合在一起。',2000,0,0,'light'),earnOn:'shared'}]:[
-      {...item('watch','在橋邊顧攤到結束，約定工錢 $14,000。',0,0,0,'light'),earnOn:'watch'},
+      {...item('watch','在橋邊顧攤到結束，約定工錢 14,000。',0,0,0,'light'),earnOn:'watch'},
       {...item('early','只做前半段，把晚上留給原本工作。',0,0,0,'light'),earnOn:'early'}];
    if(s.step==='detour')return [
-    {...item('carryTogether',s.flags?.cart||s.flags?.route?(s.estate?.car?'改走可通行的街道，用小貨車照原計畫交貨。':'用借來的推車或巡查便道，照原計畫送。'):'跟街坊分批搬，這批少收 $3,000。',0,0,0,'light'),bump:s.flags?.cart||s.flags?.route?0:-3000},
-    {...item('hireVan','花 $3,500 請人補一趟運送，保留原販售收入。',3500,0,0,'light'),bump:0}];
+    {...item('carryTogether',s.flags?.cart||s.flags?.route?(s.estate?.car?'改走可通行的街道，用小貨車照原計畫交貨。':'用借來的推車或巡查便道，照原計畫送。'):'跟街坊分批搬，這批少收 3,000。',0,0,0,'light'),bump:s.flags?.cart||s.flags?.route?0:-3000},
+    {...item('hireVan','花 3,500 請人補一趟運送，保留原販售收入。',3500,0,0,'light'),bump:0}];
    if(s.step==='rush')return [
     {...item('stayOrder','照之前講好的安排，不再接新單。',0,0,0,'light'),bump:0},
-    {...item('trueOrder',s.flags?.pledge?'名單確認有人買。多墊 $3,000，結帳多收 $12,000。':'加訂一小批。多墊 $6,000；放晴才多收 $14,000，下雨只多收 $2,000。',s.flags?.pledge?3000:6000,0,0,'light'),bump:s.flags?.pledge?12000:s.weather==='wet'?2000:14000}];
+    {...item('trueOrder',s.flags?.pledge?'名單確認有人買。多墊 3,000，結帳多收 12,000。':'加訂一小批。多墊 6,000；放晴才多收 14,000，下雨只多收 2,000。',s.flags?.pledge?3000:6000,0,0,'light'),bump:s.flags?.pledge?12000:s.weather==='wet'?2000:14000}];
    if(s.step==='lamps')return [
-    {...item('smallLights',s.flags?.bulbs?'拿備用燈泡換上，照原計畫開攤。':'縮小照明範圍，不加新成本；結帳少收 $4,000。',0,0,0,'light'),bump:s.flags?.bulbs?0:-4000},
-    {...item('buyLights','合買新燈 NT$4,500，按原計畫開攤。',4500,0,0,'light'),bump:0}];
+    {...item('smallLights',s.flags?.bulbs?'拿備用燈泡換上，照原計畫開攤。':'縮小照明範圍，不加新成本；結帳少收 4,000。',0,0,0,'light'),bump:s.flags?.bulbs?0:-4000},
+    {...item('buyLights','合買新燈 4,500，按原計畫開攤。',4500,0,0,'light'),bump:0}];
    if(s.step==='light'){
       const reward={large:s.weather==='wet'?10000:48000,preorder:18000,cart:s.weather==='wet'?14000:25000,shared:16500,watch:14000,early:9000}[s.supply]||0;
       const total=Math.max(0,reward+s.bump);
-      return [item('settle','把今天實收的 $'+total.toLocaleString('zh-TW')+' 記下來。',0,total,0,'homeward')];
+      return [item('settle','把今天實收的 '+formatMoney(total)+' 記下來。',0,total,0,'homeward')];
    }
    if(s.step==='homeward')return [
       item('homebuffer',s.debt?'把最後一期付清，保留剩下的預備金。':'把剩下的錢留作預備金。',s.debt,0,-s.debt,'finish'),
-      item('homegift',s.debt?'先付最後一期，再出 $4,000 補公用工具。':'出 $4,000 補公用工具，留些現金給自己。',s.debt+4000,0,-s.debt,'finish'),...(s.debt>s.cash?[item('homeplan','先付手上付得起的部分，剩餘款留在負債欄。',s.cash,0,-s.cash,'finish')]:[])];
+      item('homegift',s.debt?'先付最後一期，再出 4,000 補公用工具。':'出 4,000 補公用工具，留些現金給自己。',s.debt+4000,0,-s.debt,'finish'),...(s.debt>s.cash?[item('homeplan','先付手上付得起的部分，剩餘款留在負債欄。',s.cash,0,-s.cash,'finish')]:[])];
    return [];
  }
  function quote(s,id){
@@ -101,8 +102,8 @@ const mod = (function(){
  }
  function note(s){
    const texts={
-      start:'「你週五不是要去麵包店試工？阿哲說你的車還沒修。我陪你算過，現在手上只有 $28,000。你要先去問問嗎？」',
-      quote:'「宜君要你能安全通勤才排夜班。一次修好 $18,000；分期先收 $7,000，之後兩期各 $6,500。車不修也有別的活路。」',
+      start:'「你週五不是要去麵包店試工？阿哲說你的車還沒修。我陪你算過，現在手上只有 28,000。你要先去問問嗎？」',
+      quote:'「宜君要你能安全通勤才排夜班。一次修好 18,000；分期先收 7,000，之後兩期各 6,500。車不修也有別的活路。」',
       workNight:s.route==='credit'?'「阿哲說車修好了，你可以來上夜班。只是薪水入帳後先留第一期修車款，別花完才想起來。」':'「聽說你一次付清修車了。現在你能接夜班，打工款會和下一期生活費同時結算。」',
       workDay:'「你剛說不修車？沒關係，我們早市走路就到。白班沒麵包店多，但不用再付機車修理費。」',
       repay:'「你上回用分期，第一期今天到期。先付一半或兩期清掉，都可以。不過留多少現金，要你自己拿捏。」',

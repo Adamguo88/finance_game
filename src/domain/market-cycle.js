@@ -1,15 +1,15 @@
+import {formatMoney as nt} from './money.js';
 import {marketThread} from './cycle-threads.js';
 import {bakeryActions,bakeryApply,bakeryArc} from './cycle-bakery.js';
 import {slots,slotSurveyAvailable,slotDealAvailable,slotCovered,slotConceded} from './cycle-slots.js';
 import {cycleEpisode} from './cycle-episodes.js';
 // MKT-C: endless continuation. All amounts are fictional whole TWD.
 export const openings={
- gap:{title:'差一口氣',desc:'有一筆 NT$13,000 已驗收的貨款下週才收，今天卻有舊債到期。'},
+ gap:{title:'差一口氣',desc:'有一筆 13,000 已驗收的貨款下週才收，今天卻有舊債到期。'},
  spiral:{title:'借來還債',desc:'沒有大筆尾款能等。下週起，原本的本業連固定成本都付不完。'}
 };
 const book=(s,label,amount)=>({...s,cash:s.cash+amount,net:s.net+amount,log:[...s.log,{round:s.round,label,amount,balance:s.cash+amount}].slice(-96)});
 const say=(s,msg)=>({...s,notes:[...s.notes,{round:s.round,msg}].slice(-20)});
-const nt=n=>'NT$'+n.toLocaleString('zh-TW');
 const owed=s=>s.debts.reduce((n,d)=>n+d.amount,0);
 const nextDue=s=>s.debts.filter(d=>d.due<=s.round).sort((a,b)=>a.due-b.due||a.id-b.id);
 const overdue=s=>nextDue(s).filter(d=>d.extended!==true)[0];
@@ -109,25 +109,25 @@ export function cycleActions(s,at){
  if(s.ended)return [];
  if(s.nextCheckpoint)return at===cycleHost(s)?[
   action('continue','繼續下一季','保留本季現金、欠款和來往條件，下一週繼續。'),
-  ...(s.profile!=='steady'?[action('pivot','轉做固定班，再開始下一季','現在付 NT$2,500 轉職；之後固定營收 NT$4,650、固定成本 NT$3,000，舊債照還。放棄新的墊貨大單。',s.cash<2500?'手上現金不足。':'')]:[]),
+  ...(s.profile!=='steady'?[action('pivot','轉做固定班，再開始下一季','現在付 2,500 轉職；之後固定營收 4,650、固定成本 3,000，舊債照還。放棄新的墊貨大單。',s.cash<2500?'手上現金不足。':'')]:[]),
   action('retire','收隊，保留這季結算','在這裡結束本局；尚欠金額仍列在帳本。')
  ]:[];
  const q=cycleQuote(s),out=bakeryActions(s,at);
  if(at===cycleHost(s)&&s.sceneRound===s.round)out.push(action('close',q.short?'確認無法付款，結束本局':'繳清早帳，結算本週',q.short?'早上仍差 '+nt(q.short)+'。不會先領晚上的錢。':'先付 '+nt(q.need)+'，傍晚結算 '+nt(q.evening)+'。'));
- if(s.profile!=='steady'&&s.round===2&&at==='bread'&&!s.business)out.push(action('record','幫宜君把出貨簿對清楚','這週不領現領短班的工錢；孟叔之後談合夥時，每週少拿 NT$200。'));
- if(at==='bread'&&!s.business)out.push(action('work','接宜君的現領短班','立刻入帳 NT$2,200；這一週不再接受其他工作或改約。',s.lockUntil>=s.round?'你承諾獨家出貨，這週沒有空班。':''));
+ if(s.profile!=='steady'&&s.round===2&&at==='bread'&&!s.business)out.push(action('record','幫宜君把出貨簿對清楚','這週不領現領短班的工錢；孟叔之後談合夥時，每週少拿 200。'));
+ if(at==='bread'&&!s.business)out.push(action('work','接宜君的現領短班','立刻入帳 2,200；這一週不再接受其他工作或改約。',s.lockUntil>=s.round?'你承諾獨家出貨，這週沒有空班。':''));
  if(at==='grocery'){
   if(slotSurveyAvailable(s))out.push(action('checkSlots','陪阿秀核對夜市班表','本週不領短班薪水；把核對結果交給孟叔，下週才有機會談換檔。',s.lockUntil>=s.round?'你有優先交件的承諾，這週沒有空。':''));
-  if(!s.lean&&s.profile!=='steady'&&!s.business)out.push(action('cut','縮攤，降低之後的固定成本','現在付 NT$1,200 整理；本週起固定成本 NT$2,600，傍晚本業收入會下降。',s.cash<1200?'現金不足。':''));
+  if(!s.lean&&s.profile!=='steady'&&!s.business)out.push(action('cut','縮攤，降低之後的固定成本','現在付 1,200 整理；本週起固定成本 2,600，傍晚本業收入會下降。',s.cash<1200?'現金不足。':''));
  }
- if((at==='grocery'&&s.profile!=='steady'||at==='shop'&&s.round===3&&s.profile!=='steady')&&!s.sold&&!s.business)out.push(action('sell','出清設備救急','一次性現領 NT$4,200；之後每週本業收入減 NT$350。不能反覆賣。'));
+ if((at==='grocery'&&s.profile!=='steady'||at==='shop'&&s.round===3&&s.profile!=='steady')&&!s.sold&&!s.business)out.push(action('sell','出清設備救急','一次性現領 4,200；之後每週本業收入減 350。不能反覆賣。'));
  if(at==='market'&&!s.funding){
   const loan=loanOffer(s);
   if(loan)out.push(action('borrow','借新錢補今天的缺口','本金 '+nt(loan.gross)+'，先扣 '+nt(loan.fee)+'，實拿 '+nt(loan.net)+'；第 '+(s.offset+loan.due)+' 週早上還 '+nt(loan.repay)+'（含利息 '+nt(loan.interest)+'）。'+(loan.premium?'循環續借使這次利息多 '+nt(loan.premium)+'。':'')));
   const due=overdue(s);
   if(due){
    const part=Math.floor(due.amount/4);
-   out.push(action('renegotiate','找原債主談延期','現在先還 '+nt(part)+'。剩餘追加 NT$900，延兩週繳，這筆不能再改期。',s.cash<part?'連最低先付款都不足。':s.lastDelay&&s.round-s.lastDelay<2?'上次才改過期，對方這週不再讓步。':''));
+   out.push(action('renegotiate','找原債主談延期','現在先還 '+nt(part)+'。剩餘追加 900，延兩週繳，這筆不能再改期。',s.cash<part?'連最低先付款都不足。':s.lastDelay&&s.round-s.lastDelay<2?'上次才改過期，對方這週不再讓步。':''));
   }
   const invoice=factorable(s);
   if(invoice)out.push(action('factor','折價提前收尾款','原第 '+(s.offset+invoice.due)+' 週的「'+invoice.label+'」 '+nt(invoice.amount)+'，改現在收 '+nt(Math.floor(invoice.amount*.74))+'，後面不再入帳。'));
@@ -143,9 +143,9 @@ export function cycleActions(s,at){
    action('deposit','少賺一點，換今天先收訂金','今天先收 '+nt(o.advance)+' 並付 '+nt(o.cost)+'；'+o.lag+' 週後傍晚收 '+nt(o.net-o.advance)+'。對方要求接下來 '+o.exclusive+' 週優先交件，不能兼接短班。',s.cash+o.advance<o.cost?'訂金仍不夠墊貨。':''));
   if(s.plan.agenda.includes('partner')&&s.shareUntil<s.round){
    const p=partnerTerms(s);
-   out.push(action('partner','讓合夥人先出週轉金','今天拿 '+nt(p.cash)+'；本週起連三週各少分 '+nt(p.share)+'，兩週後再分給對方 '+nt(p.tail)+'。'+(s.renewals>=2?'他看到續借紀錄，要求更多分潤。':'')+(s.recordHelp?'他也記得你核過出貨簿，願意每週少拿 NT$200。':'')));
+   out.push(action('partner','讓合夥人先出週轉金','今天拿 '+nt(p.cash)+'；本週起連三週各少分 '+nt(p.share)+'，兩週後再分給對方 '+nt(p.tail)+'。'+(s.renewals>=2?'他看到續借紀錄，要求更多分潤。':'')+(s.recordHelp?'他也記得你核過出貨簿，願意每週少拿 200。':'')));
   }
-  if(s.plan.agenda.includes('delay')&&resource(s,s.plan.delayId))out.push(action('delay','同意客戶晚兩週結款','今天的這筆尾款改為兩週後領，客戶多給 NT$650。拒絕不必操作，可照原約收款。'));
+  if(s.plan.agenda.includes('delay')&&resource(s,s.plan.delayId))out.push(action('delay','同意客戶晚兩週結款','今天的這筆尾款改為兩週後領，客戶多給 650。拒絕不必操作，可照原約收款。'));
  }
  return out;
 }
@@ -221,7 +221,7 @@ function advance(s,at,id){
  }
  if(id==='delay'){
   const i=resource(s,s.plan.delayId);
-  return say({...s,business:id,invoices:s.invoices.map(v=>v.id===i.id?{...v,due:v.due+2,amount:v.amount+650,delayed:true}:v)},i.label+'改成兩週後領，追加 NT$650；今天沒有這筆入帳。');
+  return say({...s,business:id,invoices:s.invoices.map(v=>v.id===i.id?{...v,due:v.due+2,amount:v.amount+650,delayed:true}:v)},i.label+'改成兩週後領，追加 650；今天沒有這筆入帳。');
  }
  return null;
 }

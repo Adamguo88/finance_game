@@ -1,8 +1,8 @@
+import {formatMoney as nt} from './money.js';
 // MKT-CB: a seeded five-scene bakery assignment. Only the disruption changes; the contract persists.
 const defaultTerms={track:null,prepared:false,resolved:false,bonus:0};
 const scenes=['接班','備料','變局','交件','結薪'];
 const kindNames={oven:'老烤爐不穩',rush:'早餐單改班車'};
-const nt=n=>'NT$'+n.toLocaleString('zh-TW');
 const offer=(id,title,desc,reason='')=>({id,title,desc,reason});
 const mix=(seed,index)=>{
  let h=(seed^Math.imul(index+1,2654435761))>>>0;
@@ -71,7 +71,7 @@ export function bakeryActions(s,at){
   offer('stayStaff','留在固定班，不接帶班','不墊備援費、不拿帶班獎金，也保留本週的短班選項。')
  ];
  if(a.step===2&&a.track==='lead')return [
-  offer('prepBakery','預留 '+(a.kind==='oven'?'備用烤爐':'提早交接的人手'),'現在付 NT$800，對應交接單上的風險，使用本週工作時段。',s.cash<800?'現金不足。':'')
+  offer('prepBakery','預留 '+(a.kind==='oven'?'備用烤爐':'提早交接的人手'),'現在付 800，對應交接單上的風險，使用本週工作時段。',s.cash<800?'現金不足。':'')
  ];
  if(a.step===3&&a.track==='lead'&&!a.prepared)return [
   offer('fixBakery','臨時補救，保住整批出貨','現在付 '+nt(a.cost)+'；不補救也可縮量，不會提前判輸。',s.cash<a.cost?'現金不足。':'')

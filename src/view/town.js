@@ -1,6 +1,7 @@
+import {formatMoney as money} from '../domain/money.js';
 import {cycleEpisode} from '../domain/cycle-episodes.js';
 import {cycleApply, cycleGoal, cycleHost, cycleMeet, cycleQuote, cycleStep, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
-import {cycleCalendar, cycleCashEffect, cycleCommitments, cycleThread, moneyCycle, renderCycle} from './cycle-ui.js';
+import {cycleCalendar, cycleCashEffect, cycleCommitments, cycleThread, renderCycle} from './cycle-ui.js';
 import Town from '../domain/model.js';
 import TownArt from './art.js';
 import TownSide from '../domain/side.js';
@@ -22,7 +23,6 @@ let cycleRun=null,cyclePick=null,cycleDismissed=false,cycleOrigin=null,cycleScen
 const el=id=>document.getElementById(id), mapEl=el('map'),world=el('world'),dialog=el('dialog'),hint=el('hint'),hudEl=el('hud'),title=el('title-screen');
 const rain=TownWeather(el('weather-canvas'));
 const mapEffects=createMapEffects(mapEl,title,buildings,terrain,W,H);
-const money=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
 const box=(x,y,w=1,h=1)=>'left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const allSpots={...npcs,...Object.fromEntries(landmarks.map(x=>[x.id,x]))};
@@ -302,12 +302,12 @@ function cyclePanel(){
 }
 function paintCycle(){
  const s=cycleRun,q=cycleQuote(s),episode=cycleEpisode(s),task=cycleStep(s),d=weekOf(s)-(s.nextCheckpoint?1:0);
- hudEl.innerHTML=[['現金',moneyCycle(s.cash)],['早上待付',moneyCycle(q.need)],['未清總款',moneyCycle(q.owed)],['本週到期息',moneyCycle(q.interest)]].map(([k,v],i)=>'<div class="'+(i===1&&q.short?'market-hud-gap':'')+'"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+ hudEl.innerHTML=[['現金',money(s.cash)],['早上待付',money(q.need)],['未清總款',money(q.owed)],['本週到期息',money(q.interest)]].map(([k,v],i)=>'<div class="'+(i===1&&q.short?'market-hud-gap':'')+'"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
  environment();syncEstate();world.className='phase'+(s.plan.pressures.some(x=>x.id==='truck')?1:s.round%5===0?2:0);
  rain.set(s.plan.pressures.some(x=>x.id==='truck'));
  el('weather').textContent='續季經營・'+openings[s.opening].title;
  el('task').innerHTML='<p class="kicker">第 '+(s.nextCheckpoint?Math.max(1,seasonOf(s)-1):seasonOf(s))+' 季・第 '+d+' 週</p><b>'+
-  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':task.kind==='rescue'?'早上差 '+moneyCycle(q.short)+'，先找補款':episode.title)+'</b><p class="routeLabel">'+(!s.ended&&task.kind==='story'?'找 '+episode.name+'・':'')+'回合無上限・難度 '+s.plan.tier+'/4</p>'+cycleCashEffect(cycleCashDelta);
+  (s.ended?'請看本局結算':s.nextCheckpoint?'季末可以續玩或轉行':task.kind==='rescue'?'早上差 '+money(q.short)+'，先找補款':episode.title)+'</b><p class="routeLabel">'+(!s.ended&&task.kind==='story'?'找 '+episode.name+'・':'')+'回合無上限・難度 '+s.plan.tier+'/4</p>'+cycleCashEffect(cycleCashDelta);
  cycleCashDelta=0;
  el('chapters').innerHTML='';el('journal-lines').innerHTML=cycleThread(episode,false,true)+cycleCalendar(s)+cycleCommitments(s);
  const routes=cycleStops(s);
@@ -328,7 +328,7 @@ function hud(){
  hudEl.innerHTML=[['現金',v.cash],['支出',v.expense],['負債',v.debt],['入帳',v.income]].map(([k,n])=>'<div class="'+(p?'forecast':'')+'"><span>'+k+(p?'<small>試算</small>':'')+'</span><strong>'+money(n)+'</strong></div>').join('');
 }
 const askLines={
- start:'機車修不修會決定你是去麵包店，還是另外找白班。',quote:'分期會讓今天先少付，但後面兩次各要繳 $6,500。先不修就去早市，不排夜班。',workNight:'薪水進來時，也要扣下一期生活費 $19,000。',workDay:'白班入帳時也會扣下一期生活費 $19,000。',repay:'只付一期會留下 $6,500 的債；提前付清則要多拿出 $6,500。',fullClose:'一次付清沒有分期，但維護會減少你現在手上的現金。',dayClose:'也可以先不買雨具、不做長期承諾。',park:'自備物資可能多賺，但要先墊貨本；幫忙排班只需要時間。',breadPrep:'雨大人少，現場多備的貨會剩。預訂數量小，但有訂金。',marketPrep:'自己付貨本就得等賣掉；如果是排班，事先知道會領多少。',detour:'推車和便道會讓你不必花錢請車，也不用拋掉一部分貨。',rush:'確定有買家才算訂單；加單要先墊款，不能把每個詢問都當收入。',lamps:'用借到的備用品能保住收入；沒有的話再比較縮攤和買燈。',light:'實收先入帳。如果還欠最後一期修車款，回家再結清。',homeward:'先把欠款付完，再決定要不要多出一筆。'
+ start:'機車修不修會決定你是去麵包店，還是另外找白班。',quote:'分期會讓今天先少付，但後面兩次各要繳 6,500。先不修就去早市，不排夜班。',workNight:'薪水進來時，也要扣下一期生活費 19,000。',workDay:'白班入帳時也會扣下一期生活費 19,000。',repay:'只付一期會留下 6,500 的債；提前付清則要多拿出 6,500。',fullClose:'一次付清沒有分期，但維護會減少你現在手上的現金。',dayClose:'也可以先不買雨具、不做長期承諾。',park:'自備物資可能多賺，但要先墊貨本；幫忙排班只需要時間。',breadPrep:'雨大人少，現場多備的貨會剩。預訂數量小，但有訂金。',marketPrep:'自己付貨本就得等賣掉；如果是排班，事先知道會領多少。',detour:'推車和便道會讓你不必花錢請車，也不用拋掉一部分貨。',rush:'確定有買家才算訂單；加單要先墊款，不能把每個詢問都當收入。',lamps:'用借到的備用品能保住收入；沒有的話再比較縮攤和買燈。',light:'實收先入帳。如果還欠最後一期修車款，回家再結清。',homeward:'先把欠款付完，再決定要不要多出一筆。'
 };
 const toolbar=()=>'<div class="dialogTools"><button id="zoom-dialog" class="back" aria-pressed="'+expanded+'">'+(expanded?'縮回':'放大對話')+'</button><button id="close-dialog" class="back close" aria-label="關閉對話">×</button></div>';
 function bindPanel(){

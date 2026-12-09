@@ -1,8 +1,8 @@
+import {formatMoney as money} from '../domain/money.js';
 import {bakeryEligible, coopEligible, promiseLabel} from '../domain/market-commitments.js';
 import {DEPOSIT, RENT, orders, expected, marketActions, marketPreview} from '../domain/market.js';
 import {MARKET_TARGET, MARKET_WEEKS, nightProjection, season, stalls} from '../domain/night-market.js';
 const esc=x=>String(x).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
-const money=n=>(n<0?'−':'')+'NT$'+Math.abs(n).toLocaleString('zh-TW');
 const line=(k,v)=>'<div class="riskLine"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
 export const weekTitle=['一早的貨單','一張剛好能救你的訂單','早上先繳租','這一季，要站在哪裡？','最後一筆到期款'];
 const stamps=['接單','邀約','房租','簽攤','結算'];
@@ -127,7 +127,7 @@ export function renderMarket(s,{at,name,portrait,pick}){
   (!fail&&epilogue?'<p class="market-epilogue">'+esc(epilogue[1])+'</p>':'')+
   '<p>'+esc([route,stall].filter(Boolean).join(' → '))+'</p>'+latestFacts(s)+
   '<details open><summary>逐筆現金帳本</summary>'+s.history.map(x=>line('第 '+x.week+' 週｜'+x.label,(x.delta>=0?'+':'−')+money(Math.abs(x.delta))+' → '+money(x.after))).join('')+'</details>'+
-  (!fail?'<section class="market-continuation"><p class="kicker">第一季結束・不是整局結束</p><p>保留現金與你的身分，承接一筆今天到期的 NT$10,000 貨款，往下一季。只要付得下去，沒有固定最後一週。</p><div class="choices"><button id="market-continue-gap">續季・差一口氣</button><button id="market-continue-spiral" class="back">續季・借來還債</button></div></section>':'')+
+  (!fail?'<section class="market-continuation"><p class="kicker">第一季結束・不是整局結束</p><p>保留現金與你的身分，承接一筆今天到期的 10,000 貨款，往下一季。只要付得下去，沒有固定最後一週。</p><div class="choices"><button id="market-continue-gap">續季・差一口氣</button><button id="market-continue-spiral" class="back">續季・借來還債</button></div></section>':'')+
   '<div class="choices"><button id="market-replay">用相同條件重玩</button><button class="back" id="market-roll">換一組條件重玩</button></div>';
  }
  const options=marketActions(s,at), chosen=options.find(x=>x.id===pick&&!x.disabled);
