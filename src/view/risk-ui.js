@@ -1,4 +1,5 @@
 import Risk from '../domain/risk.js';
+import {npcResponse, openingSpeech, playerReply} from '../domain/campaign-dialogue.js';
 'use strict';
 const mod = (function(){
  const R=Risk;
@@ -32,7 +33,7 @@ const mod = (function(){
     '<h4>'+esc(p.x.name)+'</h4><p>'+esc(p.x.order.note)+'</p>'+orderNumbers(p)+
     (p.x.order.extra?'<p class="orderFine">'+esc(p.x.order.extra)+'</p>':'')+
     (!p.can?'<p class="riskReason">'+esc(p.reason)+'</p>':'')+
-    '<button type="button" class="back orderPreview" data-risk="'+p.x.id+'" aria-label="試算'+esc(p.x.name)+'" '+(!p.can?'disabled':'')+'>試算'+(p.x.order.size==='full'?'整批':'小批')+'</button></article>').join('')+'</div>'+
+    '<button type="button" class="back orderPreview" data-risk="'+p.x.id+'" aria-label="'+esc(playerReply(p.x))+' 試算，不會扣款" '+(!p.can?'disabled':'')+'>這樣回覆</button></article>').join('')+'</div>'+
    '<p class="orderFine">合約收款不是利潤，也不是手上的錢。備援、驗收費或縮量會改變最後實收。</p></section>';
  }
  function orderSelection(p){
@@ -43,6 +44,19 @@ const mod = (function(){
  function compactForecast(s,w){
   return '<details class="orderKnown"><summary><span>看本週帳務</span> <span class="orderKnownAmounts">早上 −'+R.money(w.need)+'　傍晚 +'+R.money(w.income)+'</span></summary>'+
    '<p class="orderFine">早上先從現金付帳，傍晚才入帳。預計收入和未收貨款都不能拿去補早上的缺口。</p>'+forecast(s)+'</details>';
+ }
+ function chatNpc(name,portrait,text,key){
+  return '<div class="campNpc"><div class="campNpcAvatar">'+portrait+'</div><div class="campNpcBody"><div class="campNpcMeta"><b>'+esc(name)+'</b><button type="button" class="back" data-dialogue-skip hidden>顯示全文</button></div>'+
+   '<div class="campBubble"><span class="campReadOnce">'+esc(text)+'</span><span class="campTextSpace" aria-hidden="true">'+esc(text)+'</span><span data-dialogue-line="'+key+'" aria-hidden="true">'+esc(text)+'</span></div></div></div>';
+ }
+ function campaignChat(s,opts,story,sel){
+  const first=s.week===0?openingSpeech:story;
+  const more=s.week===0?'<details class="campaignSpeech"><summary>林姨的完整交代</summary><p>'+esc(story)+'</p></details>':'';
+  if(!sel)return '<section class="campChat" aria-label="角色對話">'+chatNpc(opts.name,opts.portrait,first,s.week+'-first')+more+'</section>';
+  return '<section class="campChat" aria-label="你和角色的對話">'+
+   '<details class="campaignSpeech"><summary>回看上一句</summary><p>'+esc(first)+'</p>'+more+'</details>'+
+   '<div class="campPlayer" tabindex="-1" data-camp-player><b>你</b><p>'+esc(playerReply(sel.x))+'</p></div>'+
+   chatNpc(opts.name,opts.portrait,npcResponse(sel.x,R.money),s.week+'-'+sel.x.id)+'</section>';
  }
  function render(s,opts){
   const career=R.careerOf(s);
@@ -61,11 +75,11 @@ const mod = (function(){
   const quotes=career&&season?.route==='big'&&season.act===0?choices.map(x=>R.simulate(s,x.id)):null;
   const progress=season?'<ol class="riskSeasonActs" aria-label="本章進度">'+(career?.steps??acts).map((a,i)=>'<li'+(i===season.act?' aria-current="step"':i<season.act?' data-past="true"':'')+'>'+a+'</li>').join('')+'</ol>':'';
   const shortIntro=s.campaign&&s.week===0&&opts.compact;
-  const foo=choices.map(x=>{const p=R.simulate(s,x.id);return '<button type="button" class="back risk-option" data-risk="'+x.id+'" '+(!p.can?'disabled':'')+'><strong>'+esc(x.name)+'</strong>'+(!shortIntro?'<small>'+esc(x.desc)+'</small>':'')+(!p.can?'<small class="riskReason">'+esc(p.reason)+'</small>':'')+'</button>';}).join('');
+  const foo=choices.map(x=>{const p=R.simulate(s,x.id);return '<button type="button" class="back risk-option" data-risk="'+x.id+'" '+(!p.can?'disabled':'')+'><strong>'+esc(s.campaign?playerReply(x):x.name)+'</strong>'+(!shortIntro?'<small>'+esc(x.desc)+'</small>':'')+(!p.can?'<small class="riskReason">'+esc(p.reason)+'</small>':'')+'</button>';}).join('');
   const titleLine='<div class="riskHead"><div><p class="kicker">第 '+week(s)+(s.campaign?' 週　／　'+(career?esc(career.title)+' · 第 '+season.season+' 章':'初來乍到'):season?' 週　／　後續委託 '+season.season+' · 壓力 '+season.level+'/5':'/8 週　／　起始合約')+'</p><h2>'+esc(title)+'</h2></div>'+
-   '<div class="riskHeadActions">'+(s.campaign&&!w.gap&&!sel?'<button type="button" id="risk-jump">看選項 ↓</button>':'')+'<button class="back" id="risk-close">收起</button></div></div>';
+   '<div class="riskHeadActions">'+(s.campaign&&!w.gap?'<button type="button" id="risk-jump">'+(sel?'看試算 ↓':'看選項 ↓')+'</button>':'')+'<button class="back" id="risk-close">收起</button></div></div>';
   const speech='<div class="riskNpc"><div>'+opts.portrait+'</div><div><p class="kicker">'+esc(opts.name)+'</p><p class="message">'+esc(story)+'</p></div></div>';
-  const npc=s.campaign&&opts.compact?'<details class="campaignSpeech"><summary>聽'+esc(opts.name.split('・').at(-1))+'怎麼說</summary>'+speech+'</details>':speech;
+  const npc=s.campaign?campaignChat(s,opts,story,sel):speech;
   const numbers=s.campaign&&!w.gap?compactForecast(s,w):forecast(s);
   const clues='<details '+(!s.campaign&&(s.week===0||!!season)?'open':'')+'><summary>查看線索、下週帳單與承諾</summary>'+notice(s)+'</details>';
   const tools=funding.length?'<details '+(w.gap?'open':'')+'><summary>達成早上付款的方案</summary><div class="riskTools">'+funding.map(v=>'<button type="button" class="back risk-option" data-tool="'+v.id+'"><strong>'+esc(v.name)+'</strong><small>'+esc(v.desc)+'</small></button>').join('')+'</div></details>':'';
@@ -77,7 +91,7 @@ const mod = (function(){
    w.gap?'<div class="choices"><button id="risk-break">無法籌到現金，查看斷款原因</button></div>':
    quotes?orderCards(quotes):'<div class="choices riskChoices">'+foo+'</div>';
   const objective=s.campaign?'<p class="campaignObjective"><b>這週要做什麼</b>　'+esc(R.objective(s))+'</p>':'';
-  const choicesBlock='<section id="risk-choice-list" aria-label="本週選項">'+(s.campaign&&!w.gap&&!quotes&&!sel?'<h3 class="campaignChoiceTitle">本週選一項 <small>共 '+choices.length+' 個・先試算再確認</small></h3>':'')+controls+'</section>';
+  const choicesBlock='<section id="risk-choice-list" aria-label="本週選項">'+(s.campaign&&!w.gap&&!quotes&&!sel?'<h3 class="campaignChoiceTitle">本週選一項回覆 <small>共 '+choices.length+' 句・先試算再確認</small></h3>':'')+controls+'</section>';
   return titleLine+objective+progress+npc+(s.campaign&&!w.gap?choicesBlock+numbers+clues+tools:numbers+clues+tools+choicesBlock);
  }
  function outcome(r){

@@ -1,3 +1,4 @@
+import {createDialoguePlayback} from './dialogue-playback.js';
 import {formatMoney as money} from '../domain/money.js';
 import {cycleEpisode} from '../domain/cycle-episodes.js';
 import {cycleApply, cycleGoal, cycleHost, cycleMeet, cycleQuote, cycleStep, cycleStops, openings, seasonOf, startCycle, weekOf} from '../domain/market-cycle.js';
@@ -25,6 +26,7 @@ const rain=TownWeather(el('weather-canvas'));
 const mapEffects=createMapEffects(mapEl,title,buildings,terrain,W,H);
 const box=(x,y,w=1,h=1)=>'left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const speechPlayback=createDialoguePlayback(reduced);
 const allSpots={...npcs,...Object.fromEntries(landmarks.map(x=>[x.id,x]))};
 const near=(n,p=pos)=>Math.abs(n.x-p.x)+Math.abs(n.y-p.y)<=1;
 const keys=new Map(), markers={};
@@ -178,6 +180,7 @@ function hardHud(){
  hudEl.innerHTML=[['現金 '+(p||pending?'試算':''),Risk.money(stageVal)],['早上需付',w?Risk.money(w.need):'—'],['傍晚未入帳',w?Risk.money(w.income):'—'],['信用／欠款',s.trust+' ／ '+Risk.money(pending?.debt??s.debt)]].map(([k,n])=>'<div class="'+(p||pending?'forecast':'')+'"><span>'+k+'</span><strong>'+n+'</strong></div>').join('');
 }
 function hardPanel(){
+ speechPlayback.stop();
  const s=challenge, goal=nextNpc();
  if((!active&&!s.ended)||(s.ended&&riskEndingDismissed)){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'前往本週任務地點中':s.campaign?(s.week===0?'點「找林姨談工作」，就會看到第 1 週的任務和選項。':'點地圖上的任務按鈕，就能去找這週的人看選項。'):'金色 ! 是本週要面對的帳與決定。';return;}
  dialog.hidden=false;hint.hidden=true;
@@ -187,6 +190,7 @@ function hardPanel(){
  }
  const view=RiskView.render(s,{pick:riskPick,tool:riskTool,name:goal?npcs[goal].name:'',portrait:goal?portrait(goal):'',compact:matchMedia('(max-width: 720px)').matches});
  const previous=dialog.scrollTop;dialog.innerHTML=view;dialog.scrollTop=previous;
+ if(s.campaign)speechPlayback.mount(dialog);
  el('risk-close').onclick=()=>{if(s.ended){riskEndingDismissed=true;hardPanel();}else closeDialog();};
  if(el('risk-jump'))el('risk-jump').onclick=()=>{
   el('risk-choice-list').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
@@ -198,7 +202,13 @@ function hardPanel(){
   el('risk-roll').onclick=()=>resetHard(true);
   return;
  }
- for(const b of dialog.querySelectorAll('[data-risk]:not(:disabled)'))b.onclick=()=>{riskPick=b.dataset.risk;riskTool=null;hardHud();hardPanel();el('risk-commit')?.scrollIntoView({block:'nearest'});};
+ for(const b of dialog.querySelectorAll('[data-risk]:not(:disabled)'))b.onclick=()=>{
+  riskPick=b.dataset.risk;riskTool=null;hardHud();hardPanel();
+  if(s.campaign){
+   dialog.scrollTop=0;
+   dialog.querySelector('[data-camp-player]')?.focus({preventScroll:true});
+  }else el('risk-commit')?.scrollIntoView({block:'nearest'});
+ };
  for(const b of dialog.querySelectorAll('[data-tool]'))b.onclick=()=>{riskTool=b.dataset.tool;riskPick=null;hardHud();hardPanel();el('risk-fund')?.scrollIntoView({block:'nearest'});};
  if(el('risk-cancel'))el('risk-cancel').onclick=()=>{
   riskTool=null;riskPick=null;hardHud();hardPanel();
@@ -231,6 +241,7 @@ function paintHard(){
  hardPanel();
 }
 function resetHard(roll,campaign=!!challenge?.campaign){
+ speechPlayback.reset();
  marketRun=null;cycleRun=null;cycleOrigin=null;
  keys.clear();auto=null;step=null;queuedDir=null;last=0;
  const old=challenge;state=makeRun();

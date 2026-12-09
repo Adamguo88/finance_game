@@ -207,3 +207,27 @@
 .orderCard{position:relative}
 .orderCard .orderPreview:not(:disabled)::after{content:"";position:absolute;inset:0;border-radius:.5rem}
 .orderCard:focus-within{outline:2px solid #f0cc7e;outline-offset:-2px}
+
+.campChat{display:grid;gap:.35rem;margin:.2rem 0 .55rem}
+.campChat .campaignSpeech{font-size:.76rem;color:#dfc995;margin:0}
+.campChat .campaignSpeech p{color:#efdfbd;margin:.15rem 0}
+.campNpc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem;align-items:start}
+.campNpcAvatar .portraitArt{width:42px;height:auto;display:block;border-radius:8px;border:1px solid #c8a35b;image-rendering:pixelated}
+.campNpcBody{min-width:0}
+.campNpcMeta{display:flex;align-items:center;justify-content:space-between;gap:.4rem;min-height:1.25rem;margin:0 .2rem .18rem;font-size:.78rem;color:#f4d691}
+.campNpcMeta button[data-dialogue-skip]{font-size:.74rem;padding:.1rem .36rem;min-height:0}
+.campNpcMeta button[data-dialogue-skip][hidden]{display:none}
+.campBubble,.campPlayer p{margin:0;padding:.4rem .6rem;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere;color:#fff1d4}
+.campBubble{display:grid;grid-template-columns:minmax(0,1fr);background:#344f45;border:1px solid #83a08568;border-radius:0 .7rem .7rem .7rem}
+.campBubble>[aria-hidden=true]{grid-area:1/1}
+.campTextSpace{visibility:hidden}
+.campReadOnce{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.campPlayer{justify-self:end;max-width:88%;border-radius:.5rem}
+.campPlayer b{display:block;text-align:right;font-size:.77rem;color:#ffe0a1;margin-right:.2rem}
+.campPlayer p{background:#685539;border:1px solid #bb995b;border-radius:.65rem 0 .65rem .65rem}
+.campPlayer:focus{outline:2px solid #f8d48a;outline-offset:2px}
+@media(max-width:720px){
+ .campNpcAvatar .portraitArt{width:34px}
+ .campBubble,.campPlayer p{font-size:.82rem;padding:.32rem .48rem}
+ .campNpcMeta button[data-dialogue-skip]{min-height:30px}
+}
