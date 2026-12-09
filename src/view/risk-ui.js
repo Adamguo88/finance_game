@@ -19,6 +19,31 @@ const mod = (function(){
   return '<div class="risk-note"><p class="kicker">線索｜現在就知道的事</p>'+R.outline(s).map(x=>'<p>'+esc(x.replaceAll('**',''))+'</p>').join('')+
    (known?'<p class="kicker">已簽下的額外付款</p>'+known:'')+'</div>';
  }
+ function orderNumbers(p){
+  const q=p.x.order;
+  return '<dl class="orderNumbers">'+
+   '<div><dt>本週墊貨</dt><dd>−'+R.money(q.cost)+'</dd></div>'+
+   '<div><dt>本週預估結餘</dt><dd class="orderCash">'+R.money(p.cash)+'</dd></div>'+
+   '<div><dt>照量交、一次結款</dt><dd class="orderPayout">'+R.money(q.fullPay)+'<small>第 '+(q.payWeek+1)+' 週傍晚</small></dd></div></dl>';
+ }
+ function orderCards(quotes){
+  return '<section class="orderCompare" aria-labelledby="order-compare-title"><h3 id="order-compare-title">選這張單的規模 <small>共 2 種・點卡片試算</small></h3>'+
+   '<div class="orderCompareGrid">'+quotes.map(p=>'<article class="orderCard" data-size="'+p.x.order.size+'">'+
+    '<h4>'+esc(p.x.name)+'</h4><p>'+esc(p.x.order.note)+'</p>'+orderNumbers(p)+
+    (p.x.order.extra?'<p class="orderFine">'+esc(p.x.order.extra)+'</p>':'')+
+    (!p.can?'<p class="riskReason">'+esc(p.reason)+'</p>':'')+
+    '<button type="button" class="back orderPreview" data-risk="'+p.x.id+'" aria-label="試算'+esc(p.x.name)+'" '+(!p.can?'disabled':'')+'>試算'+(p.x.order.size==='full'?'整批':'小批')+'</button></article>').join('')+'</div>'+
+   '<p class="orderFine">合約收款不是利潤，也不是手上的錢。備援、驗收費或縮量會改變最後實收。</p></section>';
+ }
+ function orderSelection(p){
+  return '<section class="orderSelection" aria-label="訂單試算"><p class="kicker">訂單試算・尚未確認</p><h3>'+esc(p.x.name)+'</h3>'+
+   orderNumbers(p)+(p.x.order.extra?'<p class="orderFine">'+esc(p.x.order.extra)+'</p>':'')+
+   '<p class="orderFine">本週結餘已算入當週基本收入與支出，不含未來的合約收款。</p></section>';
+ }
+ function compactForecast(s,w){
+  return '<details class="orderKnown"><summary><span>看本週帳務</span> <span class="orderKnownAmounts">早上 −'+R.money(w.need)+'　傍晚 +'+R.money(w.income)+'</span></summary>'+
+   '<p class="orderFine">早上先從現金付帳，傍晚才入帳。預計收入和未收貨款都不能拿去補早上的缺口。</p>'+forecast(s)+'</details>';
+ }
  function render(s,opts){
   const career=R.careerOf(s);
   if(s.ended){
@@ -33,16 +58,27 @@ const mod = (function(){
   }
   const w=R.windowOf(s),[,title,story]=R.scene(s),choices=R.decisions(s),funding=R.levers(s),sel=opts.pick&&R.simulate(s,opts.pick);
   const season=R.isExtension(s)?R.riskSeason(s):null;
+  const quotes=career&&season?.route==='big'&&season.act===0?choices.map(x=>R.simulate(s,x.id)):null;
   const progress=season?'<ol class="riskSeasonActs" aria-label="本章進度">'+(career?.steps??acts).map((a,i)=>'<li'+(i===season.act?' aria-current="step"':i<season.act?' data-past="true"':'')+'>'+a+'</li>').join('')+'</ol>':'';
-  const foo=choices.map(x=>{const p=R.simulate(s,x.id);return '<button type="button" class="back risk-option" data-risk="'+x.id+'" '+(!p.can?'disabled':'')+'><strong>'+esc(x.name)+'</strong><small>'+esc(x.desc)+'</small>'+(!p.can?'<small class="riskReason">'+esc(p.reason)+'</small>':'')+'</button>';}).join('');
-  return '<div class="riskHead"><div><p class="kicker">第 '+week(s)+(s.campaign?' 週　／　'+(career?esc(career.title)+' · 第 '+season.season+' 章':'初來乍到'):season?' 週　／　後續委託 '+season.season+' · 壓力 '+season.level+'/5':'/8 週　／　起始合約')+'</p><h2>'+esc(title)+'</h2></div><button class="back" id="risk-close">收起</button></div>'+
-   progress+'<div class="riskNpc"><div>'+opts.portrait+'</div><div><p class="kicker">'+esc(opts.name)+'</p><p class="message">'+esc(story)+'</p></div></div>'+
-   forecast(s)+'<details '+(!s.campaign&&(s.week===0||!!season)?'open':'')+'><summary>查看線索、下週帳單與承諾</summary>'+notice(s)+'</details>'+
-   (funding.length?'<details '+(w.gap?'open':'')+'><summary>有限的週轉工具</summary><div class="riskTools">'+funding.map(v=>'<button type="button" class="back risk-option" data-tool="'+v.id+'"><strong>'+esc(v.name)+'</strong><small>'+esc(v.desc)+'</small></button>').join('')+'</div></details>':'')+
-   (opts.tool?'<p class="riskBalance">要使用「'+esc(funding.find(x=>x.id===opts.tool)?.name||'週轉')+'」？這次使用確認後就會記帳。</p><div class="choices"><button id="risk-fund">確認使用週轉</button><button class="back" id="risk-cancel">取消</button></div>':
-    sel?'<p class="message me">你選擇「'+esc(sel.x.name)+'」。這週做完後剩 '+R.money(sel.cash)+'，這仍然不是下週的安全線。</p><div class="choices"><button id="risk-commit">確認選擇，前往下一週</button><button class="back" id="risk-cancel">再想一想</button></div>':
-    w.gap?'<div class="choices"><button id="risk-break">無法籌到現金，查看斷款原因</button></div>':
-    '<div class="choices riskChoices">'+foo+'</div>');
+  const shortIntro=s.campaign&&s.week===0&&opts.compact;
+  const foo=choices.map(x=>{const p=R.simulate(s,x.id);return '<button type="button" class="back risk-option" data-risk="'+x.id+'" '+(!p.can?'disabled':'')+'><strong>'+esc(x.name)+'</strong>'+(!shortIntro?'<small>'+esc(x.desc)+'</small>':'')+(!p.can?'<small class="riskReason">'+esc(p.reason)+'</small>':'')+'</button>';}).join('');
+  const titleLine='<div class="riskHead"><div><p class="kicker">第 '+week(s)+(s.campaign?' 週　／　'+(career?esc(career.title)+' · 第 '+season.season+' 章':'初來乍到'):season?' 週　／　後續委託 '+season.season+' · 壓力 '+season.level+'/5':'/8 週　／　起始合約')+'</p><h2>'+esc(title)+'</h2></div>'+
+   '<div class="riskHeadActions">'+(s.campaign&&!w.gap&&!sel?'<button type="button" id="risk-jump">看選項 ↓</button>':'')+'<button class="back" id="risk-close">收起</button></div></div>';
+  const speech='<div class="riskNpc"><div>'+opts.portrait+'</div><div><p class="kicker">'+esc(opts.name)+'</p><p class="message">'+esc(story)+'</p></div></div>';
+  const npc=s.campaign&&opts.compact?'<details class="campaignSpeech"><summary>聽'+esc(opts.name.split('・').at(-1))+'怎麼說</summary>'+speech+'</details>':speech;
+  const numbers=s.campaign&&!w.gap?compactForecast(s,w):forecast(s);
+  const clues='<details '+(!s.campaign&&(s.week===0||!!season)?'open':'')+'><summary>查看線索、下週帳單與承諾</summary>'+notice(s)+'</details>';
+  const tools=funding.length?'<details '+(w.gap?'open':'')+'><summary>達成早上付款的方案</summary><div class="riskTools">'+funding.map(v=>'<button type="button" class="back risk-option" data-tool="'+v.id+'"><strong>'+esc(v.name)+'</strong><small>'+esc(v.desc)+'</small></button>').join('')+'</div></details>':'';
+  const nonOrderPreview=s.campaign?
+   '<section class="campaignPreview"><p class="kicker">試算・錢還沒扣</p><h3>'+esc(sel?.x.name??'')+'</h3>'+(shortIntro&&sel?'<p>'+esc(sel.x.desc)+'</p>':'')+'<p>本週確認後，現金預估剩 <strong>'+R.money(sel?.cash??0)+'</strong>。只試算這週，不會提前收未來的款。</p></section>':
+   '<p class="message me">你選擇「'+esc(sel?.x.name??'')+'」。這週做完後剩 '+R.money(sel?.cash??0)+'，這仍然不是下週的安全線。</p>';
+  const controls=opts.tool?'<p class="riskBalance">要使用「'+esc(funding.find(x=>x.id===opts.tool)?.name||'週轉')+'」？這次使用確認後就會記帳。</p><div class="choices"><button id="risk-fund">確認使用週轉</button><button class="back" id="risk-cancel">取消</button></div>':
+   sel?(quotes&&sel.x.order?orderSelection(sel):nonOrderPreview)+'<div class="choices"><button id="risk-commit">'+(quotes?'確認接單，前往下一週':'確認選擇，前往下一週')+'</button><button class="back" id="risk-cancel">'+(quotes?'回到方案比較':'回到本週選項')+'</button></div>':
+   w.gap?'<div class="choices"><button id="risk-break">無法籌到現金，查看斷款原因</button></div>':
+   quotes?orderCards(quotes):'<div class="choices riskChoices">'+foo+'</div>';
+  const objective=s.campaign?'<p class="campaignObjective"><b>這週要做什麼</b>　'+esc(R.objective(s))+'</p>':'';
+  const choicesBlock='<section id="risk-choice-list" aria-label="本週選項">'+(s.campaign&&!w.gap&&!quotes&&!sel?'<h3 class="campaignChoiceTitle">本週選一項 <small>共 '+choices.length+' 個・先試算再確認</small></h3>':'')+controls+'</section>';
+  return titleLine+objective+progress+npc+(s.campaign&&!w.gap?choicesBlock+numbers+clues+tools:numbers+clues+tools+choicesBlock);
  }
  function outcome(r){
   return r.passed?'達標':'已結清，未達挑戰';

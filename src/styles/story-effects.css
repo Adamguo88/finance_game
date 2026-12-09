@@ -149,3 +149,61 @@
 .riskSeasonActs li[aria-current="step"]{background:#32563f;border-color:#32563f;color:#fff9e8;font-weight:800}
 
 .navigation .riskHandoff{color:#ffe0a1}
+
+/* One order, two sizes: this week's cash is separate from the future contract receipt. */
+.orderKnown{border:1px solid #70886b80;border-radius:.45rem;padding:.38rem .55rem;margin:.38rem 0 .25rem;background:#22372e}
+.orderKnown summary{color:#ead3a3;font-size:.82rem}
+.orderKnownAmounts{display:inline-block;margin-inline-start:.4em;font-variant-numeric:tabular-nums;color:#ffecd1}
+.orderCompare{margin-top:.55rem}
+.orderCompare h3,.orderSelection h3{font-size:1rem;color:#ffedc7;margin:0 0 .4rem}
+.orderCompare h3 small{font-size:.75rem;font-weight:500;color:#e2d3a9}
+.orderCompareGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.orderCard,.orderSelection{display:grid;gap:.3rem;align-content:start;min-width:0;padding:.6rem;border:1px solid #78947180;border-top:3px solid #8daf7f;border-radius:.55rem;background:#243b30;color:#ffedc7}
+.orderCard[data-size="full"]{border-top-color:#d6ad62;background:#2e3c30}
+.orderCard h4{font-size:.96rem;margin:0;color:#fcdf9c}
+.orderCard p,.orderFine{font-size:.8rem;line-height:1.45;margin:0;color:#ebdbb0}
+.orderFine{padding-top:.25rem}
+.orderCompare>.orderFine{margin:.15rem .1rem}
+.orderNumbers{display:grid;gap:.25rem;margin:.12rem 0}
+.orderNumbers div{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem;border-top:1px solid #cfdaa12d;padding-top:.22rem}
+.orderNumbers dt,.orderNumbers dd small{font-size:.78rem;color:#ebdbb0}
+.orderNumbers dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:#ffedc7;font-size:1rem;font-weight:780}
+.orderNumbers dd small{display:block;font-weight:500;white-space:nowrap}
+.orderNumbers .orderCash{color:#c7e8af}.orderNumbers .orderPayout{color:#ffda92}
+.orderCard .orderPreview{width:100%;min-height:44px;justify-self:stretch;margin-top:.12rem}
+.orderSelection{margin:.5rem 0;background:#293c32}
+@media(max-width:620px){
+ .orderCompareGrid{gap:.4rem}
+ .orderCard{padding:.4rem;gap:.2rem}
+ .orderCard h4{font-size:.86rem}
+ .orderCard p{font-size:.71rem}
+ .orderCard .orderNumbers div{display:grid;gap:.08rem;text-align:start}
+ .orderCard .orderNumbers dt,.orderCard .orderNumbers dd small{font-size:.69rem}
+ .orderCard .orderNumbers dd{text-align:left;font-size:.91rem}
+ .orderCard .orderNumbers dd small{display:inline-block;margin-left:.15rem}
+ .orderCard .orderPreview{font-size:.8rem}
+}
+
+.campaignObjective{font-size:.83rem;line-height:1.45;color:#f9e6b9;margin:0 0 .45rem;padding:.32rem .5rem;border-left:3px solid #e2bd6e;background:#374638}
+.riskHeadActions{display:flex;gap:.35rem;align-items:center}
+.riskHeadActions #risk-jump{min-height:40px;background:#f4d68d;color:#253a2c;border-color:#f1d68e;white-space:nowrap}
+.campaignChoiceTitle{font-size:.95rem;color:#ffedc7;margin:.4rem 0 .25rem;line-height:1.35}
+.campaignChoiceTitle small{display:inline-block;color:#d9cc9f;font-size:.75rem;font-weight:500}
+.campaignPreview{margin:.46rem 0;padding:.6rem;border:1px solid #9dab74;background:#2d4438;border-radius:.45rem;color:#f9e7c1}
+.campaignPreview h3{font-size:1rem;margin:0 0 .22rem}
+.campaignPreview p{font-size:.85rem;margin:0}
+@media(max-width:720px){
+ .campaign-mode .storyStack .interaction{max-height:min(72dvh,560px,calc(100dvh - var(--bottom) - 78px - var(--top) - 113px));scroll-padding:8px}
+ .campaign-mode #risk-close,.campaign-mode #risk-jump,.campaign-mode #risk-commit,.campaign-mode #risk-cancel,.campaign-mode .riskChoices button{min-height:44px}
+ .campaignSpeech{margin:.35rem 0;color:#efd7a0}
+ .campaignSpeech summary{font-size:.83rem}
+ .campaignSpeech .riskNpc{margin-top:.3rem}
+ .campaign-mode .riskNpc .message{font-size:.88rem;line-height:1.45}
+ .campaign-mode .riskHead h2{font-size:clamp(.95rem,4.5vw,1.2rem)}
+ .riskHeadActions{gap:.25rem}
+ .campaignObjective{font-size:.8rem}
+}
+
+.orderCard{position:relative}
+.orderCard .orderPreview:not(:disabled)::after{content:"";position:absolute;inset:0;border-radius:.5rem}
+.orderCard:focus-within{outline:2px solid #f0cc7e;outline-offset:-2px}

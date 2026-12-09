@@ -20,9 +20,21 @@ const o=(id,name,desc,out=0,x={})=>({id,name,desc,out,...x});
 const money=n=>formatMoney(Math.round(n*1000));
 const lastWeek=()=>cfg.length-1;
 const isExtension=s=>!!s.extension;
-const campaignScene=['home','第一週：林姨放了三張便條','「你剛搬來，先別急著簽長約。宜君的早餐大單得先墊錢，小岑的鄰店預購可以一批一批收，麵包坊也缺白班。早上先留生活費，傍晚才拿到搬家前最後一筆工錢。你想先替自己做哪份工作？」'];
+const campaignScene=['home','林姨的三張便條','「你剛搬來，先別急著簽長約。宜君的早餐大單得先墊錢，小岑的鄰店預購可以一批一批收，麵包坊也缺白班。早上先留生活費，傍晚才拿到搬家前最後一筆工錢。你想先替自己做哪份工作？」'];
 const scene=s=>isExtension(s)?seasonScene(s):s.campaign?campaignScene:cfg[s.week];
 const careerOf=s=>s.campaign&&s.contract?careers[s.contract]:null;
+const campaignGoals={
+ big:['決定這張單接小批還是整批；先比較墊款跟本週結餘。','決定要不要花錢備援、談好驗收，或先留現金。','把這張單交出去，選擇照量交、提早收一部分，或縮量。','收妥這張單的尾款，看看付完帳還剩多少。'],
+ small:['決定只做原單，還是留名額給沒有查證的買家。','在核對買家與領搬貨工錢之間選一項。','決定要送哪一批；先看已核到的收貨人與費用。','把已收與未收的交件款分開，結清這一批。'],
+ day:['安排空著的時段：訓練、加班或保留彈性。','出現臨時缺班，看看你前面留了哪些補班選項。','選擇怎麼交班。留意津貼是這週領還是下週領。','結清薪水與津貼，決定要不要留下幫同事。']
+};
+function objective(s){
+ if(!s.campaign)return '';
+ if(!isExtension(s))return '聽完林姨的介紹，選一個你想做的工作。這會決定下週找誰。';
+ const {act}=riskSeason(s);
+ if(s.contract==='small'&&act===1&&s.extension?.lane==='local')return '選擇先去拿第一批簽收和貨款，或先領搬貨工錢。';
+ return campaignGoals[s.contract][act];
+}
 function start(weather=Math.random()<.5?'wet':'clear',client=Math.random()<.5?'late':'steady',seed=Math.floor(Math.random()*2**32)){
  return {week:0,cash:58,debt:0,trust:2,weather,client,seed,prep:null,contract:null,loss:0,bridgeUsed:false,actionUsed:false,receipts:[],bills:[],history:[],events:[],summaries:[],ended:null,lateGap:0};
 }
@@ -187,7 +199,7 @@ function nextChapter(s,summary){
  // Advancing never settles a later week's obligations or rerolls prior choices.
  return {...s,extension:{openCash:s.cash},summaries:[...s.summaries,{...summary,endWeek:s.week,cash:s.cash}]};
 }
-const api={cfg,params,start,startCampaign,scene,careerOf,isExtension,riskSeason,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
+const api={cfg,params,start,startCampaign,scene,careerOf,objective,isExtension,riskSeason,rumor,windowOf,outline,checklist,decisions,levers,lever,simulate,commit,money};
 return api;
 })();
 

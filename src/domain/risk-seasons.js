@@ -62,7 +62,9 @@ export function seasonScene(s) {
  if(c.route==='day')return dayScene(s,c);
  const intro=c.route==='big'&&c.season===1?'既然你願意做接單的人，宜君帶你見第一位客戶。':'上一張單已經結清。';
  const texts = [
-  ['接下委託', intro+'這一輪是「'+c.name+'」：要留在熟悉的做法，還是把規模做大？有個變數要先記下：'+c.twist+'。'],
+  [c.route==='big'?'這張單，要接多少？':'接下委託', c.route==='big'
+   ?intro+'「'+c.name+'」可以先試一小批，也可以整批接。兩種都還是你在承攬；差在墊多少錢、等多久才能收回。客戶另有一個變數：'+c.twist+'。'
+   :intro+'這一輪是「'+c.name+'」：要留在熟悉的做法，還是把規模做大？有個變數要先記下：'+c.twist+'。'],
   ['確認備援與條款', '你剛接下「'+c.name+'」的'+(s.extension?.size==='full'?'整批':'小批')+'。我查到「'+c.twist+'」確實會影響同一筆單。今天只能優先處理'+(c.needsSupply?'備援運能或設備':'驗收與取貨條款')+'；也可以先留現金。'],
   ['交貨當天', '「'+c.name+'」碰上的就是前面查到的「'+c.twist+'」。'+(s.extension?.protected?'你的準備已生效，現在要決定是否照原量交。':'備援沒備好，想按量交就要臨時付費；也可以談縮量。')],
   ['回來對帳', '這是「'+c.name+'」的最後一張對帳單。'+(s.extension?.shipped==='full'?'貨已照量交付。':s.extension?.shipped==='staged'?'你已收第一段貨款，這是剩下的尾款。':'你已談妥縮量交付。')+'先把早上的帳付掉，傍晚驗收才會收尾款。這一輪結清，才能再接下一筆。'],
@@ -75,27 +77,43 @@ export function seasonWindow(s, lab) {
  const bills = [lab(c.due, '每週固定支出', w), ...s.bills.filter(x=>x.week===w)];
  if(c.act===1 && c.level>=2) bills.push(lab(4+c.level,c.route==='day'?'通勤月票續費・早上':c.route==='small'?'共同集貨場租・早上':'排程與場地付款・早上',w));
  if(c.act===2 && c.overlap) bills.push(lab(c.overlap,c.route==='day'?'本週家庭帳單加期款・早上':c.route==='small'?'共同包材帳款・早上':'同週到期的週轉箱使用費・早上',w));
- if(c.act===2 && s.extension?.size==='full' && c.level>=4) bills.push(lab(c.level+2,'整批額外裝卸費・早上',w));
+ if(c.act===2){
+  const handling=bulkTerms(c,s.extension?.size).handling;
+  if(handling)bills.push(lab(handling,'整批額外裝卸費・早上',w));
+ }
  const late = [lab(c.gain,'當週基本收入・傍晚',w), ...s.receipts.filter(x=>x.week===w)];
  return { bills, late };
 }
 
+// Order labels and settlement use the same terms; at offer time calculate each size separately.
+function bulkTerms(c,size){
+ const large=size==='full',level=c.level;
+ return {
+  cost:large?12+level*3:4+level,
+  prep:(large?5:2)+level,
+  emergency:(large?12:6)+level*(c.needsSupply?3:2),
+  fullPay:(large?53:26)+level*(large?8:4),
+  partialPay:(large?23:16)+level*(large?5:3),
+  nextWeek:large&&level>=2?5+level:0,
+  handling:large&&level>=4?level+2:0,
+ };
+}
 export function seasonDecisions(s, o, lab, money) {
  const c = riskSeason(s), w = s.week;
  if(c.route==='small')return splitDecisions(s,c,o,lab,money);
  if(c.route==='day')return dayDecisions(s,c,o,lab,money);
- const large = s.extension?.size==='full';
- const advance = 12+c.level*3;
- const prep = (large?5:2)+c.level;
- const emergency = (large?12:6)+c.level*(c.needsSupply?3:2);
- const fullPay = (large?53:26)+c.level*(large?8:4);
- const partialPay = (large?23:16)+c.level*(large?5:3);
+ const {prep,emergency,fullPay,partialPay}=bulkTerms(c,s.extension?.size);
  const hold = c.inspectionFee;
  if(c.act===0) return [
-  o('season-small','先做小批次','今天先墊 '+money(4+c.level)+'，尾款少，但較容易換到交貨備援。',4+c.level,{seasonPatch:{size:'small'}}),
-  o('season-full','承接整批','今天先墊 '+money(advance)+'；原量交貨最多收 '+money(fullPay)+'。'+(c.level>=2?'明早有場地費。':'')+(c.level>=4?'交貨一早還有額外裝卸費 '+money(c.level+2)+'。':''),advance,
-   {seasonPatch:{size:'full'},...(c.level>=2?{future:lab(5+c.level,'整批訂貨尾款・早上',w+1)}:{})}),
- ];
+  ['small','先試做小批','先留多一點現金，後續備援成本也較低。'],
+  ['full','接下整批','要墊更多，按量交貨後才有較大收入。'],
+ ].map(([size,name,tag])=>{
+  const t=bulkTerms(c,size), payWeek=w+3;
+  const extra=(t.nextWeek?'第 '+(w+2)+' 週早上另付訂貨尾款 '+money(t.nextWeek)+'。':'')+(t.handling?'第 '+(w+3)+' 週早上另付裝卸費 '+money(t.handling)+'。':'');
+  const order={size,cost:t.cost,fullPay:t.fullPay,payWeek,note:tag,extra};
+  return o('season-'+size,name,'本週墊 '+money(t.cost)+'；照原量驗收，第 '+(payWeek+1)+' 週傍晚收 '+money(t.fullPay)+'。'+extra,t.cost,
+   {order,seasonPatch:{size},...(t.nextWeek?{future:lab(t.nextWeek,'整批訂貨尾款・早上',w+1)}:{})});
+ });
  if(c.act===1) return [
   o('season-protect',c.route==='big'?(c.needsSupply?'留備援，請宜君把驗收寫下來':'請宜君把改期及驗收寫下來'):c.needsSupply?'留一手備援':'先把改期及驗收寫進合約','今天付 '+money(prep)+'，下週照量交不必另付臨時費。'+(c.route==='big'?'有書面條款才能談提早收一部分。':''),prep,{seasonPatch:{protected:true}}),
   o('season-cash','先留現金','今天不付。若下週要照原量交，臨時處理需 '+money(emergency)+'。',0,{seasonPatch:{protected:false}}),

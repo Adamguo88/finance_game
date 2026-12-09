@@ -142,6 +142,16 @@ function assets(){
  if(el('find-car'))el('find-car').onclick=()=>{el('asset-nav').open=false;if(!driving)findVehicle();};
 }
 
+function campaignNav(goal=nextNpc()){
+ if(!challenge?.campaign)return;
+ const button=el('walk');
+ const npc=allSpots[goal]?.name.split('・').at(-1);
+ const steps={接單:'談接單',備援:'談備援',交貨:'安排交貨',收款:'核對貨款',選貨:'談選貨',查證:'查證買家',交件:'安排交件',對帳:'對帳',排班:'談排班',調度:'安排人手',交班:'談交班',領薪:'核對薪資'};
+ const verb=challenge.week===0?'談工作':steps[Risk.careerOf(challenge)?.steps[Risk.riskSeason(challenge).act]]??'談本週任務';
+ button.textContent=challenge.ended?'看結局':auto?.goal===goal?'正在走去找'+npc:active===goal?'回到對話選項':npc?'找'+npc+verb:'找本週任務';
+ button.disabled=!goal&&!challenge.ended;
+ button.setAttribute('aria-disabled',String(!!goal&&auto?.goal===goal));
+}
 function environment(){
  const goal=nextNpc(),available=cycleRun?cycleStops(cycleRun).map(([spot])=>({spot})):marketRun?marketStops(marketRun).map(([spot])=>({spot})):challenge?[]:openSide(),locations=new Set(available.map(q=>q.spot));
  for(const [id,b] of Object.entries(markers)){
@@ -153,24 +163,36 @@ function environment(){
  el('side-dots').innerHTML=[...locations].map(id=>'<circle cx="'+(allSpots[id].x+.5)+'" cy="'+(allSpots[id].y+.5)+'" r=".66" fill="#e8b7f0" stroke="#4b414a" stroke-width=".25"/>').join('');
  el('walk').textContent=(challenge?.ended||marketRun?.ending||cycleRun?.ended)?'看結局':cycleRun?({story:'前往劇情',rescue:'尋找補款方案',settle:'前往本週結算',checkpoint:'看季末帳本'}[cycleStep(cycleRun).kind]):'前往任務';
  el('walk').disabled=!goal&&!challenge?.ended&&!marketRun?.ending&&!cycleRun?.ended;
+ el('walk').removeAttribute('aria-disabled');campaignNav(goal);
  refreshInteraction();
 }
 function hardHud(){
- const s=challenge,w=Risk.windowOf(s),p=riskPick&&Risk.simulate(s,riskPick),pending=riskTool&&Risk.lever(s,riskTool);
+ const s=challenge,w=Risk.windowOf(s);
+ if(s.campaign){
+  const figures=[['現金',Risk.money(s.cash),'手上可用'],['早上必付',w?Risk.money(w.need):'—','先扣'],['傍晚預計收',w?Risk.money(w.income):'—','晚點到帳'],['未清欠款',Risk.money(s.debt),'尚未還清']];
+  hudEl.innerHTML=figures.map(([label,value,meaning])=>'<div><span>'+label+'</span><strong>'+value+'</strong><small>'+meaning+'</small></div>').join('');
+  return;
+ }
+ const p=riskPick&&Risk.simulate(s,riskPick),pending=riskTool&&Risk.lever(s,riskTool);
  const stageVal=p?.cash??pending?.cash??s.cash;
  hudEl.innerHTML=[['現金 '+(p||pending?'試算':''),Risk.money(stageVal)],['早上需付',w?Risk.money(w.need):'—'],['傍晚未入帳',w?Risk.money(w.income):'—'],['信用／欠款',s.trust+' ／ '+Risk.money(pending?.debt??s.debt)]].map(([k,n])=>'<div class="'+(p||pending?'forecast':'')+'"><span>'+k+'</span><strong>'+n+'</strong></div>').join('');
 }
 function hardPanel(){
  const s=challenge, goal=nextNpc();
- if((!active&&!s.ended)||(s.ended&&riskEndingDismissed)){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'前往本週任務地點中':s.campaign&&s.week===0?'點林姨或按「前往任務」，和她聊聊第一週的工作。':'金色 ! 是本週要面對的帳與決定。';return;}
+ if((!active&&!s.ended)||(s.ended&&riskEndingDismissed)){dialog.hidden=true;hint.hidden=false;hint.textContent=auto?'前往本週任務地點中':s.campaign?(s.week===0?'點「找林姨談工作」，就會看到第 1 週的任務和選項。':'點地圖上的任務按鈕，就能去找這週的人看選項。'):'金色 ! 是本週要面對的帳與決定。';return;}
  dialog.hidden=false;hint.hidden=true;
  if(!s.ended&&goal!==active){
   const place=allSpots[active];dialog.innerHTML='<div class="porthead"><h2>'+place.name+'</h2><button class="back close" id="risk-close">×</button></div><p class="message">本週的合約和帳單還沒處理。要繼續，先去 '+(allSpots[goal].place||allSpots[goal].name)+'。</p>';
   el('risk-close').onclick=closeDialog;return;
  }
- const view=RiskView.render(s,{pick:riskPick,tool:riskTool,name:goal?npcs[goal].name:'',portrait:goal?portrait(goal):''});
+ const view=RiskView.render(s,{pick:riskPick,tool:riskTool,name:goal?npcs[goal].name:'',portrait:goal?portrait(goal):'',compact:matchMedia('(max-width: 720px)').matches});
  const previous=dialog.scrollTop;dialog.innerHTML=view;dialog.scrollTop=previous;
  el('risk-close').onclick=()=>{if(s.ended){riskEndingDismissed=true;hardPanel();}else closeDialog();};
+ if(el('risk-jump'))el('risk-jump').onclick=()=>{
+  el('risk-choice-list').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+  el('risk-choice-list').querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+ };
+
  if(s.ended){
   el('risk-replay').onclick=()=>resetHard(false);
   el('risk-roll').onclick=()=>resetHard(true);
@@ -178,7 +200,10 @@ function hardPanel(){
  }
  for(const b of dialog.querySelectorAll('[data-risk]:not(:disabled)'))b.onclick=()=>{riskPick=b.dataset.risk;riskTool=null;hardHud();hardPanel();el('risk-commit')?.scrollIntoView({block:'nearest'});};
  for(const b of dialog.querySelectorAll('[data-tool]'))b.onclick=()=>{riskTool=b.dataset.tool;riskPick=null;hardHud();hardPanel();el('risk-fund')?.scrollIntoView({block:'nearest'});};
- if(el('risk-cancel'))el('risk-cancel').onclick=()=>{riskTool=null;riskPick=null;hardHud();hardPanel();};
+ if(el('risk-cancel'))el('risk-cancel').onclick=()=>{
+  riskTool=null;riskPick=null;hardHud();hardPanel();
+  if(s.campaign&&!Risk.windowOf(s).gap)el('risk-jump')?.click();
+ };
  if(el('risk-fund'))el('risk-fund').onclick=()=>{const n=Risk.lever(s,riskTool);if(n){challenge=n;riskTool=null;hardHud();hardPanel();}};
  const finishWeek=id=>{
   const result=Risk.commit(s,id);if(!result)return;
@@ -199,8 +224,10 @@ function paintHard(){
  syncEstate();
  const label=challenge.campaign?(career?career.title+'・第 '+season.season+' 章':'溪谷小鎮・序章'):'硬核合約'+(season?'・後續委託 '+season.season:'');
  const goal=season?season.name+'・壓力 '+season.level+'/5':challenge.campaign?'先和林姨聊聊，再選你想做的工作。':'八週現金 '+Risk.money(Risk.params.target)+'・信用 '+Risk.params.trust+'・無未清短借';
- el('task').innerHTML='<p class="kicker">'+label+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+goal+'</p>'+(handoff?'<p class="routeLabel riskHandoff" role="status">'+handoff+'</p>':'');
- el('chapters').innerHTML='';el('journal-lines').innerHTML=RiskView.summaries(challenge)+Risk.outline(challenge).map(x=>'<p>'+x.replaceAll('**','')+'</p>').join('');
+ if(challenge.campaign){
+  el('task').innerHTML='<p class="kicker">'+(challenge.ended?'本局結算':'第 '+w+' 週任務')+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b>'+(challenge.ended?'':'<p class="campaign-guide">接任務 <span aria-hidden="true">→</span> 看選項 <span aria-hidden="true">→</span> 確認</p>');
+ }else el('task').innerHTML='<p class="kicker">'+label+'</p><b>'+(challenge.ended?'請看結算帳本':cfg[1])+'</b><p class="routeLabel">'+goal+'</p>'+(handoff?'<p class="routeLabel riskHandoff" role="status">'+handoff+'</p>':'');
+ el('chapters').innerHTML='';el('journal-lines').innerHTML=(challenge.campaign?'<p><b>信用 '+challenge.trust+'</b>：守約或欠款會影響街坊願不願意再和你合作。</p>'+(handoff?'<p>'+handoff+'</p>':''):'')+RiskView.summaries(challenge)+Risk.outline(challenge).map(x=>'<p>'+x.replaceAll('**','')+'</p>').join('');
  hardPanel();
 }
 function resetHard(roll,campaign=!!challenge?.campaign){
@@ -460,6 +487,7 @@ function panel(){
  }
 }
 function paint(){
+ document.body.classList.toggle('campaign-mode',!!challenge?.campaign);
  document.body.classList.toggle('hard-mode',!!challenge||!!marketRun||!!cycleRun);
  document.body.classList.toggle('market-mode',!!marketRun||!!cycleRun);
  document.body.classList.toggle('cycle-mode',!!cycleRun);
@@ -486,7 +514,7 @@ function paint(){
  el('journal-lines').innerHTML=(state.journal.length?state.journal.map(x=>'<p>'+x+'</p>').join(''):'<p>阿岑剛搬來溪谷，先去家門口找林姨。</p>')+'<p>最終目標：扣除剩餘欠款後至少有 '+money(target)+'。</p>';
  panel();
 }
-function closeDialog(){if(cycleRun){active=null;cyclePick=null;cyclePanel();return;}if(marketRun){active=null;marketPick=null;marketPanel();return;}if(challenge){active=null;riskPick=null;riskTool=null;hardHud();hardPanel();return;}if(state.step==='finish'){dialog.hidden=true;return;}active=null;selection=null;trails=[];sideFocus=null;sidePick=null;sideReceipt=null;shopPick=null;shopReceipt=null;hud();panel();}
+function closeDialog(){if(cycleRun){active=null;cyclePick=null;cyclePanel();return;}if(marketRun){active=null;marketPick=null;marketPanel();return;}if(challenge){active=null;riskPick=null;riskTool=null;hardHud();hardPanel();campaignNav();return;}if(state.step==='finish'){dialog.hidden=true;return;}active=null;selection=null;trails=[];sideFocus=null;sidePick=null;sideReceipt=null;shopPick=null;shopReceipt=null;hud();panel();}
 function interact(id=null,branch=null){
  const n=id||Object.keys(allSpots).find(k=>near(allSpots[k]));
  if(cycleRun){
@@ -497,7 +525,15 @@ function interact(id=null,branch=null){
   if(n&&allSpots[n]&&near(allSpots[n])&&!marketRun.ending){active=n;marketRun=seeOffer(marketRun,n);marketPick=null;auto=null;keys.clear();queuedDir=null;paint();dialog.querySelector('h2')?.focus({preventScroll:true});}
   return;
  }
- if(challenge){if(n&&near(allSpots[n])){active=n;riskPick=null;riskTool=null;auto=null;keys.clear();hardPanel();}return;}
+ if(challenge){
+  if(n&&near(allSpots[n])&&!(challenge.campaign&&active===n&&!dialog.hidden)){
+   active=n;riskPick=null;riskTool=null;auto=null;keys.clear();hardPanel();campaignNav();
+   if(challenge.campaign&&!dialog.querySelector('h2')?.matches(':focus')){
+    const heading=dialog.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+   }
+  }
+  return;
+ }
  if(n==='truck'){toggleDrive();return;}
  if(!n||!near(allSpots[n])||state.step==='finish')return;
  auto=null;keys.clear();queuedDir=null;
@@ -543,12 +579,12 @@ function walk(id,branch=null){
  const goals=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>({x:n.x+dx,y:n.y+dy}));
  const way=nearestPath(from,goals,canMove);
  if(!way){hint.textContent=driving?'車到不了那裡。下車後可以步行。':'這裡暫時沒有可走的路。';return;}
- auto={goal:id,path:way,branch};if(challenge)hardPanel();else panel();
+ auto={goal:id,path:way,branch};if(challenge){hardPanel();campaignNav();}else panel();
  nextStep();schedule();
 }
 function steer(k,dir){
  if(title.open||state.step==='finish'||challenge?.ended||marketRun?.ending||cycleRun?.ended)return;
- auto=null;keys.set(k,dir);
+ auto=null;keys.set(k,dir);campaignNav();
  if(!step)nextStep();
  schedule();
 }
@@ -574,7 +610,15 @@ document.querySelectorAll('[data-move]').forEach(b=>{
  b.addEventListener('click',e=>{if(e.detail===0&&!title.open&&state.step!=='finish'&&!marketRun?.ending&&!cycleRun?.ended){auto=null;queuedDir=dir;nextStep();schedule();}});
 });
 el('interact').onclick=()=>{if(!step)interact();};
-el('walk').onclick=()=>{if(cycleRun?.ended){cycleDismissed=false;cyclePanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(marketRun?.ending){marketEndingDismissed=false;marketPanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
+el('walk').onclick=()=>{
+ if(challenge?.campaign&&!challenge.ended){
+  if(auto?.goal===nextNpc())return;
+  if(active===nextNpc()&&!dialog.hidden){
+   const choice=dialog.querySelector('#risk-commit:not(:disabled), #risk-fund:not(:disabled)')??dialog.querySelector('[data-risk]:not(:disabled), [data-tool]:not(:disabled), #risk-break')??dialog.querySelector('#risk-jump, h2');
+   choice?.scrollIntoView({block:'nearest'});choice?.focus({preventScroll:true});return;
+  }
+ }
+ if(cycleRun?.ended){cycleDismissed=false;cyclePanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(marketRun?.ending){marketEndingDismissed=false;marketPanel();dialog.querySelector('h2')?.focus({preventScroll:true});}else if(challenge?.ended){riskEndingDismissed=false;hardPanel();}else walk(nextNpc());};
 el('vehicle').onclick=toggleDrive;
 el('restart').onclick=()=>{
  if(cycleRun){if(cycleRun.ended||confirm('用相同條件重開續季？本局帳本會清空。'))enterCycle(cycleOrigin.opening,cycleOrigin.opts);return;}
@@ -632,7 +676,7 @@ if(typeof title.showModal==='function'){
   enteredRun=true;clearModeChoice();title.close();enter();
   el('walk').focus({preventScroll:true});
  };
- el('enter-campaign').onclick=()=>requestModeChange(()=>finishEntry(()=>resetHard(true,true)));
+ el('enter-campaign').onclick=()=>requestModeChange(()=>{finishEntry(()=>resetHard(true,true));walk(nextNpc());});
  if(legacyCover){
   if(preferred==='hard'||preferred==='market'||preferred==='town')el('enter-'+preferred).focus({preventScroll:true});
   for(const mode of ['gap','spiral'])el('enter-'+mode).onclick=()=>requestModeChange(()=>finishEntry(()=>enterCycle(mode)));

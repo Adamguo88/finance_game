@@ -14,7 +14,7 @@ const plans={
 test('同一序章由第 1 週決定三條玩法，帳本不重開、不代選第二週',()=>{
  const a=start(), ids=R.decisions(a).map(x=>x.id);
  assert.deepEqual(ids,['career-bulk','career-split','career-day']);
- assert.deepEqual(R.scene(a).slice(0,2),['home','第一週：林姨放了三張便條']);
+ assert.deepEqual(R.scene(a).slice(0,2),['home','林姨的三張便條']);
  assert.deepEqual(ids.map(id=>R.simulate(a,id).cash),[26,28,30]);
  assert.equal(a.cash,28);assert.equal(a.contract,null);
  const branches=ids.map(id=>step(a,id));
@@ -95,4 +95,37 @@ test('三條路線從第 2 週起可跨過第 80 週，換章保留現金與相�
    assert.equal(R.riskSeason(s).level,Math.min(5,i+2));
   }
  }
+});
+
+test('小批與整批的首幕報價，使用各自規模的條款與最後實收',()=>{
+ for(const size of ['small','full']){
+  let s=campaign('bulk');
+  const id='season-'+size;
+  for(let l=1;l<=5;l++){
+   const quote=R.simulate(s,id), {order}=quote.x;
+   assert.equal(order.cost,size==='full'?12+3*l:4+l);
+   assert.equal(order.fullPay,size==='full'?53+8*l:26+4*l);
+   assert.equal(quote.cash,s.cash-quote.timing.need+quote.timing.income-order.cost);
+   assert.equal(order.payWeek,s.week+3);
+   const shipped=step(s,id,'season-protect','season-ship');
+   const due=shipped.receipts.find(x=>x.week===order.payWeek);
+   assert.equal(due.amount,order.fullPay);
+   s=step(shipped,'season-close');
+  }
+ }
+});
+
+test('新手任務及訂單對照先於財務明細，試算同時標示未確認與款項週次',()=>{
+ const View=require('../src/view/risk-ui.js').default;
+ const intro=View.render(start(),{name:'林姨',portrait:''});
+ assert.match(intro,/這週要做什麼/);
+ assert.ok(intro.indexOf('本週選一項')<intro.indexOf('看本週帳務'));
+ const s=campaign('bulk'),shown=View.render(s,{name:'宜君',portrait:''});
+ assert.match(shown,/先試做小批[\s\S]+−5,000[\s\S]+29,000[\s\S]+30,000[\s\S]+第 5 週傍晚/);
+ assert.match(shown,/接下整批[\s\S]+−15,000[\s\S]+19,000[\s\S]+61,000[\s\S]+第 5 週傍晚/);
+ assert.ok(shown.indexOf('選這張單的規模')<shown.indexOf('看本週帳務'));
+ const preview=View.render(s,{name:'宜君',portrait:'',pick:'season-full'});
+ assert.match(preview,/訂單試算・尚未確認/);
+ assert.match(preview,/確認接單/);
+ assert.equal(s.cash,26);
 });
