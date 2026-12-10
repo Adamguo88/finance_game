@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const A=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 async function click(p,selector){await p.locator(selector).click();}
 async function lesson(b,id){
  const p=await b.newPage({viewport:id==='job'?{width:1320,height:900}:{width:360,height:620},reducedMotion:'reduce'});

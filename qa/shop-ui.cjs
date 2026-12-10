@@ -1,6 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'), A=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 const cmd=(p,k,v)=>p.locator('#action button[data-key="'+k+'"]'+(v?'[data-value="'+v+'"]':''));
 const menu=(p,id)=>p.locator('button[data-menu="'+id+'"]');
 const ledger=async p=>Promise.all(['#clock','#balance'].map(x=>p.locator(x).textContent()));

@@ -23,3 +23,9 @@
  #receiptToast{top:max(153px,calc(env(safe-area-inset-top) + 141px))}
 }
 @media(max-width:359px){#noticeBtn{padding-inline:4px;gap:2px}#noticeBtn svg{display:none}}
+
+/* Keep the live receipt unread while this small-screen dialog needs the space.
+   The notice icon and detail view remain available; the map banner is unchanged. */
+@media (max-width:600px){
+ #game:has(#overlay:not([hidden]) #action:is([data-detail="pledge"],[data-detail="recovery"],[data-detail="cashWeek"],[data-detail="bridge"],[data-detail="crew"],[data-detail="street"],[data-detail="capacity"],[data-detail="depot"])) #receiptToast{visibility:hidden;pointer-events:none}
+}

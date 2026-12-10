@@ -1,13 +1,13 @@
 {
   "name": "valley-life-pilot",
-  "version": "0.0.16",
+  "version": "0.0.42",
   "private": true,
   "type": "commonjs",
   "engines": {
     "node": ">=24 <25"
   },
   "scripts": {
-    "test": "node qa/rules.cjs && node qa/guide.cjs && node qa/map.cjs && node qa/estate.cjs && node qa/parallel.cjs && node qa/inventory.cjs && node qa/week.cjs && node qa/receipts.cjs && node qa/late-audit.cjs && node qa/orders.cjs && node qa/cars.cjs && node qa/tenancy.cjs && node qa/workshop.cjs && node qa/haul.cjs && node qa/corporate.cjs && node qa/equipment.cjs",
+    "test": "node qa/rules.cjs && node qa/guide.cjs && node qa/map.cjs && node qa/estate.cjs && node qa/parallel.cjs && node qa/inventory.cjs && node qa/week.cjs && node qa/receipts.cjs && node qa/late-audit.cjs && node qa/cars.cjs && node qa/tenancy.cjs && node qa/workshop.cjs && node qa/haul.cjs && node qa/corporate.cjs && node qa/equipment.cjs && node qa/retirement.cjs && node qa/planner.cjs && node qa/lease-review.cjs && node qa/district.cjs && node qa/fleet.cjs && node qa/pulse.cjs && node qa/supply.cjs && node qa/growth-bay.cjs && node qa/pledge.cjs && node qa/recovery.cjs && node qa/cashwave.cjs && node qa/bridge.cjs && node qa/crew.cjs && node qa/street.cjs && node qa/capacity.cjs && node qa/depot.cjs && node qa/auction.cjs && node qa/manager.cjs && node qa/coop.cjs && node qa/relay.cjs && node qa/baylet.cjs && node qa/goal.cjs && node qa/pair.cjs && node qa/store.cjs && node qa/menu-season.cjs && node qa/menu-counter.cjs",
     "typecheck": "node scripts/check-source.cjs",
     "build": "python3 build.py"
   }

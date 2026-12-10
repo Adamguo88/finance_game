@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{

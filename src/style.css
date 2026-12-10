@@ -66,3 +66,23 @@
 
 .corpFlow summary{cursor:pointer;font-weight:760;color:inherit}
 .corpFlow[open] summary{margin-bottom:8px}
+
+/* The checkout decision stays inside the normal town dialog. */
+.seasonBoard .commands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.seasonBoard .commands button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.seasonBoard .marketNote, .seasonBoard .state { overflow-wrap:anywhere; }
+@media(max-width: 479px){ .seasonBoard .commands { grid-template-columns: minmax(0, 1fr); } }
+
+.counterTabs{display:flex;flex-wrap:wrap;gap:.3rem;margin:.45rem 0;}
+.counterTabs button{min-height:40px;padding:.4rem .55rem;flex:1 1 auto;min-width:0;}
+.counterTabs button[aria-pressed=true]{background:#3b664d;color:#fff5d5;border-color:#254c39;}
+.counterDishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;}
+.counterDish{display:grid;gap:.2rem;min-width:0;overflow-wrap:anywhere;}
+.counterDish small{display:block;}
+.counterDesk .commands button,.counterDesk .state{min-width:0;overflow-wrap:anywhere;}
+@media(max-width:479px){.counterDishes{grid-template-columns:minmax(0,1fr);}}
+
+.counterCheckout{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.35rem;background:#f3e7c3;border:1px solid #c79d67;border-radius:5px;margin:0 0 .35rem;}
+.counterCheckout .counterTotal{min-width:0;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.counterCheckout button{flex:none;text-align:center;min-height:44px;max-width:61%;overflow-wrap:anywhere;}
+.counterCheckout .counterTotal small{display:block;font-size:.7rem;color:#63533b;}

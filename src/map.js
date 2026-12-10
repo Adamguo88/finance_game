@@ -184,9 +184,14 @@ function markedLot(s,k){
  const kind=['office','tower','development'].includes(p.kind)?p.kind:'house';
  const level=Math.max(0,Number(p.level)||0);
  let result='<g data-estate="'+k+'" data-kind="'+kind+'" data-level="'+level+'" data-stage="'+p.stage+'"><path d="M'+(x+2)+' '+(y+2)+'h'+(w-4)+'v'+(h-4)+'h-'+(w-4)+'Z" fill="'+(k==='low'?'#b3a883':'#a3ab76')+'" stroke="#7d795e" stroke-width="2" stroke-dasharray="5 3"/>';
- if(p.stage==='ready'){
-  result+=kind==='house'?townFacade(level>1?'lodge':k==='low'?'tile':'home',b.x,b.y,b.w,b.h):estateTower(kind,x,y,w,h,level);
-  if(p.tenant)result+=mRect(x+w-16,y+h-22,10,13,'#d8c57c')+mRect(x+w-12,y+h-21,3,4,'#65866a');
+ if(p.stage==='ready'||p.stage==='transferred'){
+  if(k==='high'&&s.store?.state==='ready'){
+   result+=townFacade('market',b.x,b.y,b.w,b.h);
+   result+='<g data-map-storefront>'+mRect(x+12,y+Math.floor(h*.54),w-24,12,'#964433');
+   for(let a=x+14;a<x+w-13;a+=18)result+=mRect(a,y+Math.floor(h*.54),9,12,'#f3cb87');
+   result+=mRect(x+10,y+h-20,14,4,'#cc9f63')+mRect(x+12,y+h-16,3,10,'#7c573d')+mRect(x+19,y+h-16,3,10,'#7c573d')+mRect(x+w-26,y+h-20,13,4,'#cc9f63')+mRect(x+w-24,y+h-16,3,10,'#7c573d')+mRect(x+w-17,y+h-16,3,10,'#7c573d')+'</g>';
+  }else result+=kind==='house'?townFacade(level>1?'lodge':k==='low'?'tile':'home',b.x,b.y,b.w,b.h):estateTower(kind,x,y,w,h,level);
+  if(p.tenant||p.stage==='transferred')result+=mRect(x+w-16,y+h-22,10,13,'#d8c57c')+mRect(x+w-12,y+h-21,3,4,'#65866a');
  }else if(p.stage==='prep'||p.stage==='build'){
   result+=mRect(x+12,y+h-41,w-24,24,'#8d7255')+mRect(x+15,y+h-41,w-30,20,'#a58c65');
   for(let a=x+16;a<x+w-8;a+=16)result+=mRect(a,y+16,4,h-31,'#b8915b');
@@ -196,7 +201,9 @@ function markedLot(s,k){
   result+=mRect(x+10,y+h-28,3,21,'#946f4f')+mRect(x+5,y+h-29,20,11,p.stage==='land'?'#d3cba1':'#e7cd8b');
  }
  if(p.damage)result+='<path d="M'+(x+2)+' '+(y+h-20)+'q20-13 40 0t40 0h'+Math.max(0,w-84)+'v17H'+(x+2)+'z" fill="#65a6b0" opacity=".81"/>';
- if(p.listing||p.upgrade){const label=p.listing?'整棟待售':'升級施工中';result+='<g data-estate-sign><path d="M'+(x+9)+' '+(y+h-18)+'h50v13h-50Z" fill="#ffebbb" stroke="#675641"/><text x="'+(x+34)+'" y="'+(y+h-9)+'" text-anchor="middle" fill="#594633" font-size="8" font-weight="700">'+label+'</text></g>';}
+ const zone={works:'分區施工',paused:'分區待驗',active:'新區出租'}[p.district?.phase];
+ const label=p.stage==='transferred'?'已轉手':p.listing?'整棟待售':p.upgrade?'升級施工中':zone;
+ if(label){result+='<g data-estate-sign><path d="M'+(x+9)+' '+(y+h-18)+'h50v13h-50Z" fill="#ffebbb" stroke="#675641"/><text x="'+(x+34)+'" y="'+(y+h-9)+'" text-anchor="middle" fill="#594633" font-size="8" font-weight="700">'+label+'</text></g>';}
  return result+'</g>';
 }
 const mapStaticGround=tileGround();
@@ -266,10 +273,10 @@ function mapArt(s){
  const drops=wet?Array.from({length:97},(_,i)=>'<path class="rain" style="animation-delay:-'+(i*131%1300)+'ms" d="M'+(2+i*157%WORLD_W)+' '+(3+i*167%WORLD_H)+'l-6 13" stroke="#d9f5ff" opacity=".45"/>').join(''):'';
  const owned=typeof mapCarMarker==='function'?mapCarMarker(s):'';
  const shop=townFacade('market',23,3,6,4)+(s.shop.leased?mRect(25*32,6*32+4,29,8,s.shop.damage?'#b67268':'#72976c'):'')+(s.shop.damage?'<path d="M748 220q18-9 39 0t40 0 41 0h44v8H748z" fill="#629ba6" opacity=".8"/>':'');
- return '<svg width="'+WORLD_W+'" height="'+WORLD_H+'" viewBox="0 0 '+WORLD_W+' '+WORLD_H+'" aria-hidden="true" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">'+mapStaticGround+mapStaticProps+mapStaticBuildings+shop+markedLot(s,'low')+markedLot(s,'high')+mapStaticTrees+mapStaticLamps+mapNpcArt+owned+townLifeArt()+'<g id="patrons"></g><rect id="dark" width="'+WORLD_W+'" height="'+WORLD_H+'" fill="#1e355b" opacity="'+(night+(wet?.09:0))+'" pointer-events="none"/><g id="drops" pointer-events="none">'+drops+'</g><g id="player">'+townActor('player',-13,-21,26,35)+'</g></svg>';
+ return '<svg width="'+WORLD_W+'" height="'+WORLD_H+'" viewBox="0 0 '+WORLD_W+' '+WORLD_H+'" aria-hidden="true" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">'+mapStaticGround+mapStaticProps+mapStaticBuildings+shop+markedLot(s,'low')+markedLot(s,'high')+(s.store?.state==='ready'?'<g transform="translate('+(mx(mapSlots.high.x)-19)+' '+(my(mapSlots.high.y)-25)+')"><rect width="43" height="14" rx="3" fill="#813f30"/><text x="21" y="10" text-anchor="middle" font-size="9" fill="#fff9d4">正式店</text></g>':s.relay?.state==='ready'?'<g transform="translate('+(mx(mapSlots.high.x)-16)+' '+(my(mapSlots.high.y)-24)+')"><rect width="32" height="13" rx="2" fill="#28544f"/><text x="16" y="10" text-anchor="middle" font-size="9" fill="#fff9d4">備援店</text></g>':'')+mapStaticTrees+mapStaticLamps+mapNpcArt+owned+townLifeArt()+'<g id="patrons"></g><rect id="dark" width="'+WORLD_W+'" height="'+WORLD_H+'" fill="#1e355b" opacity="'+(night+(wet?.09:0))+'" pointer-events="none"/><g id="drops" pointer-events="none">'+drops+'</g><g id="player">'+townActor('player',-13,-21,26,35)+'</g></svg>';
 }
-function crowd(n){
- const o=mapSlots.shop;
+function crowd(n,site='shop'){
+ const o=mapSlots[site]??mapSlots.shop;
  return Array.from({length:Math.min(8,n||0)},(_,i)=>'<g class="patron" style="animation-delay:'+i*77+'ms">'+townActor(mapStands[(i+1)%mapStands.length],mx(o.x)+16+i%4*18-45,my(o.y)+19+Math.floor(i/4)*25,17,23)+'</g>').join('');
 }
 if(typeof module!=='undefined')module.exports={mapSlots,mapSpawn,route,passable,GX,GY,SZ,WORLD_W,WORLD_H,mapArt,townLifeFrame,mapLifePlans};

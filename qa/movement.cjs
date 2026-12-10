@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {passable}=require('../src/map.js');
 const {chromium}=require('playwright');
-const url=pathToFileURL(path.resolve(process.argv[2]??path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html'))).href;
+const url=pathToFileURL(path.resolve(process.argv[2]??path.join(__dirname,'../dist/index.html'))).href;
 const pos=p=>p.locator('#world').getAttribute('data-pos');
 const stable=async(p,ms=185)=>{const a=await pos(p);await p.waitForTimeout(ms);assert.equal(await pos(p),a);};
 const opts=p=>p.locator('#action');

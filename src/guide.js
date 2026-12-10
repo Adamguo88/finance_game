@@ -4,11 +4,13 @@
 const {guideCards,guideStep,guideBrief}=(()=>{
  const e=typeof module!=='undefined'&&module.exports?{...require('./engine.js'),...require('./estate.js')}:
    {cashFmt,moment,qty,fit,dutyAllowed,canStartWork,nextWorkClock,getWorkState,floors,modes,estateDamage,estateInfo};
+ const f=typeof module!=='undefined'&&module.exports?require('./fleet.js'):{fleetPrep,fleetBusy};
  const cards=[
    {id:'job',title:'第一次領薪',blurb:'沿著差事路線送完麵包，再回店領 9,000。'},
    {id:'am',title:'第一次賣早餐',blurb:'租攤、備鮮料，趕上早晨人潮。'},
    {id:'pm',title:'第一次賣宵夜',blurb:'把不同的食材備好，看看小鎮的跨夜客流。'},
-   {id:'house',title:'第一筆租金',blurb:'挑地蓋屋、找到租客，等租金真的進帳。'}
+   {id:'house',title:'第一筆租金',blurb:'挑地蓋屋、找到租客，等租金真的進帳。'},
+   {id:'carHire',title:'第一筆車輛短租',blurb:'查車況、比較自用與短租，看到收款和保養成本。'}
  ];
  const make=(title,detail,target,step,total,done=false)=>({title,detail,target,step,total,done});
  const done=(title,detail,total)=>make(title,detail,null,total,total,true);
@@ -45,10 +47,24 @@ const {guideCards,guideStep,guideBrief}=(()=>{
      if(!e.dutyAllowed(s,f.end-s.t))return make('先休息，再回來開攤','目前的休息規則會擋住這個班。看時鐘選單，換下一個開攤時段。',null,3,3);
      return make('開'+mode.name+'攤','有對應食材、也在時段內。回攤營業，至少成交一份並完成收攤。','shop',3,3);
    }
+   if(id==='carHire'){
+     if(s.week)return make('回自由探索看車','這張指引不會改七天營運週的起始條件。',null,1,4);
+     if(s.fleet?.completed)return done('第一次短租驗收完成','實收 '+m(s.fleet.last.received)+'。交車和收款分開，還要看里程及保養。',4);
+     const r=f.fleetBusy(s);
+     if(r)return make(s.t<r.due?'確認還車時段':'到車行驗車領回','可驗收 '+e.moment(r.due)+'。等時間不會提前收；親自驗車 45 分鐘，逾期有費用。','dealer',4,4);
+     const o=s.carsTrial?.owned;
+     if(!o&&!s.carsTrial?.closed)return make('先比較車況與用途','到中古車行了解價格；不買也可繼續，自備款不要全壓在車上。','dealer',1,4);
+     if(s.carsTrial?.closed||o?.saleAt||o?.repaired==='body')return make('這台車不在出租選項','已寄售、交易結案或有結構修復的車不能商用短租；可以換別張指引。',null,2,4);
+     const prep=f.fleetPrep(s);
+     if(prep)return make('看兩份獨立報告與整備',prep,'garage',2,4);
+     return make('到車行比較短租或留用','短租先付交車費且佔用這台車，回款前仍要繳固定帳。先看待辦與點交，再決定要不要簽。','dealer',3,4);
+   }
    const phases={empty:0,land:1,prep:2,build:3,ready:4};
-   const lots=['low','high'].filter(k=>s.lots[k].kind!=='development');
-   if(s.log.some(l=>lots.some(k=>l.s.startsWith('收到 '+e.floors[k].name+'租金 '))))return done('第一筆租金入帳','你已經收到租客第一筆實付租金。',4);
-   if(!lots.length)return make('建商案不能出租','先掛牌出售其中一棟，再用空地蓋可出租的房子。','low',1,4);
+   const plots=['low','high'];
+   const lots=plots.filter(k=>s.lots[k].kind!=='development'&&s.lots[k].stage!=='transferred');
+   if(s.log.some(l=>plots.some(k=>l.s.startsWith('收到 '+e.floors[k].name+'租金 '))))return done('第一筆租金入帳','你已經收到租客第一筆實付租金。',4);
+   if(!lots.length&&plots.every(k=>s.lots[k].stage==='transferred'))return make('兩處物件已交割','兩棟由買方繼續持有，試玩不能回購。可以換一個指南或繼續經營。',null,1,4);
+   if(!lots.length)return make('建商案不能出租','先掛牌出售其中一棟，再用空地蓋可出租的房子。',plots.find(k=>s.lots[k].stage!=='transferred')??null,1,4);
    const k=lots.sort((a,b)=>{
      const score=x=>(phases[s.lots[x].stage]||0)+(s.lots[x].tenant?1:0);
      return score(b)-score(a);
@@ -61,7 +77,7 @@ const {guideCards,guideStep,guideBrief}=(()=>{
    }
    if(p.upgrade)return make('等升級完工','預計 '+e.moment(p.upgrade.at)+'；背景施工會繼續。',k,3,4);
    if(p.damage)return make('修好出租屋','須先修復 '+m(p.damage)+'；損壞不會假裝有租金。',k,p.tenant?4:3,4);
-   if(!p.tenant)return make('選擇出租方式',s.week||s.orders?'房屋已完工，掛招牌一週後才收租。':'房屋已完工。委託房仲省時間；自主管理租金較高，要先做入住點交。',k,3,4);
+   if(!p.tenant)return make('選擇出租方式',s.week?'房屋已完工，掛招牌一週後才收租。':'房屋已完工。委託房仲省時間；自主管理租金較高，要先做入住點交。',k,3,4);
    if(p.lease?.mode==='direct'&&!p.lease.careDone)return make('完成入住點交','須於 '+e.moment(p.lease.careAt)+' 前完成。沒買車也可請師傅帶料。',k,4,4);
    const r=s.agenda.find(a=>a.k==='tenant'&&a.target===k);
    return make('查看租金何時入帳',r?'下次計租：'+e.moment(r.at)+'。房屋需保持可用；已排入不等於入帳。':'租客已入住，先看帳本安排周轉。',k,4,4);

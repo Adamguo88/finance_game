@@ -5,9 +5,10 @@ const bagItems=[
  ['meal:rice','meal','rice'],['meal:fish','meal','fish'],
  ['stock:am:basic','stock','crate'],['stock:am:premium','stock','crate'],
  ['stock:pm:basic','stock','basket'],['stock:pm:premium','stock','basket'],
- ['work','work','receipt'],[null,null,null]
+ ['work','work','receipt'],['depot-stock','part','crate']
 ];
 const itemPictures={
+ commuter:[['#735236','M2 5h12v9H2z'],['#efd08a','M3 6h10v7H3z'],['#fff3cc','M6 7h4v2h2v3H4V9h2z'],['#345c53','M7 9h2v3H7z'],['#c27045','M11 5h2v2h-2z']],
  riceball:[['#edd59b','M6 4h4v2h2v3h2v4H2V9h2V6h2z'],['#faf2cb','M6 5h4v2h2v3h1v2H3V10h1V7h2z'],['#86618a','M6 6h2v2H6zm4 3h2v2h-2z'],['#455e4a','M6 9h4v5H6z']],
  omelet:[['#9b542e','M3 4h9v2h2v6h-2v2H4v-2H2V6h1z'],['#f5ce64','M4 5h8v2h1v4h-2v2H5v-2H3V7h1z'],['#fff39c','M5 7h7v2H5z'],['#bf7747','M5 10h6v1H5z']],
  bento:[['#563b3a','M2 4h12v10H2z'],['#cf8965','M3 5h10v8H3z'],['#fce2ae','M4 6h4v6H4z'],['#803727','M9 6h3v4H9z'],['#557749','M9 11h3v1H9z']],
@@ -30,12 +31,26 @@ function inventoryItems(state){
  for(const m of mealGroups(state)){
   const def=MEALS[m.id];
   const w=modes[def.m];
-  entries.set('meal:'+m.id,{...m,icon:m.id,name:def.name,type:'待售熟食',desc:def.hint+' 供'+w.name+'攤 '+hh(w.start)+'–'+hh(w.end)+' 販售；進價 '+money(def.cost)+'／份，售價 '+money(def.price)+'／份。',kind:'meal'});
+  if(def.planOnly){
+   entries.set('meal:'+m.id,{...m,icon:def.icon,name:def.name,type:'宵夜待售',desc:def.hint+' 普通售價 '+money(def.price)+'／份；有本班配菜時招牌另按現實售出加價。',kind:'meal'});
+   continue;
+  }
+  if(def.special){
+   const b=state.stock.find(b=>b.id===m.id&&b.exp===m.exp&&b.n>0&&b.season);
+   entries.set('meal:'+m.id,{...m,icon:def.icon,name:def.name,type:'坡地限定菜',kind:'meal',desc:'僅於第 '+(b.season.cycle+1)+' 天坡地'+w.name+'班販售。未賣完打烊報廢。進價 '+money(b.unitCost)+'／份，標價 '+money(def.price)+'／份。'});
+   continue;
+  }
+  entries.set('meal:'+m.id,{...m,icon:m.id,name:def.name,type:def.contract?'合作待售':'待售熟食',desc:def.hint+(def.contract?'':' 供'+w.name+'攤 '+hh(w.start)+'–'+hh(w.end)+' 販售；')+' 進價 '+money(def.cost)+'／份，售價 '+money(def.price)+'／份。',kind:'meal'});
  }
  for(const x of ingredientGroups(state)){
   const premium=x.q==='premium',label=modes[x.m].name;
   entries.set('stock:'+x.m+':'+x.q,{...x,icon:x.m==='am'?'crate':'basket',name:label+(premium?'優選':'普通')+'食材',type:'營業備料',premium,kind:'stock',
     desc:label+'攤使用，不能直接吃。'+(premium?'部分客人願意加價，售價 '+money(premiumPrice(x.m))+'／份。':'一般售價 '+money(modes[x.m].price)+'／份。')});
+ }
+ const kits=depotStock(state);
+ if(kits.length){
+  const n=kits.reduce((a,b)=>a+b.n,0),usable=kits.reduce((a,b)=>a+(b.mode==='small'||!state.lots[state.depot.where]?.damage?b.n:0),0);
+  entries.set('depot-stock',{n,exp:kits[0].until,kind:'part',unit:'箱',icon:'crate',name:'工坊備件箱',type:'已點收工具材料',desc:'開工時可省一次標準料付款，規格料與工費另計。目前 '+usable+' 箱可用。'+(usable<n?'其餘在受損備件倉。':'已付未點收的不包含在此。')});
  }
  const work=workItem(state),step=state.shift?.step;
  if(work)entries.set('work',{n:1,icon:step===1?'tray':step===2?'basket':'receipt',name:work,type:'差事物品',kind:'work',desc:step===1?'麵包坊交給你的托盤。帶去批發市場分裝。':step===2?'分裝完成。把這批麵包送到河岸攤位。':'交貨已完成。拿回麵包坊結班後才會領薪。'});
@@ -62,13 +77,14 @@ function tooltipPosition(){
  box.style.left=left+'px';
  box.style.top=Math.max(edge,Math.min(innerHeight-height-edge,side||top+height<=innerHeight-edge?top:r.top-height-7))+'px';
 }
+const inventoryUnit=x=>x.unit??(x.exp?'份':'件');
 function tooltipShow(cell,item){
  const tip=$('itemTip');
  if(menu!=='bag'||bagTab!=='items'||!cell.isConnected)return;
  if(tooltipFor!==cell)tooltipHide();
  tooltipFor=cell;
  tip.replaceChildren(E('small',{textContent:item.type}),E('strong',{textContent:item.name}),
-   E('p',{textContent:item.desc}),E('small',{textContent:'持有 '+item.n+(item.exp?' 份 · 最早到期：'+moment(item.exp):' 件')}));
+   E('p',{textContent:item.desc}),E('small',{textContent:'持有 '+item.n+' '+inventoryUnit(item)+(item.exp?' · 最早到期：'+moment(item.exp):'')}));
  tip.hidden=false;
  cell.setAttribute('aria-describedby','itemTip');
  tooltipPosition();
@@ -82,12 +98,13 @@ function itemGridPanel(a){
  const hint=E('p',{className:'gridHint',textContent:'滑鼠停留可預覽；點選格子查看詳情。'});
  const head=E('div',{className:'inventoryCounter'});
  head.append(E('span',{textContent:'熟食 '+qty(s,null,'ready')+' 份'}),E('span',{textContent:'冰櫃 '+qty(s)+'／72 份'}));
- for(let slot=0;slot<bagItems.length;slot++){
-  const [key]=bagItems[slot],item=items.get(key);
+ const cells=[...bagItems,...[...items].filter(([key,item])=>key==='meal:commuter'||(MEALS[item.id]?.special||MEALS[item.id]?.planOnly)).map(([key,item])=>[key,'meal',item.icon])];
+ for(const [key] of cells){
+  const item=items.get(key);
   if(!item){const d=E('span',{className:'itemSlot emptySlot'});d.setAttribute('aria-hidden','true');g.append(d);continue;}
   const b=E('button',{type:'button',className:'itemSlot filledSlot '+item.kind+(item.premium?' premiumItem':'')});
   b.dataset.key='itemSlot';b.dataset.value=key;
-  b.setAttribute('aria-label',item.name+'，持有 '+item.n+(item.exp?' 份':' 件'));
+  b.setAttribute('aria-label',item.name+'，持有 '+item.n+' '+inventoryUnit(item));
   b.setAttribute('aria-pressed',String(key===itemChoice));
   b.append(itemPicture(item.icon),E('span',{className:'itemCount',textContent:String(item.n)}));
   if(item.premium)b.append(E('span',{className:'tierMark',textContent:'◆',ariaHidden:'true'}));
@@ -109,11 +126,12 @@ function itemGridPanel(a){
   title.append(itemPicture(selected.icon),E('div'));
   title.lastChild.append(E('small',{textContent:selected.type}),E('h3',{textContent:selected.name}));
   d.append(title,E('p',{textContent:selected.desc}),
-   E('p',{className:'itemMeta',textContent:'持有 '+selected.n+(selected.exp?' 份｜最早到期：'+moment(selected.exp):' 件')}));
+   E('p',{className:'itemMeta',textContent:'持有 '+selected.n+' '+inventoryUnit(selected)+(selected.exp?'｜最早到期：'+moment(selected.exp):'')}));
  }else{
   d.append(E('h3',{textContent:items.size?'選一個道具':'背包目前是空的'}),
    E('p',{textContent:items.size?'點選格子可查看用途與效期。熟食給攤位客人，對應餐期開攤後才會賣出。':'在批發市場進貨熟食或攤位食材，物品就會出現在這裡。差事物品則隨任務進度取得。'}));
  }
+ if(selected?.kind==='part')d.append(btn(shortcutTask('去工坊看備件簿','garage',{arrival:'depot'})));
  board.append(left,d);a.append(board);
  return [];
 }

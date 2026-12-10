@@ -1,0 +1,22 @@
+#planBtn{min-height:30px;position:relative;background:#eadfb8;color:#4d3828;border:1px solid #886948;border-radius:4px;padding:3px 6px;font-size:.71rem;font-weight:820;white-space:nowrap}
+#planBtn:hover,#planBtn:focus-visible,#planBtn[data-active=true]{background:#f4d47e;color:#3e3021}
+#planCount{margin-left:3px;padding:1px 3px;background:#9a492e;color:#fff1c9;border-radius:3px;font-size:.65rem}
+.planQuick,.planMealToggles .commands{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 7px}
+.planQuick button,.planMealToggles button{flex:1;min-width:65px}
+.planMealToggles summary,.planDates summary{cursor:pointer;font-weight:800;color:#3e4632}
+.planMealToggles button[aria-pressed=true]{color:#fff3c6;background:#415c3c}
+.planGroup h3,.planDates{font-size:.87rem;margin:7px 0}
+.planCard{padding:7px;margin:4px 0;border:1px solid #aa9264;background:#f2e7c5;border-radius:5px;overflow-wrap:anywhere}
+.planCard[data-urgent=true]{border-left:4px solid #a55732}
+.planCard strong,.planCard small{display:block}
+.planWhen{font-weight:800;color:#6d432e}
+.planCard button{font-size:.72rem;min-height:40px;padding:4px 7px;margin-top:3px}
+@media(max-width:359px){#weekBtn,#planBtn{padding-inline:4px;font-size:.67rem}}
+/* Reserve a column for all four map buttons on narrow portrait screens. */
+@media(max-width:460px){
+ .topMenu{display:grid;grid-template-columns:repeat(2,44px)}
+ .topMenu button{padding:1px 3px}
+ .topMenu span{height:17px}
+ .hud{max-width:min(70vw,calc(100vw - 110px))}
+ #game #minimap{top:max(106px,calc(env(safe-area-inset-top) + 100px))}
+}

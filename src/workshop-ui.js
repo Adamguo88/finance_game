@@ -30,6 +30,10 @@ function workshopPanel(a){
    wsOpt('只接代修，不買店','無固定成本。承接後外包 8,000；驗收四天後收 16,000。','wsSign',{id:'broker'},true,'primary'),back];
  }
  const deal=WS_DEALS[w.mode],opts=[];
+ if(s.growth||growthEligible(s)){
+  const growth=workShopCard(a,'工坊長期合作',['自己投資第二工位，或先借用協力工位。每週不同客戶、整備條件與帳期。']);
+  workshopJobActions(growth,[option('看工坊長期合作','不扣錢，不改原合約。','wsGrowOpen',null,true,'primary')]);
+ }
  workShopCard(a,deal.label,[
   '目前：已入帳 '+money(w.received)+'｜已實付 '+money(w.spent)+'｜原到期未付 '+money(w.unpaid)+'（目前總未付看帳本）。',
   '客戶信任 '+w.client+'｜供應商信用 '+w.supplier+(w.staff?'｜技師留任':'｜未留任技師')+'。',

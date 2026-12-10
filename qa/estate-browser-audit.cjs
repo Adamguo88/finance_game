@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 const cmd=(p,k,v)=>p.locator('#action [data-key="'+k+'"]'+(v?'[data-value="'+v+'"]':''));
 const go=async(p,k)=>{if(await p.locator('#game').getAttribute('data-menu')!=='travel')await p.locator('[data-menu=travel]').click();
  await cmd(p,'travel',k).click();await p.locator('#action[data-at="'+k+'"]').waitFor();};

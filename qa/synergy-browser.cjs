@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 const panel=p=>p.locator('#action');
 const at=(p,k)=>p.locator('#action[data-at="'+k+'"]');
 const menu=(p,k)=>p.locator('button[data-menu="'+k+'"]');
@@ -11,6 +11,15 @@ const cash=async p=>Number((await p.locator('#balance').textContent()).replaceAl
 const clock=async p=>[await p.locator('#dateText').textContent(),await p.locator('#clock').textContent()].join(' ');
 async function open(p,m){if(await p.locator('#game').getAttribute('data-menu')!==m)await menu(p,m).click();await at(p,m).waitFor();}
 async function go(p,k){if(await at(p,k).isVisible())return;await open(p,'travel');await btn(p,'travel',k).click();await at(p,k).waitFor();}
+const usePlanner=process.argv.includes('--with-planner');
+async function planHop(p,selector,destination,passive=false){
+ const before=[await clock(p),await cash(p)];await open(p,'plan');
+ if(passive&&!await p.locator('.planDates').evaluate(e=>e.open))await p.locator('.planDates summary').click();
+ const row=typeof selector==='string'?panel(p).locator('[data-task="'+selector+'"]'):panel(p).locator('.planCard').filter({hasText:selector});
+ await row.locator('[data-key=planGo]').click();await at(p,destination).waitFor();
+ A.deepEqual([await clock(p),await cash(p)],before);
+ console.log(JSON.stringify({milestone:'plan hop zero clock/cash',choice:String(selector),destination,at:before[0],cash:before[1]}));
+}
 async function accept(p,locator,answer=true){
  const alert=p.waitForEvent('dialog');
  const clicked=locator.click();
@@ -32,7 +41,7 @@ async function wages(p){
 }
 async function building(p,label,upgrade=false){
  await go(p,'high');await btn(p,'lot','high').click();
- await pick(p,new RegExp('開建 '+label)).click();await btn(p,'build').click();
+ await pick(p,new RegExp('開建 '+label)).click();if(usePlanner&&upgrade)await planHop(p,'prop-prep:high','high');await btn(p,'build').click();
  for(let i=0;i<5&&await pick(p,/等到完工/).count();i++)await pick(p,/等到完工/).click();
  A.match(await panel(p).textContent(),new RegExp(label+' Lv.1'));
  if(upgrade){
@@ -46,7 +55,7 @@ async function mobile(b,late){
  const p=await b.newPage({viewport:{width:320,height:700},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const errors=watch(p);
  await p.goto(url);await building(p,'出租住宅');
- A.match(await p.locator('.boxFoot').textContent(),/離線試玩 16/);
+ A.match(await p.locator('.boxFoot').textContent(),/離線試玩 (20|21|22|23|24|25|26|27|28)/);
  await btn(p,'rent','high').filter({hasText:'約點交'}).tap();
  A(await panel(p).locator('[data-route=car]').isDisabled());
  A.equal(await cash(p),12000);
@@ -121,6 +130,7 @@ async function repeatWorkshop(p){
  for(const [id,owed,cost] of [['supply',24800,9400],['fleet',36000,13900]]){
   const c=await cash(p);
   await btn(p,'wsHaulAccept',id).click();
+  if(usePlanner)await planHop(p,'haul','garage');
   await panel(p).locator('[data-key=wsHaulSend][data-by=self]').click();
   A.equal(await cash(p),c-cost);
   A.match(await panel(p).textContent(),/簽收，尚未入帳/);
@@ -138,6 +148,7 @@ async function stageLease(p){
  A.match(await panel(p).textContent(),/三週總收 106,080/);
  await accept(p,take('split'));A.equal(await cash(p),pre-28000);
  const stamp=await clock(p);
+ if(usePlanner)await planHop(p,'corp:high','high');
  await panel(p).locator('[data-key=corpFit][data-by=crew]').click();
  A.equal(await cash(p),pre-32000);A.match(await panel(p).textContent(),/安排施工中/);
  for(let i=0;i<4&&await pick(p,/等工班回報/).count();i++)await pick(p,/等工班回報/).click();
@@ -157,6 +168,7 @@ async function earlyEquipment(p){
  await accept(p,btn(p,'eqDeal','buy'));await btn(p,'eqFix').click();
  const beforeSale=await cash(p);
  await btn(p,'eqSend','slow').click();A.equal(await cash(p),beforeSale);
+ if(usePlanner)await planHop(p,/民宿付款/,'market',true);
  for(let i=0;i<5&&await pick(p,/等民宿款入帳/).count();i++)await pick(p,/等民宿款入帳/).click();
  A.match(await panel(p).textContent(),/實收 33,600/);
  A.equal(await cash(p),75700);
@@ -167,16 +179,16 @@ async function full(b){
  const p=await b.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
  const errors=watch(p);await p.goto(url);
  const start=await cash(p);A.equal(start,60000);
- if(['--with-workshop','--with-haul','--with-corp','--with-gear'].some(x=>process.argv.includes(x)))await apprentice(p);
- if(process.argv.includes('--with-gear'))await earlyEquipment(p);
+ if(['--with-workshop','--with-haul','--with-corp','--with-gear','--with-planner'].some(x=>process.argv.includes(x)))await apprentice(p);
+ if(process.argv.includes('--with-gear')||usePlanner)await earlyEquipment(p);
  await retained(p);
  await open(p,'travel');await pick(p,/自動尋路：關/).click();
  let shifts=0;
  while(await cash(p)<238000&&shifts<45){await wages(p);shifts++;if(shifts%10===0)console.log(JSON.stringify({milestone:'wages',at:await clock(p),shifts,cash:await cash(p)}));}
  A(await cash(p)>=238000);
- if(['--with-haul','--with-corp','--with-gear'].some(x=>process.argv.includes(x)))await repeatWorkshop(p);
+ if(['--with-haul','--with-corp','--with-gear','--with-planner'].some(x=>process.argv.includes(x)))await repeatWorkshop(p);
  await building(p,'出租公寓大樓',true);
- if(process.argv.includes('--with-corp')||process.argv.includes('--with-gear'))await stageLease(p);
+ if(process.argv.includes('--with-corp')||process.argv.includes('--with-gear')||usePlanner)await stageLease(p);
  await btn(p,'rent','high').filter({hasText:'約點交'}).click();
  A.match(await panel(p).textContent(),/每週 30,800/);
  const initial=await clock(p),c=await cash(p);
@@ -189,7 +201,7 @@ async function full(b){
  // Rain pauses a wait. Use the presented next window only, never change the clock directly.
  if(!await btn(p,'hire','am').count())await pick(p,/等到早餐備餐/).click();
  await btn(p,'hire','am').click();
- await go(p,'high');const beforeCare=await cash(p),atCare=await clock(p);
+ if(usePlanner)await planHop(p,'lease:high','high');else await go(p,'high');const beforeCare=await cash(p),atCare=await clock(p);
  const own=panel(p).locator('[data-key=tenantCare][data-route=car]');
  await own.click();
  A.match(await panel(p).textContent(),/點交完成/);
@@ -200,23 +212,53 @@ async function full(b){
  await go(p,'shop');await btn(p,'stop').click();
  await accept(p,btn(p,'release'));
  await go(p,'high');
- let visits=1,renewals=0,waits=0;
+ const automatic=process.argv.includes('--fixed-lease');
+ const district=process.argv.includes('--district');
+ if(district)A(automatic,'the district scenario needs the continuing lease');
+ if(automatic){
+  const before=[await cash(p),await clock(p)];
+  await panel(p).locator('[data-key=tenantAuto][data-mode=on]').click();
+  A.deepEqual([await cash(p),await clock(p)],before);
+ }
+ let visits=1,renewals=0,waits=0,changedTerms=0,remodel=null;
  while(await cash(p)-start<1000000&&waits<240){
   const care=panel(p).locator('[data-key=tenantCare][data-route=car]');
   if(await care.count()){
    const pre=await cash(p);await care.click();A.equal(await cash(p),pre-1200);
-   A.match(await panel(p).textContent(),/點交完成/);visits++;
+   A.match(await panel(p).textContent(),/點交完成|已入住/);visits++;
   }
   if(await btn(p,'tenantRenew','high').count()){await btn(p,'tenantRenew','high').click();renewals++;}
-  await waitRent(p);waits++;
+  if(district&&!remodel&&await btn(p,'districtSurvey','high').count()){
+   const start=await cash(p);
+   await btn(p,'districtSurvey','high').click();
+   A.equal(await cash(p),start);
+   const decision=[await clock(p),start];
+   await accept(p,btn(p,'districtSplit','high'));
+   A.equal(await cash(p),start-62000);
+   remodel={decision,after:await cash(p)};
+   if(usePlanner)await planHop(p,'district:high','high');
+   console.log(JSON.stringify({milestone:'additional space renovated, old tenant remains',remodel}));
+  }
+  if(automatic&&await btn(p,'tenantDeal','high').count()){
+   const defer=panel(p).locator('[data-key=tenantDeal][data-mode=defer]');
+   const upkeep=panel(p).locator('[data-key=tenantDeal][data-mode=upkeep]');
+   if(await defer.count())await defer.click();
+   else if(await upkeep.isEnabled())await accept(p,upkeep);
+   else await panel(p).locator('[data-key=tenantDeal][data-mode=basic]').click();
+   changedTerms++;
+  }
+  const skip=pick(p,/等到下次談條件/);
+  if(automatic&&await skip.count())await skip.click();else await waitRent(p);
+  waits++;
   if(waits%25===0)console.log(JSON.stringify({milestone:'leasing',at:await clock(p),waits,visits,renewals,cash:await cash(p)}));
  }
  const end=await cash(p);
+ if(district){A(remodel);A.match(await panel(p).textContent(),/新區累計已收 [1-9]/);}
  A(end-start>=1000000);
  await open(p,'ledger');const ledger=await panel(p).locator('.state').filter({hasText:'待付週款'}).textContent();
  A.match(ledger,/未付 0｜待付週款 0｜待理賠 0/);
  A.deepEqual(errors,[]);
- console.log(JSON.stringify({milestone:'one continuous live HTML run',at:await clock(p),start,end,net:end-start,shifts,visits,renewals,waits,ledger,errors}));
+ console.log(JSON.stringify({milestone:'one continuous live HTML run',at:await clock(p),start,end,net:end-start,shifts,visits,renewals,changedTerms,waits,remodel,ledger,errors}));
  await p.screenshot({path:'qa/synergy-browser-cash.png'});await p.close();
 }
 (async()=>{

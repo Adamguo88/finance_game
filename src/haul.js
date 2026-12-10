@@ -12,6 +12,8 @@ const HAUL_CONTRACTS={
  sample:{name:'社區試送一箱備品',parts:3500,gross:11000,delay:1,window:2}
 };
 const haulFmt=n=>n.toLocaleString('zh-TW');
+const haulReady=s=>Math.max(s.haul?.carUntil??0,s.fleet?.active?.autoAt??0);
+const haulCanReady=(s,t)=>Math.max(t,s.haul?.carUntil??0,s.fleet?.active?Math.min(s.fleet.active.autoAt,Math.max(t,s.fleet.active.due)+45):0);
 const haulInitial=s=>!!s.workshop?.report&&s.workshop.report.client>=1;
 const haulOwned=s=>{
  const o=s.carsTrial?.owned;
@@ -33,7 +35,7 @@ function haulDeadline(s){
 }
 function haulOptions(s){
  const contract=haulFocus(s),next=haulNext(s);
- const own=s.haul?.carUntil>s.t?s.haul.carUntil:0;
+ const own=haulReady(s)>s.t?haulReady(s):0;
  return {contract,next,own,eligible:haulOwned(s)};
 }
 const haulLimit=s=>Object.entries(s.lots).filter(([,p])=>p.lease?.mode==='direct'&&!p.lease.careDone)
@@ -44,7 +46,7 @@ function haulAfterTask(s,minutes,cost){
  const hasCar=haulOwned(s);
  const fits=(t,cash)=>Object.values(HAUL_ROUTES).filter(r=>{
   if(r.car&&!hasCar)return false;
-  const start=r.car?Math.max(t,s.haul.carUntil||0):t;
+  const start=r.car?haulCanReady(s,t):t;
   return start+r.minutes<j.until&&cash>=j.parts+r.cash;
  });
  const before=fits(s.t,s.cash),after=fits(s.t+minutes,s.cash-cost);
@@ -53,18 +55,18 @@ function haulAfterTask(s,minutes,cost){
 function haulRoute(s,j,id,allowed){
  if(!j||j.status!=='accepted'||!Object.hasOwn(HAUL_ROUTES,id))return null;
  const d=HAUL_ROUTES[id],cost=j.parts+d.cash,end=s.t+d.minutes;
- const hasCar=haulOwned(s),ready=Math.max(s.t,s.haul.carUntil||0),budget=s.cash-cost;
+ const hasCar=haulOwned(s),ready=haulCanReady(s,s.t),budget=s.cash-cost;
  const trips=typeof module!=='undefined'&&module.exports?require('./tenancy.js').TENANCY_TRIP:TENANCY_TRIP;
  const leasing=haulLimit(s).map(p=>{
   const beforeCar=hasCar&&ready+trips.car.minutes<p.at&&s.cash>=trips.car.cost;
   const beforeHired=s.t+trips.hired.minutes<p.at&&s.cash>=trips.hired.cost;
-  const carLost=!hasCar||Math.max(s.t+d.prep,d.car?end:ready)+trips.car.minutes>=p.at||budget<trips.car.cost;
+  const carLost=!hasCar||Math.max(s.t+d.prep,d.car?end:haulCanReady(s,s.t+d.prep))+trips.car.minutes>=p.at||budget<trips.car.cost;
   const hiredLost=s.t+d.prep+trips.hired.minutes>=p.at||budget<trips.hired.cost;
   return {...p,carLost,hiredLost,changed:beforeCar&&carLost||beforeHired&&hiredLost};
  }).filter(p=>p.changed);
  let reason='';
  if(d.car&&!haulOwned(s))reason='需持有已整備、未寄售的自用車。';
- else if(d.car&&s.haul.carUntil>s.t)reason='自用車尚未回來。';
+ else if(d.car&&haulReady(s)>s.t)reason=s.fleet?.active?'自用車商用短租中，先用車行的車或等還車驗收。':'自用車尚未回來。';
  else if(end>=j.until)reason='此方案會過交貨截止。';
  else if(!allowed(s,d.prep))reason='本人工作時間不足，請先休息。';
  else if(s.cash<cost)reason='現金不足，備料與運費須先付。';
@@ -78,7 +80,7 @@ function haulSay(s,h,msg,t='news'){
 }
 function haulAction(s,key,v,h){
  if(!['wsHaulAccept','wsHaulExtend','wsHaulSend'].includes(key))return null;
- if(s.week||s.orders||v?.site!=='garage')return '只在自由探索的志偉修車廠辦理。';
+ if(s.week||v?.site!=='garage')return '只在自由探索的志偉修車廠辦理。';
  const w=s.workshop;
  if(!haulInitial(s)||!w||w.closed||w.exitAt)return '前兩週結算時須準時件數多於失約件數；關店後不開新單。';
  const hs=s.haul??(s.haul={contract:null,history:[],carUntil:0,spent:0,received:0}),j=hs.contract;
@@ -130,4 +132,4 @@ function haulEvent(s,e,h){
  }
  return true;
 }
-if(typeof module!=='undefined')module.exports={HAUL_CONTRACTS,HAUL_ROUTES,haulOptions,haulDeadline,haulAfterTask,haulRoute,haulAction,haulEvent};
+if(typeof module!=='undefined')module.exports={HAUL_CONTRACTS,HAUL_ROUTES,haulOptions,haulFocus,haulDeadline,haulAfterTask,haulRoute,haulAction,haulEvent};

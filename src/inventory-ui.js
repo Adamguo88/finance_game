@@ -38,13 +38,16 @@ function marketPanel(a){
   a.append(E('p',{textContent:'熟食是待售商品。進貨後保存 24 小時，到對應餐期開攤，賣出才會收錢。'}));
   a.append(E('p',{className:'state',textContent:'冰櫃 '+qty(s)+'／72 份（熟食和食材共用）｜進貨 '+PREPARED_BUY_MINUTES+' 分鐘'}));
   const table=weekBandsFor(s,Math.floor(s.t/DAY)),kind=Object.values(MEALS).find(x=>x.group===current.id)?.m;
+  const ordinary=s.stock.filter(b=>b.m===kind&&b.exp>s.t&&!b.season&&!MEALS[b.id]?.contract);
+  if(ordinary.length)a.append(E('p',{className:'marketNote',textContent:'這餐還有 '+ordinary.reduce((sum,b)=>sum+b.n,0)+' 份一般貨；最早 '+moment(Math.min(...ordinary.map(b=>b.exp)))+' 到期。補貨前先看還剩幾格。'}));
+  crewMarket(a,kind,PREPARED_BUY_MINUTES);counterMarketLink(a,kind);seasonShopLink(a,kind);
   const projection=table.find(x=>x.key===kind);
   if(projection)a.append(E('p',{className:'marketNote',textContent:'今日'+projection.name+'整段預估 '+projection.low+'–'+projection.high+' 位，不等於一定賣得完。'}));
-  return Object.entries(MEALS).filter(([,x])=>x.group===current.id).flatMap(([id,x])=>PREPARED_BATCHES.map(n=>{
+  return [...(current.id==='breakfast'?coopBreakfast(a):[]),...Object.entries(MEALS).filter(([,x])=>x.group===current.id&&!x.contract).flatMap(([id,x])=>storeBatches(s).map(n=>{
    const total=x.cost*n,w=modes[x.m];
    const why=!dutyAllowed(s,PREPARED_BUY_MINUTES)?'要先休息':qty(s)+n>72?'冰櫃空間不足':total>s.cash?'現金不足':'';
    return option('進 '+n+' 份 '+x.name+'｜'+money(total),'進價 '+money(x.cost)+'／份，售 '+money(x.price)+'／份；'+w.name+' '+hh(w.start)+'–'+hh(w.end)+'。'+(why?' '+why+'。':''),'buyMeal',{id,n},!why);
-  }));
+  }))];
  }
  const tabs=toggleGroup('helpTabs stockTabs','營業食材種類');
  for(const k of ['am','pm']){
@@ -54,6 +57,7 @@ function marketPanel(a){
  a.append(tabs);
  const k=ingredientMode;
  const blocked=!dutyAllowed(s,30);
+ crewMarket(a,k,30);counterMarketLink(a,k);seasonShopLink(a,k);
  a.append(E('p',{className:'state',textContent:modes[k].name+'生食材 '+(qty(s,k)-qty(s,k,'ready'))+' 份（優選 '+qty(s,k,'premium')+'）｜冰櫃 '+qty(s)+'／72 份'+(blocked?' · 先休息再進貨。':'')}));
  if(eqCold(s))a.append(E('p',{className:'marketNote',textContent:'自用冰櫃供電中：本次生食材保存期由兩天延長到三天。這是遊戲規則。'}));
  const choices=[];
@@ -94,7 +98,7 @@ function bagPanel(a){
   const status=[infoCard('目前行程',mode,detail),
     infoCard('位置與時間',here?nameOf(here):'溪谷街區',moment(s.t)+'｜步行不推進時鐘。'),
     infoCard('工作與休息',r.required?'需要休息':hoursText(r.used)+' 已結算','本輪已結算 '+hoursText(r.used)+'。'+(r.required?'暫時不能再接工作。':'以已結算工時算，上限還有 '+hoursText(r.capacityLeft)+'。')+(w?.worked?' 此班尚有 '+hoursText(w.worked)+' 已做、未結算。':'')),
-    infoCard('攤位',s.open?(s.open.staff?'員工顧攤':'本人顧攤'):s.shop.damage?'待修':s.shop.leased?'已租・未營業':'尚未租攤',s.open?modes[s.open.m].name+'｜售出 '+s.open.sold+' 份，已收 '+money(s.open.total)+'。':'營業備料可在物品分頁查看。')];
+    infoCard('攤位',s.open?(s.open.staff?'員工顧攤':'本人顧攤'):storeOpen(s)?'坡地正式店・未營業':s.shop.damage?'待修':s.shop.leased?'已租・未營業':'尚未租攤',s.open?modes[s.open.m].name+'｜售出 '+s.open.sold+' 份，已收 '+money(s.open.total)+'。':'營業備料可在物品分頁查看。')];
   a.append(infoSection('角色近況',status,''));
   return [];
  }

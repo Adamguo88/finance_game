@@ -14,7 +14,7 @@ const CORP_FIT={
 const corpN=n=>n.toLocaleString('zh-TW');
 function corpEligible(s,target,i){
  const p=s.lots[target];
- return !s.week&&!s.orders&&i.stage==='ready'&&i.level===2&&['office','tower'].includes(i.kind)&&
+ return !s.week&&i.stage==='ready'&&i.level===2&&['office','tower'].includes(i.kind)&&
   !p.damage&&!p.listing&&!p.upgrade&&!p.lease&&!p.tenant&&!(p.vacantUntil>s.t);
 }
 function corpTrusted(s){
@@ -78,7 +78,7 @@ function corpSlot(s,target,t,method,h){
 }
 function corpAction(s,key,v,h,i){
  if(!['corpSign','corpFit','corpCancel'].includes(key))return null;
- if(s.week||s.orders)return '此企業租約只在自由探索。';
+ if(s.week)return '此企業租約只在自由探索。';
  const t=v?.target,p=s.lots[t];
  if(!p)return '找不到這項物業。';
  const c=p.corp,k=v.mode;

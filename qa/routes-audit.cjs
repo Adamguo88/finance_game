@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const base=process.argv.find(x=>x.endsWith('.html'))??path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html');
+const base=process.argv.find(x=>x.endsWith('.html'))??path.join(__dirname,'../dist/index.html');
 const url=pathToFileURL(path.resolve(base)).href;
 const text=async(p,id)=>p.locator(id).textContent();
 const date=p=>text(p,'#dateText'),clock=p=>text(p,'#clock');

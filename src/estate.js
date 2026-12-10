@@ -13,6 +13,7 @@ const estateKinds={
 };
 function corpRentalApi(){return typeof module!=='undefined'&&module.exports?require('./corporate.js'):{corpAction,corpEvent};}
 function tenancyApi(){return typeof module!=='undefined'&&module.exports?require('./tenancy.js'):{tenancyAction,tenancyEvent};}
+function districtApi(){return typeof module!=='undefined'&&module.exports?require('./district.js'):{districtHold,districtAction,districtEvent};}
 const estateMoney=n=>Math.round(n).toLocaleString('zh-TW');
 function estateRent(s,target){
  const p=s.lots[target],f=estateSites[target];
@@ -33,9 +34,9 @@ function estateInfo(s,target){
  const level=p.level??(ready?1:0),label=level===2?c.nextLabel:c.label;
  const fullValue=f.price+(ready?c.addedValue+(level===2?c.upgradeValue:0):0)-5000;
  const held=p.stage==='prep'||p.stage==='build'||ready;
- const hold=held?c.hold+(level===2?c.upgradeHold:0):0;
+ const hold=held?c.hold+(level===2?c.upgradeHold:0)+districtApi().districtHold(p):0;
  return {kind,stage:p.stage,level,label,tenant:!!p.tenant,damage:p.damage,hold,lotPrice:f.price,
-   saleValue:p.stage==='empty'?0:Math.max(0,fullValue-p.damage),rent:estateRent(s,target),
+   saleValue:['empty','transferred'].includes(p.stage)?0:Math.max(0,fullValue-p.damage),rent:estateRent(s,target),
    listing:p.listing||null,upgrade:p.upgrade||null,completionAt:p.upgrade?.at??p.completionAt??null,
    nextCost:p.stage==='land'?c.prep:p.stage==='prep'?c.build:0,
    cancelRefund:p.stage==='prep'?Math.floor(c.prep*.4):0,
@@ -47,11 +48,13 @@ function estateQueue(s,target,k,at,h){
  h.event(s,id,at,k,{target,token});return id;
 }
 function estateAction(s,key,arg,h){
- if(!['lot','build','rent','sell','upgrade','stopRent','cancelPrep','tenantCare','tenantExtend','tenantRenew','corpSign','corpFit','corpCancel'].includes(key))return null;
+ if(typeof key!=='string'||!key.startsWith('district')&&!['lot','build','rent','sell','upgrade','stopRent','cancelPrep','tenantCare','tenantExtend','tenantRenew','tenantAuto','tenantDeal','corpSign','corpFit','corpCancel'].includes(key))return null;
  const target=(typeof arg==='object'&&arg!==null)?arg.target:arg;
  if(!Object.hasOwn(estateSites,target))return '找不到地塊。';
  const p=s.lots[target],f=estateSites[target],info=estateInfo(s,target);
  const cfg=estateKinds[info.kind];
+ if(key.startsWith('district'))return districtApi().districtAction(s,key,target,h,info);
+ if(p.district&&['works','paused','active'].includes(p.district.phase)&&['sell','corpSign'].includes(key))return '新區正在施工、待複驗或分租中；先完成並結束新區才能改整棟用途。';
  const corp=corpRentalApi().corpAction(s,key,arg,h,info);
  if(corp!==null)return corp;
  if(key==='lot'){
@@ -90,7 +93,7 @@ function estateAction(s,key,arg,h){
    }
    return '';
  }
- if(!s.week&&!s.orders){
+ if(!s.week){
    const result=tenancyApi().tenancyAction(s,key,arg,h,info);
    if(result!=null)return result;
  }
@@ -123,6 +126,7 @@ function estateAction(s,key,arg,h){
  }
 }
 function estateEvent(s,e,h){
+ if(e.k.startsWith('district-'))return districtApi().districtEvent(s,e,h);
  if(e.k.startsWith('corp-')&&corpRentalApi().corpEvent(s,e,h))return true;
  if(!['build','tenant','tenant-care','estateSale','estateHold'].includes(e.k))return false;
  const p=s.lots[e.target],f=estateSites[e.target];
@@ -152,9 +156,11 @@ function estateEvent(s,e,h){
  if(e.k==='estateSale'&&p.listing?.at===e.at){
    const value=Math.max(0,p.listing.price-Math.max(0,p.damage-p.listing.damage));
    h.income(s,value);
-   s.agenda=s.agenda.filter(z=>!(z.target===e.target&&z.token===e.token&&['build','tenant','tenant-care','estateSale','estateHold'].includes(z.k)));
-   s.lots[e.target]={stage:'empty',damage:0,tenant:false,policy:null,revision:p.revision};
-   h.say(s,'已交割，實收 '+estateMoney(value)+'。本地塊不再產生租金或持有費；舊事故與理賠紀錄保留。','good');
+   s.agenda=s.agenda.filter(z=>!(z.target===e.target&&z.token===e.token&&['build','tenant','tenant-care','estateSale','estateHold','district-fit','district-rent'].includes(z.k)));
+   s.lots[e.target]=p.listing.withTenant
+    ?{stage:'transferred',kind:p.kind,level:p.level,damage:0,tenant:false,policy:null,revision:p.revision}
+    :{stage:'empty',damage:0,tenant:false,policy:null,revision:p.revision};
+   h.say(s,(p.listing.withTenant?'帶租約整棟交割，':'已交割，')+'實收 '+estateMoney(value)+'。'+(p.listing.withTenant?'租客由買方接手。':'')+'本地塊不再產生租金或持有費；舊事故與理賠紀錄保留。','good');
  }
  return true;
 }

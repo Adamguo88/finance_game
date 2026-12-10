@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const A=require('node:assert/strict');
 const path=require('node:path');const {pathToFileURL}=require('node:url');
-const file=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const file=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 async function press(p,k,v){const sel='#action [data-key="'+k+'"]'+(v?'[data-value="'+v+'"]':'');await p.locator(sel).first().click();}
 async function nav(p,id){if(await p.locator('#game').getAttribute('data-menu')!==id)await p.locator('[data-menu='+id+']').click();await p.locator('#overlay').waitFor();}
 async function go(p,id){await nav(p,'travel');await press(p,'travel',id);await p.locator('#action[data-at='+id+']').waitFor();}

@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
-const url=pathToFileURL(path.join(__dirname,'../dist/溪谷小鎮-市場設備行-離線試玩.html')).href;
+const url=pathToFileURL(path.join(__dirname,'../dist/index.html')).href;
 const funds=async p=>Number((await p.locator('#balance').textContent()).replaceAll(',',''));
 const pick=(p,k,v,kind)=>p.locator('#action [data-key="'+k+'"]'+(v?'[data-value="'+v+'"]':'')+(kind?'[data-kind="'+kind+'"]':'')).first();
 const close=async p=>p.locator('#close').click();

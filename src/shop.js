@@ -12,7 +12,14 @@ const MEALS={
  bento:{group:'lunch',m:'noon',name:'滷雞腿便當',cost:690,price:1050,hint:'雞腿、白飯和三樣家常菜。'},
  noodles:{group:'lunch',m:'noon',name:'麻醬乾麵',cost:490,price:780,hint:'一碗暖麵，淋上芝麻醬。'},
  rice:{group:'dinner',m:'dinner',name:'滷肉飯套餐',cost:680,price:1060,hint:'滷肉飯搭一碗青菜湯。'},
- fish:{group:'dinner',m:'dinner',name:'虱目魚湯套餐',cost:910,price:1380,hint:'魚湯配白飯與時蔬。'}
+ fish:{group:'dinner',m:'dinner',name:'虱目魚湯套餐',cost:910,price:1380,hint:'魚湯配白飯與時蔬。'},
+ deskRice:{m:'pm',name:'蔥油雞飯小碗',cost:560,price:960,planOnly:true,icon:'rice',hint:'宵夜配菜簿可進貨，熟食不算自吃。'},
+ deskSoup:{m:'pm',name:'麻油雞腿湯組',cost:860,price:1420,planOnly:true,icon:'fish',hint:'宵夜招牌，拆成兩道仍是同一份。'},
+ seasonRice:{m:'am',name:'香菇栗子飯糰',cost:610,price:1310,special:true,icon:'riceball',hint:'小農限定。僅售公告餐班。'},
+ seasonLunch:{m:'noon',name:'山芹鹽麴雞便當',cost:770,price:1490,special:true,icon:'bento',hint:'小農限定。僅售公告餐班。'},
+ seasonFish:{m:'dinner',name:'山椒清蒸魚套餐',cost:880,price:1590,special:true,icon:'fish',hint:'小農限定。僅售公告餐班。'},
+ seasonSoup:{m:'pm',name:'蘿蔔胡椒湯組',cost:790,price:1460,special:true,icon:'rice',hint:'小農限定。僅售公告餐班。'},
+ commuter:{group:'breakfast',m:'am',name:'通勤飯糰',cost:700,price:1050,contract:true,hint:'合作限定。只在 06:30–08:00 賣給通勤客，10:00 報廢。'}
 };
 const PREPARED_BUY_MINUTES=15, PREPARED_BATCHES=[6,12];
 function stockGroups(s,pick,key){

@@ -18,7 +18,7 @@ function sideCar(id){
   '</svg>';
 }
 function mapCarMarker(s){
- if(!s.carsTrial?.owned||s.carsTrial.owned.sold)return '';
+ if(!s.carsTrial?.owned||s.carsTrial.owned.sold||s.fleet?.active)return '';
  const x=mx(22)+6,y=my(5)+5;
  return '<g data-owned-car="true" transform="translate('+x+' '+y+')"><path d="M-4 9h39v4H-4z" fill="#4c52404f"/><path d="M0 0h22l7 6h6v8H0z" fill="#3b5754"/><path d="M3 3h18l7 5H3z" fill="#8eafa9"/><path d="M4 12h6v4H4zm22 0h6v4h-6z" fill="#303a36"/></g>';
 }
@@ -31,6 +31,7 @@ function garageFeedback(key,was,now){
  if(key==='carRecords')msg='保養紀錄已放到線索欄。';
  else if(key==='carDrive')msg='試駕觀察已放到線索欄。症狀不等於診斷。';
  else if(key==='carInspect')msg='已記下現場觀察。';
+ else if(key.startsWith('carRent'))msg=recent||'已更新租車安排。';
  else if(key==='carNegotiate'||key==='carBuy'||key==='carCheck'||key==='carRepair'||key==='carSale'||key==='carQuote'||key==='carAbort')msg=recent||'已更新這筆交易。';
 }
 function garageNote(tag,story){
@@ -84,7 +85,7 @@ function carLedger(a){
 }
 const garageNet=n=>(n>0?'+':'')+money(n);
 function carPlace(a,site){
- if(s.week||s.orders){
+ if(s.week){
   a.append(E('p',{className:'state',textContent:'中古車試玩在自由探索開放。先返回原本的小鎮，避免影響營運週或供貨試玩的起點。'}));
   return [];
  }
@@ -106,6 +107,8 @@ function carPlace(a,site){
    a.append(E('p',{className:'state',textContent:'已接受寄售 '+money(owned.saleQuote)+'，預計 '+moment(owned.saleAt)+' 交車入帳。'}));
    return owned.saleAt>s.t?[option('等到轉售交車','時鐘推進；有暴雨等事件會先停。','wait',owned.saleAt,true,'primary')]:[];
   }
+  fleetPanel(a,site);
+  if(fleetBusy(s))return [];
   if(away)a.append(E('p',{className:'state',textContent:awayNote}));
   if(site==='garage'){
    a.append(E('p',{textContent:'先檢測再決定要不要修。這輪車況不是只看一個分數。完成適用耗損整備後，自主管理的房東可以自己載料點交。'}));
@@ -119,6 +122,7 @@ function carPlace(a,site){
   const log=E('div',{className:'garageEvidence'});
   for(const line of owned.disclosure)log.append(garageNote('揭露項目',line));
   a.append(log);
+  if(fleetWear(s))a.append(E('p',{className:'state',textContent:'未做短租例行保養：目前寄售價會扣里程折讓 '+money(fleetDeduction(s))+'。'}));
   if(owned.saleQuote==null)return [option('請買方估價','30 分鐘。估價不收費，不是收入；不需要接受。','carQuote',{site},!away&&dutyAllowed(s,30),'primary'),travel('garage')];
   a.append(E('p',{className:'state',textContent:'目前寄售報價 '+money(owned.saleQuote)+'｜若成交，交易淨額 '+garageNet(owned.saleQuote-carCosts(v))+'。沒有先入帳。'}));
   return [option('同意寄售｜'+money(owned.saleQuote),away?awayNote:'兩個遊戲日後交車，交車才收款。','carSale',{site},!away,'primary'),travel('garage')];

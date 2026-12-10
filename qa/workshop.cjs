@@ -56,6 +56,6 @@ const no=(s,key,id,extra)=>A(op(s,key,id,extra),key+'/'+id);
  const s=g.newState();ok(s,'wsSign','broker');ok(s,'wsAccept','referral');
  g.advance(s,s.workshop.orders.referral.deadline);
  A.equal(s.workshop.orders.referral.status,'missed');A.equal(s.workshop.client,-1);no(s,'wsAccept','referral');
- const other=g.newOrderTrial();no(other,'wsSign','broker');A(!other.workshop);
+ const other=g.newWeek('weekday');no(other,'wsSign','broker');A(!other.workshop);
 }
 console.log('PASS: garage evidence and pricing, sole liquidity trap and exit, partner staffing + delay + supplier terms, broker + late refusal, fixed modes unaffected.');

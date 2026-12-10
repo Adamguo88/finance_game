@@ -20,7 +20,7 @@ function haulPlan(a){
  const c=workShopCard(a,j.name,[
   status+'｜'+(j.status==='accepted'?'截止 '+moment(j.until):j.status==='shipping'?'到貨 '+moment(j.end):j.payAt?'回款 '+moment(j.payAt):'沒有收入')+'。',
   '材料 '+money(j.parts)+(j.cost?'｜已付含運 '+money(j.cost):'；運費另計')+'｜合約收入 '+money(j.net)+'。',
-  ...(own?[ '自用車已出發，'+moment(own)+' 前不能點交或寄售。']:[]),
+  ...(s.fleet?.active?['自用車已短租，可在 '+moment(s.fleet.active.due)+' 親自驗車，或最晚 '+moment(own)+' 代收。']:own?['自用車已出發，'+moment(own)+' 前不能點交或寄售。']:[]),
   ...(j.delayed?['本單已改期，買方保留試送，不保留大單。']:[])
  ]);
  const actions=[];
@@ -44,7 +44,7 @@ function haulClock(a){
  if(!next&&(!j||!['accepted','shipping','receivable'].includes(j.status)))return [];
  workShopCard(a,'第二期工單',[
   next?'有新委託，尚未承諾。':j.name+'｜'+(j.status==='accepted'?'交貨截止 '+moment(j.until):j.status==='shipping'?'簽收預計 '+moment(j.end):'待收於 '+moment(j.payAt))+'。',
-  ...(own?['自用車 '+moment(own)+' 回來，可改請師傅點交。']:[])
+  ...(s.fleet?.active?['短租車 '+moment(s.fleet.active.due)+' 可驗車，完成後才可派車。']:own?['自用車 '+moment(own)+' 回來，可改請師傅點交。']:[])
  ]);
  return [option('看第二期工單','只帶路，不會派工。','wsGo')];
 }

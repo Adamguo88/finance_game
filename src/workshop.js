@@ -73,7 +73,7 @@ function wsComplete(s,w,h,id){
 }
 function wsAction(s,key,arg,h){
  if(!['wsProbe','wsNegotiate','wsSign','wsFix','wsRetain','wsAccept','wsParts','wsWork','wsDelay','wsExit'].includes(key))return null;
- if(s.week||s.orders)return '只在自由探索開放，不改動其他試玩的起始條件。';
+ if(s.week)return '只在自由探索開放，不改動其他試玩的起始條件。';
  if(arg?.site!==(key==='wsParts'&&arg.id!=='referral'?'dealer':'garage'))return '到指定地點才能處理。';
  const w=s.workshop??(s.workshop=wsState()),id=arg?.id;
  if(key==='wsProbe'){

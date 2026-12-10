@@ -58,7 +58,7 @@ function eqRemove(s){
 function eqAction(s,key,v,h){
  if(!['eqStart','eqProbe','eqDeal','eqFix','eqSend','eqHire','eqExit','eqFollow','eqSalvage','eqInstall','eqUninstall','eqResume'].includes(key))return null;
  const inShop=['eqInstall','eqUninstall','eqResume'].includes(key);
- if(s.week||s.orders||v?.site!==(inShop?'shop':'market'))return inShop?'到自己的河岸攤位使用設備。':'設備盤商只在自由探索的批發市場。';
+ if(s.week||v?.site!==(inShop?'shop':'market'))return inShop?'到自己的河岸攤位使用設備。':'設備盤商只在自由探索的批發市場。';
  if(key==='eqStart'){
   if(!s.gear)s.gear=eqNew(s,h);
   return '';

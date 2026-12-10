@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..'),workspace=path.dirname(root);
 const playwright=()=>{for(const mod of ['playwright','playwright-core',path.join(workspace,'finance-game-integration/node_modules/playwright-core')]){try{return require(mod);}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}}throw Error('Install Playwright or playwright-core to run browser QA.');};
-const {chromium}=playwright(),target=process.argv[2]??path.join(root,'dist','溪谷小鎮-市場設備行-離線試玩.html'),url=pathToFileURL(path.resolve(target)).href;
+const {chromium}=playwright(),target=process.argv[2]??path.join(root,'dist','index.html'),url=pathToFileURL(path.resolve(target)).href;
 assert.ok(fs.existsSync(target),'Build the current offline HTML before running QA');
 const intersects=(a,b)=>a&&b&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
 (async()=>{

@@ -29,6 +29,7 @@ const CAR_FINDINGS={
  alignment:{body:'此項量測落在檢查範圍內，補漆本身不代表車身受損。',mech:'檢查重現單側偏移；發現磨耗件與定位偏差，估價可先處理這兩項。',repair:'alignment',raw:34900,fixed:43000},
  body:{body:'本次量測有結構尺寸不符，和外觀修補相符；即使修復也應揭露這項紀錄。',mech:'確認方向偏移及不均磨耗，但單做定位不能排除車身問題，建議先做車身量測。',repair:'body',raw:24500,fixed:43500}
 };
+const carFleet=()=>typeof module!=='undefined'&&module.exports?require('./fleet.js'):{fleetBusy,fleetDeduction};
 const carOwn=(obj,id)=>Object.hasOwn(obj,id);
 const carHistory=s=>s.carsTrial??null;
 const carNewRecord=()=>({points:[],records:false,drive:false,checks:[],negotiated:false,discount:0});
@@ -98,6 +99,7 @@ function carAction(s,key,v,h){
   state.history.push({kind:'abort',at:s.t});
   h.say(s,'你選擇不買。已付的檢查費與花掉的時間不會退。','news');return '';
  }
+ if(carFleet().fleetBusy(s)&&['carCheck','carRepair','carQuote','carSale'].includes(key))return '這台車商用短租中。車行完成還車驗收後，才能辦檢修或寄售。';
  if(s.haul?.carUntil>s.t&&['carCheck','carRepair','carQuote','carSale'].includes(key))return '自用車正在送修繕料，等領回再辦。';
  if(['carRepair','carQuote','carSale'].includes(key)){
   const o=state.owned;
@@ -116,7 +118,7 @@ function carAction(s,key,v,h){
    if(o.saleQuote!==null)return '已取得目前狀況的寄售報價。';
    if(!h.dutyAllowed(s,30))return '請先休息，再做寄售估價。';
    carTime(s,30,h);
-   o.saleQuote=o.repaired===finding.repair?finding.fixed:finding.raw;
+   o.saleQuote=Math.max(0,(o.repaired===finding.repair?finding.fixed:finding.raw)-carFleet().fleetDeduction(s));
    h.say(s,'買方按現況估價 '+o.saleQuote+'；估價不是診斷，現在沒有任何款項入帳。','news');
    return '';
   }

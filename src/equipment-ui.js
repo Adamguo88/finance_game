@@ -2,7 +2,7 @@
 let eqOpen=false;
 const eqOpt=(label,help,key,id,able=true,style='')=>option(label,help,key,{site:'market',id},able,style);
 function eqEntry(){
- return s.week||s.orders?[]:[eqOpt('市場設備行・二手冰櫃','可代賣、買修轉售，或留著出租；不用換模式。','eqOpen',null,true,'primary')];
+ return s.week?[]:[eqOpt('市場設備行・二手冰櫃','可代賣、買修轉售，或留著出租；不用換模式。','eqOpen',null,true,'primary')];
 }
 function eqPanel(a){
  const g=s.gear,back=option('回批發市場','繼續看食材或其他店家，不會結束委託。','eqBack');
@@ -59,7 +59,7 @@ function eqPanel(a){
  return [...opts,back];
 }
 function eqShop(a){
- if(s.week||s.orders||!s.gear)return [];
+ if(s.week||!s.gear)return [];
  const g=s.gear,o=[];
  const opt=(name,hint,key,enabled)=>option(name,hint,key,{site:'shop'},enabled);
  if(g.status==='installed'){

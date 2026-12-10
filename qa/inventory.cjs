@@ -3,8 +3,10 @@ const A=require('node:assert/strict');
 const e=require('../src/engine.js'),i=require('../src/shop.js');
 const {newState,action,advance,qty,DAY,shopTick,modes,shiftPrep}=e;
 const buy=(s,id,n=6)=>action(s,'buyMeal',{id,n});
+A.notEqual(buy(newState(),'commuter'),'','Reserved stock cannot bypass authorization via the normal store');
+A.notEqual(buy(newState(),'seasonRice'),'','Seasonal stock cannot be acquired at normal prices');
 function simUntilClose(s){for(let n=0;s.open&&n<30;n++)shopTick(s);A.equal(s.open,null);}
-for(const [id,item] of Object.entries(i.MEALS)){
+for(const [id,item] of Object.entries(i.MEALS).filter(([,m])=>!m.contract&&!m.special&&!m.planOnly)){
  const s=newState(),m=modes[item.m];A.equal(action(s,'lease'),'');
  const cash=s.cash,earn=s.earn;
  A.equal(buy(s,id),'');A.equal(s.cash,cash-item.cost*6);A.equal(s.earn,earn);

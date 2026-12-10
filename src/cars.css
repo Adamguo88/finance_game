@@ -28,3 +28,11 @@
  .garageBackdrop .carArt{padding-top:22px}
  #game[data-menu=place] #overlay:has(#action[data-at=dealer]),#game[data-menu=place] #overlay:has(#action[data-at=garage]){max-height:min(620px,calc(100dvh - 102px))}
 }
+
+/* One column on narrow screens; the decision stays with the contract terms. */
+.fleetPanel{margin:14px 0;padding:12px;border:1px solid #80958a;border-radius:10px;background:#e9efe4;color:#273d36}
+.fleetPanel h3{margin:0 0 8px;font-size:1.06rem}
+.fleetPanel .fleetOffer{margin:8px 0}
+.fleetPanel .fleetOffer p{margin:.36rem 0;overflow-wrap:anywhere}
+.fleetPanel .fleetOffer button{margin-top:5px;white-space:normal;text-align:left}
+.fleetPanel .commands:empty{display:none}
